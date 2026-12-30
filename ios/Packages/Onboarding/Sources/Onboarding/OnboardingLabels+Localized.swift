@@ -1,0 +1,34 @@
+import OnboardingUI
+import TvManiacKit
+
+extension OnboardingLabels {
+    static var localized: OnboardingLabels {
+        OnboardingLabels(
+            appName: String(.settings_about_app_name),
+            headline: String(.onboarding_headline),
+            description: String(.onboarding_description),
+            getStarted: String(.btn_onboarding_get_started),
+            continueButton: String(.btn_onboarding_continue),
+            themeTitle: String(.onboarding_theme_title),
+            themeDescription: String(.onboarding_theme_description),
+            notificationsTitle: String(.notification_rationale_title),
+            notificationsDescription: String(.notification_rationale_message),
+            enableNotifications: String(.notification_rationale_enable),
+            skipNotifications: String(.notification_rationale_not_now),
+            privacyTitle: String(.onboarding_privacy_title),
+            privacyDescription: String(.onboarding_privacy_description),
+            crashReportsTitle: String(.label_onboarding_crash_reports),
+            crashReportsDescription: String(.onboarding_crash_reports_description),
+            usageSharingTitle: String(.label_onboarding_usage_sharing),
+            usageSharingDescription: String(.onboarding_usage_sharing_description),
+            privacyPolicy: String(.label_settings_privacy_policy),
+            privacyFooter: String(.onboarding_privacy_footer),
+            signInTitle: String(.onboarding_sign_in_title),
+            signInDescription: String(.onboarding_sign_in_description),
+            skipSignIn: String(.label_onboarding_continue_without_account),
+            step: { current, count in
+                String(format: String(.cd_onboarding_step), Int32(current), Int32(count))
+            }
+        )
+    }
+}

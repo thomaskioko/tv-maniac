@@ -1,0 +1,75 @@
+public struct OnboardingLabels {
+    let appName: String
+    let headline: String
+    let description: String
+    let getStarted: String
+    let continueButton: String
+    let themeTitle: String
+    let themeDescription: String
+    let notificationsTitle: String
+    let notificationsDescription: String
+    let enableNotifications: String
+    let skipNotifications: String
+    let privacyTitle: String
+    let privacyDescription: String
+    let crashReportsTitle: String
+    let crashReportsDescription: String
+    let usageSharingTitle: String
+    let usageSharingDescription: String
+    let privacyPolicy: String
+    let privacyFooter: String
+    let signInTitle: String
+    let signInDescription: String
+    let skipSignIn: String
+    let step: (_ current: Int, _ count: Int) -> String
+
+    public init(
+        appName: String,
+        headline: String,
+        description: String,
+        getStarted: String,
+        continueButton: String,
+        themeTitle: String,
+        themeDescription: String,
+        notificationsTitle: String,
+        notificationsDescription: String,
+        enableNotifications: String,
+        skipNotifications: String,
+        privacyTitle: String,
+        privacyDescription: String,
+        crashReportsTitle: String,
+        crashReportsDescription: String,
+        usageSharingTitle: String,
+        usageSharingDescription: String,
+        privacyPolicy: String,
+        privacyFooter: String,
+        signInTitle: String,
+        signInDescription: String,
+        skipSignIn: String,
+        step: @escaping (_ current: Int, _ count: Int) -> String
+    ) {
+        self.appName = appName
+        self.headline = headline
+        self.description = description
+        self.getStarted = getStarted
+        self.continueButton = continueButton
+        self.themeTitle = themeTitle
+        self.themeDescription = themeDescription
+        self.notificationsTitle = notificationsTitle
+        self.notificationsDescription = notificationsDescription
+        self.enableNotifications = enableNotifications
+        self.skipNotifications = skipNotifications
+        self.privacyTitle = privacyTitle
+        self.privacyDescription = privacyDescription
+        self.crashReportsTitle = crashReportsTitle
+        self.crashReportsDescription = crashReportsDescription
+        self.usageSharingTitle = usageSharingTitle
+        self.usageSharingDescription = usageSharingDescription
+        self.privacyPolicy = privacyPolicy
+        self.privacyFooter = privacyFooter
+        self.signInTitle = signInTitle
+        self.signInDescription = signInDescription
+        self.skipSignIn = skipSignIn
+        self.step = step
+    }
+}

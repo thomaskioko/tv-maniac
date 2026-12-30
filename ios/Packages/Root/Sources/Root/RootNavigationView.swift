@@ -1,6 +1,8 @@
 import Components
 import DesignSystem
 import Home
+import Onboarding
+import RootUI
 import SwiftUI
 import TvManiac
 import TvManiacKit
@@ -13,6 +15,7 @@ public struct RootNavigationView: View {
     @StateValue private var appUiState: AppUiState
     @StateValue private var notificationPermissionState: NotificationPermissionState
     @StateValue private var episodeSheetSlot: ChildSlot<AnyObject, SheetChild>
+    @StateValue private var onboardingSlot: ChildSlot<AnyObject, any Onboarding>
     @StateValue private var accountLimitBannerVisible: KotlinBoolean
     @StateValue private var connectivityBannerState: ConnectivityBannerState
     @StateObject private var store = SettingsAppStorage.shared
@@ -27,12 +30,13 @@ public struct RootNavigationView: View {
         _appUiState = .init(rootPresenter.appUiStateValue)
         _notificationPermissionState = .init(rootPresenter.notificationPermissionStateValue)
         _episodeSheetSlot = .init(rootPresenter.episodeSheetSlotValue)
+        _onboardingSlot = .init(rootPresenter.onboardingSlotValue)
         _accountLimitBannerVisible = .init(rootPresenter.accountLimitBannerVisibleValue)
         _connectivityBannerState = .init(rootPresenter.connectivityBannerStateValue)
     }
 
     public var body: some View {
-        SplashView {
+        SplashView(isFetching: appUiState.isFetching) {
             if let homePresenter = rootPresenter.homeTabs as? HomePresenter {
                 VStack(spacing: 0) {
                     if accountLimitBannerVisible.boolValue {
@@ -46,11 +50,15 @@ public struct RootNavigationView: View {
                         )
                         .transition(.move(edge: .top).combined(with: .opacity))
                     }
-                    TabBarView(
-                        presenter: homePresenter,
-                        navigator: navigator,
-                        registry: registry
-                    )
+                    if let onboardingPresenter = onboardingSlot.child?.instance as? OnboardingPresenter {
+                        OnboardingView(presenter: onboardingPresenter)
+                    } else {
+                        TabBarView(
+                            presenter: homePresenter,
+                            navigator: navigator,
+                            registry: registry
+                        )
+                    }
                 }
                 .animation(.spring(), value: accountLimitBannerVisible.boolValue)
                 .animation(.spring(), value: connectivityBannerState)
@@ -114,17 +122,14 @@ public struct RootNavigationView: View {
                 destination: DeepLink.DebugMenu.shared
             )
         }
-        .onChange(of: notificationPermissionState.requestPermission) { _, _ in
-            requestNotificationPermissionIfNeeded()
-        }
-        .onChange(of: notificationPermissionState.showRationale) { _, _ in
-            requestNotificationPermissionIfNeeded()
-        }
+        .requestPermission(
+            isRequested: notificationPermissionState.requestPermission,
+            isRationaleShown: notificationPermissionState.showRationale,
+            onRequest: requestNotificationPermission
+        )
     }
 
-    private func requestNotificationPermissionIfNeeded() {
-        guard notificationPermissionState.requestPermission,
-              !notificationPermissionState.showRationale else { return }
+    private func requestNotificationPermission() {
         Task {
             do {
                 let granted = try await UNUserNotificationCenter.current()

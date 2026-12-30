@@ -1,0 +1,50 @@
+import Components
+import DesignSystem
+import Models
+import SwiftUI
+
+struct SignInPage<Theme: ThemeItem>: View {
+    @Environment(\.appTheme) private var theme
+    @Environment(\.onboardingTags) private var tags
+
+    let providers: [SwiftAuthProvider]
+    let signingInProviderId: String?
+    let labels: OnboardingLabels
+    let onAction: (OnboardingScreen<Theme>.Action) -> Void
+
+    var body: some View {
+        PageLayout {
+            PageHeader(title: labels.signInTitle, description: labels.signInDescription)
+        } mainButton: {
+            ForEach(providers) { provider in
+                ProviderButton(title: provider.label, logo: provider.logoName) {
+                    onAction(.providerClicked(id: provider.id))
+                }
+                .testTag(tags.providerButton(provider.id))
+                .overlay(alignment: .trailing) {
+                    if provider.id == signingInProviderId {
+                        ProgressView()
+                            .tint(theme.colors.secondary)
+                            .padding(.trailing, theme.spacing.large)
+                    }
+                }
+            }
+        } belowMainButton: {
+            LinkButton(title: labels.skipSignIn) { onAction(.skipSignInClicked) }
+                .testTag(tags.skipSignInLink)
+        }
+        .disabled(signingInProviderId != nil)
+    }
+}
+
+#if DEBUG
+    #Preview {
+        SignInPage<OnboardingPreviewTheme>(
+            providers: OnboardingPreviewSamples.providers,
+            signingInProviderId: "TRAKT",
+            labels: OnboardingPreviewSamples.labels,
+            onAction: { _ in }
+        )
+        .appPreview()
+    }
+#endif

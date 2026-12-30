@@ -10,18 +10,20 @@ import Components
 import DesignSystem
 import SwiftUI
 
-struct SplashView: View {
+public struct SplashView: View {
     @Environment(\.appTheme) private var theme
     @State private var isActive = false
     @State private var logoScale: CGFloat = 0.6
     @State private var logoOpacity: Double = 0
+    private let isFetching: Bool
     private let content: AnyView
 
-    init(@ViewBuilder content: @escaping () -> some View) {
+    public init(isFetching: Bool, @ViewBuilder content: @escaping () -> some View) {
+        self.isFetching = isFetching
         self.content = AnyView(content())
     }
 
-    var body: some View {
+    public var body: some View {
         if isActive {
             content
                 .transition(.opacity)
