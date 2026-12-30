@@ -964,7 +964,6 @@ graph TB
   :features:my-shows:nav --> :navigation:api
   :features:onboarding:nav --> :navigation:api
   :features:onboarding:presenter --> :core:base
-  :features:onboarding:presenter --> :core:feature-flags:api
   :features:onboarding:presenter --> :core:theme:api
   :features:onboarding:presenter --> :core:view
   :features:onboarding:presenter --> :data:account-manager:api

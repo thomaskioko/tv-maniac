@@ -10,7 +10,6 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                api(projects.core.featureFlags.api)
                 api(projects.core.theme.api)
                 api(projects.core.view)
                 api(projects.data.accountManager.api)
@@ -29,7 +28,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(projects.core.featureFlags.testing)
                 implementation(projects.data.accountManager.testing)
                 implementation(projects.data.datastore.testing)
                 implementation(projects.data.popularshows.testing)

@@ -26,4 +26,43 @@ internal class SimklProfileJourneyTest : BaseAppFlowTest() {
             .selectInProgressFilter()
             .assertInProgressShowDisplayed()
     }
+
+    @Test
+    fun givenSignedOutUser_whenSignsInWithSimklFromProfile_thenSeesSimklUserCard() = runAppFlowTest {
+        scenarios.stubUnauthenticatedState()
+        scenarios.stubOnSignIn()
+
+        homeRobot
+            .clickProfileTab()
+            .assertTabSelected(HomeTestTags.PROFILE_TAB)
+
+        profileRobot
+            .clickSimklSignInButton()
+            .assertUserCardDisplayed(slug = TEST_SIMKL_ACCOUNT_ID.toString())
+            .assertUserNameDisplayed()
+    }
+
+    @Test
+    fun givenSignedOutUser_whenSignsInWithSimklFromSettings_thenSeesSimklUserCard() = runAppFlowTest {
+        scenarios.stubUnauthenticatedState()
+        scenarios.stubOnSignIn()
+
+        homeRobot
+            .clickProfileTab()
+            .assertTabSelected(HomeTestTags.PROFILE_TAB)
+
+        profileRobot
+            .assertSignInButtonDisplayed()
+            .clickSettingsButton()
+
+        settingsRobot
+            .assertSettingsScreenDisplayed()
+            .openTraktPage()
+            .clickSimklSignInButton()
+            .clickBackButton()
+            .clickBackButton()
+
+        profileRobot
+            .assertUserCardDisplayed(slug = TEST_SIMKL_ACCOUNT_ID.toString())
+    }
 }

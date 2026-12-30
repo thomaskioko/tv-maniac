@@ -199,6 +199,11 @@ internal class SettingsRobot(composeUi: ComposeUiTest) : BaseRobot<SettingsRobot
         click(SettingsTestTags.ACCOUNT_TRAKT_ROW_TEST_TAG)
     }
 
+    fun clickSimklSignInButton() = apply {
+        assertTextDisplayed("Continue with Simkl")
+        clickText("Continue with Simkl")
+    }
+
     fun assertImageQualitySelected(quality: ImageQuality) = apply {
         assertSelected(SettingsTestTags.imageQualityChip(quality.name))
     }

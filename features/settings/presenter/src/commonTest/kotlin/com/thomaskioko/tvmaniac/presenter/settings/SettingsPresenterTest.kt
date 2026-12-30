@@ -140,7 +140,6 @@ class SettingsPresenterTest {
     private val localizer = FakeLocalizer()
     private val authManager = FakeAuthManager()
     private val simklAuthManager = FakeAuthManager(SyncProviderSource.SIMKL)
-    private val simklFlag = FakeFeatureFlag(initial = false)
     private val accountSwitchFlag = FakeFeatureFlag(initial = false)
     private val watchedEpisodeSyncRepository = FakeWatchedEpisodeSyncRepository()
     private val libraryRepository = FakeLibraryRepository()
@@ -171,7 +170,6 @@ class SettingsPresenterTest {
                 SyncProviderSource.TRAKT to authManager,
                 SyncProviderSource.SIMKL to simklAuthManager,
             ),
-            simklLoginFlag = simklFlag,
             accountSwitchFlag = accountSwitchFlag,
             logoutInteractor = LogoutInteractor(
                 accountManager = accountManager,
@@ -632,20 +630,7 @@ class SettingsPresenterTest {
     }
 
     @Test
-    fun `should expose only the trakt option given the simkl flag is off`() = runTest {
-        presenter.state.test {
-            var state = awaitItem()
-            while (state.authProviders.isEmpty()) {
-                state = awaitItem()
-            }
-            state.authProviders.map { it.provider } shouldBe listOf(SettingsSyncProvider.TRAKT)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
-    fun `should expose both provider options given the simkl flag is on`() = runTest {
-        simklFlag.value = true
+    fun `should expose both provider options given a signed-out person`() = runTest {
         presenter.state.test {
             var state = awaitItem()
             while (state.authProviders.size < 2) {
@@ -790,7 +775,6 @@ class SettingsPresenterTest {
 
     @Test
     fun `should expose the switch target given the account switch flag is on`() = runTest {
-        simklFlag.value = true
         accountSwitchFlag.value = true
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
 
@@ -806,7 +790,6 @@ class SettingsPresenterTest {
 
     @Test
     fun `should hide the switch target given the account switch flag is off`() = runTest {
-        simklFlag.value = true
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
 
         presenter.state.test {

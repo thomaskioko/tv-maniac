@@ -21,8 +21,8 @@ internal class ObserveFeatureFlagRowsInteractorTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val nitroFlag = FakeFeatureFlag(initial = false, key = "enable_continue_watching_nitro")
-    private val simklFlag = FakeFeatureFlag(initial = false, key = "simkl_login_enabled", title = "Simkl Login")
-    private val flags: Set<FeatureFlag<Boolean>> = setOf(nitroFlag, simklFlag)
+    private val accountSwitchFlag = FakeFeatureFlag(initial = false, key = "enable_account_switch", title = "Account Switch")
+    private val flags: Set<FeatureFlag<Boolean>> = setOf(nitroFlag, accountSwitchFlag)
 
     private lateinit var interactor: ObserveFeatureFlagRowsInteractor
 
@@ -70,10 +70,10 @@ internal class ObserveFeatureFlagRowsInteractorTest {
 
     @Test
     fun `should emit subset of rows given partial title match`() = runTest {
-        interactor(ObserveFeatureFlagRowsInteractor.Param(query = simklFlag.title))
+        interactor(ObserveFeatureFlagRowsInteractor.Param(query = "witch"))
 
         interactor.flow.test {
-            awaitItem().rows.map { it.featureFlag } shouldBe listOf(simklFlag)
+            awaitItem().rows.map { it.featureFlag } shouldBe listOf(accountSwitchFlag)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -115,12 +115,12 @@ internal class ObserveFeatureFlagRowsInteractorTest {
     @Test
     fun `should emit row with Local source when flag source is Local`() = runTest {
         interactor(ObserveFeatureFlagRowsInteractor.Param())
-        simklFlag.setSource(FeatureFlagSource.Local)
+        accountSwitchFlag.setSource(FeatureFlagSource.Local)
 
         interactor.flow.test {
             val result = awaitItem()
             result.rows shouldContain FeatureFlagRow(
-                featureFlag = simklFlag,
+                featureFlag = accountSwitchFlag,
                 value = false,
                 featureFlagSource = FeatureFlagSource.Local,
             )

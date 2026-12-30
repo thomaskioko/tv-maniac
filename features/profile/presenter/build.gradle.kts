@@ -19,7 +19,6 @@ kotlin {
 
         commonMain {
             dependencies {
-                api(projects.core.featureFlags.api)
                 api(projects.core.logger.api)
                 api(projects.core.view)
                 api(projects.data.accountManager.api)
@@ -44,7 +43,6 @@ kotlin {
 
         commonTest {
             dependencies {
-                implementation(projects.core.featureFlags.testing)
                 implementation(projects.core.logger.testing)
                 implementation(projects.data.accountManager.testing)
                 implementation(projects.data.episode.testing)

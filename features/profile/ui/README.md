@@ -312,7 +312,6 @@ graph TB
   :features:lists:nav --> :navigation:api
   :features:profile:nav --> :navigation:api
   :features:profile:presenter --> :core:base
-  :features:profile:presenter --> :core:feature-flags:api
   :features:profile:presenter --> :core:logger:api
   :features:profile:presenter --> :core:view
   :features:profile:presenter --> :data:account-manager:api

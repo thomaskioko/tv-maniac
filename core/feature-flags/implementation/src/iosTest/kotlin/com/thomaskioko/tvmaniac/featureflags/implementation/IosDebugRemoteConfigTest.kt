@@ -13,7 +13,7 @@ import kotlin.test.Test
 
 class IosDebugRemoteConfigTest {
 
-    private val flagKey = "simkl_login_enabled"
+    private val flagKey = "enable_account_switch"
 
     @Test
     fun `should pass through production when debug is false`() = runTest {

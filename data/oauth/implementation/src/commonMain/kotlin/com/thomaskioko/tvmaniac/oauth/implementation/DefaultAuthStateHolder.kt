@@ -127,6 +127,7 @@ public class DefaultAuthStateHolder(
         )
 
         updateAuthState(provider, newAuthState)
+        entry(provider).authError.value = null
 
         entry(provider).loginEvents.tryEmit(Unit)
     }

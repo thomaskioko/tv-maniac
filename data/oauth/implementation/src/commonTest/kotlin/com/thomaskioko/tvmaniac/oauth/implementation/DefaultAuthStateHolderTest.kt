@@ -92,6 +92,21 @@ internal class DefaultAuthStateHolderTest {
     }
 
     @Test
+    fun `should clear the expired sign-in error given the user signs in again`() = runTest(testDispatcher) {
+        val holder = holder()
+        holder.setAuthError(SyncProviderSource.SIMKL, AuthError.TokenExpired)
+
+        holder.saveTokens(
+            provider = SyncProviderSource.SIMKL,
+            accessToken = "a",
+            refreshToken = "",
+            expiresAtSeconds = 9_999_999_999L,
+        )
+
+        holder.authError(SyncProviderSource.SIMKL).first() shouldBe null
+    }
+
+    @Test
     fun `should keep token state isolated given two providers are signed in`() =
         runTest(testDispatcher) {
             val holder = holder()
@@ -307,7 +322,7 @@ internal class DefaultAuthStateHolderTest {
         }
 
     @Test
-    fun `should keep the new login and the auth error given a sign-in during a token refresh that fails`() =
+    fun `should keep the new login with no auth error given a sign-in during a token refresh that fails`() =
         runTest(testDispatcher) {
             val holder = holder()
             advanceUntilIdle()
@@ -333,7 +348,7 @@ internal class DefaultAuthStateHolderTest {
 
             refresh.await() shouldBe TokenRefreshResult.Success(freshLogin())
             holder.getAuthState(SyncProviderSource.TRAKT) shouldBe freshLogin()
-            holder.authError(SyncProviderSource.TRAKT).first() shouldBe AuthError.NetworkError
+            holder.authError(SyncProviderSource.TRAKT).first() shouldBe null
         }
 
     @Test

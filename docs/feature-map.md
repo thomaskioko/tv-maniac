@@ -38,15 +38,15 @@ Use the task names to find a route from Discover, Progress, My Shows or Profile,
 | Rewatch a show | With multiple plays enabled, open More on an eligible followed show and choose Watch again to start the rewatch confirmation. |
 | Rate a show, season or episode | Open the rating sheet from the show, season or episode. Choose a score to save it. Reopen the sheet to change or clear the rating. |
 | Catch up after going offline | With a connected account, mark an episode watched offline. Progress updates locally and syncs to the provider after reconnection. A No Internet Connection! banner shows while offline and Back Online! after. |
-| See upcoming air dates | Open Progress → Calendar and change the week to see its scheduled episodes. Signed out, it shows Login to Trakt to see your calendar. Calendar is a Premium feature. |
+| See upcoming air dates | Open Progress → Calendar and change the week to see its scheduled episodes. Signed out, it shows Sign in to see your calendar. Calendar is a Premium feature. |
 
 ## Accounts and lists
 
 | Feature | User flow |
 |---|---|
-| Sign in to Trakt or Simkl | In Profile, choose a provider and complete sign-in. The app returns to the connected profile. Simkl appears only when its feature flag is on. |
+| Sign in to Trakt or Simkl | In Profile, choose a provider and complete sign-in. The app returns to the connected profile. |
 | Sign out of an account | Profile → Settings → Account. Select the connected account and confirm logout. Profile returns to its signed-out state. |
-| Change sync provider | With both providers available, open Account settings and select the provider to use. Resolve the pending-changes prompt if it appears. |
+| Change sync provider | While signed in, and with the Account Switch feature flag on, open Account settings and select the provider to use. Resolve the pending-changes prompt if it appears. |
 | See your watch totals | Open Profile to see Shows Watched, Episodes Watched and Watch Time, the Recently Watched and Favorites rows, and the In Progress or Completed filter. |
 | Browse your lists | Profile → Lists → View. Select a list to open its shows. |
 | Add a show to a list | Show Details → Add To List. Select an existing list, or choose Create a List, enter its name and select the new list. A local list also works when signed out. |

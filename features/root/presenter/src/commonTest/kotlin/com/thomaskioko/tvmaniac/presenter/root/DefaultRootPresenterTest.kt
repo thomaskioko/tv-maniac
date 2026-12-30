@@ -119,6 +119,7 @@ abstract class DefaultRootPresenterTest {
 
     private val lifecycle = LifecycleRegistry()
     private val accountManager = FakeAccountManager()
+    private val logoutHandler = FakeLogoutHandler()
     private val preferences = FakeDatastoreRepository().apply { setNotificationPermissionAskedNow(false) }
     private val rootNavigator = FakeNavigator()
     private val deepLinkParser = FakeDeepLinkParser()
@@ -150,7 +151,7 @@ abstract class DefaultRootPresenterTest {
     }
 
     @Test
-    fun `should refresh the sign-in again given a second provider expires while the first still has its error`() =
+    fun `should refresh only the active sign-in given another provider expires first`() =
         runTest(testDispatcher) {
             fakeTraktAuthRepository.setState(AccountAuthState.LOGGED_IN)
             fakeTraktAuthRepository.setRefreshOutcome(TokenRefreshResult.Failed("expired"))
@@ -158,14 +159,24 @@ abstract class DefaultRootPresenterTest {
 
             authStateHolder.setAuthError(SyncProviderSource.SIMKL, AuthError.TokenExpired)
             runCurrent()
-            fakeTraktAuthRepository.refreshTokenCallCount() shouldBe 1
+            fakeTraktAuthRepository.refreshTokenCallCount() shouldBe 0
 
-            fakeTraktAuthRepository.setState(AccountAuthState.LOGGED_IN)
             fakeTraktAuthRepository.setAuthError(AuthError.TokenExpired)
             runCurrent()
 
-            fakeTraktAuthRepository.refreshTokenCallCount() shouldBe 2
+            fakeTraktAuthRepository.refreshTokenCallCount() shouldBe 1
         }
+
+    @Test
+    fun `should clear the account data given a sign-in expires with no active provider`() = runTest(testDispatcher) {
+        createRoot()
+        accountManager.setActiveProvider(null)
+        accountManager.setAuthErrorValue(SyncProviderSource.SIMKL, AuthError.TokenExpired)
+
+        runCurrent()
+
+        logoutHandler.accountDataCleared shouldBe true
+    }
 
     @Test
     fun `should return Home as active instance`() = runTest(testDispatcher) {
@@ -1460,7 +1471,7 @@ abstract class DefaultRootPresenterTest {
                     main = testDispatcher,
                 ),
             ),
-            logoutInteractor = LogoutInteractor(accountManager, userRepository, preferences, FakeLogoutHandler()),
+            logoutInteractor = LogoutInteractor(accountManager, userRepository, preferences, logoutHandler),
             resolveEpisodeIdInteractor = ResolveEpisodeIdInteractor(FakeEpisodeRepository()),
             deepLinkParser = deepLinkParser,
             logger = FakeLogger(),

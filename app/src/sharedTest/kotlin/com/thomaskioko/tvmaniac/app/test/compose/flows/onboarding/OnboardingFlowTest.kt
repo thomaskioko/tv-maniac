@@ -4,6 +4,7 @@ import android.Manifest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.test.platform.app.InstrumentationRegistry
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
+import com.thomaskioko.tvmaniac.app.test.compose.stubs.TEST_SIMKL_ACCOUNT_ID
 import com.thomaskioko.tvmaniac.app.test.compose.stubs.stubRecorded
 import com.thomaskioko.tvmaniac.testing.integration.Endpoints
 import com.thomaskioko.tvmaniac.testing.integration.MockEngineHandler
@@ -143,6 +144,22 @@ internal class OnboardingFlowTest : BaseAppFlowTest() {
         discoverRobot.assertDiscoverScreenDisplayed()
         onboardingRobot.assertOnboardingDoesNotExist()
     }
+
+    @Test
+    fun givenSignInPage_whenSimklSignInSucceeds_thenDiscoverOpensAndProfileShowsSimklUser() =
+        runAppFlowTest(onboardingCompleted = false) {
+            scenarios.stubUnauthenticatedState()
+            scenarios.stubOnSignIn()
+
+            onboardingRobot
+                .goToSignInPage()
+                .clickProvider("SIMKL")
+
+            discoverRobot.assertDiscoverScreenDisplayed()
+            onboardingRobot.assertOnboardingDoesNotExist()
+            homeRobot.clickProfileTab()
+            profileRobot.assertUserCardDisplayed(slug = TEST_SIMKL_ACCOUNT_ID.toString())
+        }
 
     private fun grantNotificationPermission() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

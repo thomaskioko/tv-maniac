@@ -40,7 +40,7 @@ isolation as the symmetric entry point to the same OAuth round-trip.
 
 `AuthenticatedUserJourneyTest`
 (`app/src/sharedTest/.../compose/journey/AuthenticatedUserJourneyTest.kt`). One `@Test` method
-that starts unauthenticated, configures the fake auth manager via `setOnLaunchWebView`, signs
+that starts unauthenticated, sets up the sign-in via `scenarios.stubAuthenticatedSyncOnSignIn`, signs
 in via the Profile Sign In button, asserts the post-LOGGED_IN rationale fires from
 `DefaultRootPresenter`'s auth-state collector, walks the synced My Shows, Progress and
 Discover surfaces, drills into Show Details via the My Shows card for Continue Tracking and
@@ -56,8 +56,8 @@ the unauthenticated state.
    (`scenarios.showDetails.stubShowDetailsEndpoints`, `scenarios.showDetails.stubSeasonDetailsEndpoints`,
    `/shows/<id>/progress/watched` for offline-first UpNext propagation).
 
-2. **Pre-flight setup inline, before the action that triggers it**. Configure the fake auth manager
-   via `setOnLaunchWebView { ... }` immediately before the click that calls it. Seed permission state
+2. **Pre-flight setup inline, before the action that triggers it**. Set up the sign-in
+   via `scenarios.stubOnSignIn()` immediately before the click that calls it. Seed permission state
    via `graph.datastoreRepository.setNotificationPermissionAskedNow(false)` when a phase exercises
    the rationale path. There is no `@Before`: `runAppFlowTest` registers the shared
    catalog, and all other setup is inside the lambda.
@@ -72,8 +72,8 @@ the unauthenticated state.
 
 5. **Cross the auth boundary explicitly**. The journey must trigger the `LOGGED_OUT` to
    `LOGGED_IN` transition (or vice versa) through real UI, not by stubbing
-   `traktAuthRepository.state` directly. The fake auth manager's
-   `setOnLaunchWebView` simulates the OAuth round-trip when a button click invokes it.
+   `traktAuthRepository.state` directly. The callback that
+   `scenarios.stubOnSignIn()` registers simulates the OAuth round-trip when a button click invokes it.
 
 ## Sharp Edges
 

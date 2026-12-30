@@ -7460,7 +7460,6 @@ kmp_ksp(
     processors = ["@maven//tools:io_github_thomaskioko_gradle_plugins_codegen_processor"],
     deps = [
         ":core_base_android",
-        ":core_feature-flags_api_android",
         ":core_theme_api_android",
         ":core_view_android",
         ":data_account-manager_api_android",
@@ -7510,7 +7509,6 @@ kmp_library(
     visibility = ["//visibility:private"],
     deps = {"androidMain": [
         ":core_base",
-        ":core_feature-flags_api",
         ":core_theme_api",
         ":core_view",
         ":data_account-manager_api",
@@ -7861,7 +7859,6 @@ kmp_ksp(
     processors = ["@maven//tools:io_github_thomaskioko_gradle_plugins_codegen_processor"],
     deps = [
         ":core_base_android",
-        ":core_feature-flags_api_android",
         ":core_logger_api_android",
         ":core_view_android",
         ":data_account-manager_api_android",
@@ -7919,7 +7916,6 @@ kmp_library(
     visibility = ["//visibility:private"],
     deps = {"androidMain": [
         ":core_base",
-        ":core_feature-flags_api",
         ":core_logger_api",
         ":core_view",
         ":data_account-manager_api",

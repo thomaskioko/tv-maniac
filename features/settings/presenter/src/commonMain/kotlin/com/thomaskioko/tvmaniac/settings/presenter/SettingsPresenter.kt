@@ -50,7 +50,6 @@ import com.thomaskioko.tvmaniac.domain.settings.PremiumAccess
 import com.thomaskioko.tvmaniac.domain.user.authProviderOptions
 import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
 import com.thomaskioko.tvmaniac.featureflags.flags.AccountSwitchFlagQualifier
-import com.thomaskioko.tvmaniac.featureflags.flags.SimklLoginFlagQualifier
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
@@ -96,8 +95,6 @@ public class SettingsPresenter internal constructor(
     private val localizer: Localizer,
     private val logger: Logger,
     private val authManagers: Map<SyncProviderSource, AuthManager>,
-    @SimklLoginFlagQualifier
-    private val simklLoginFlag: FeatureFlag<Boolean>,
     @AccountSwitchFlagQualifier
     private val accountSwitchFlag: FeatureFlag<Boolean>,
     private val accountManager: AccountManager,
@@ -122,6 +119,8 @@ public class SettingsPresenter internal constructor(
 
     private val _state: MutableStateFlow<SettingsState> =
         MutableStateFlow(SettingsState.DEFAULT_STATE)
+
+    private val authProviders = authProviderOptions(localizer).map { it.toSettingsAuthProvider() }.toImmutableList()
 
     private val backupLabels = BackupSettings(
         exportTitle = localizer.getString(StringResourceKey.SettingsBackupExportTitle),
@@ -151,17 +150,16 @@ public class SettingsPresenter internal constructor(
         accountManager.activeProvider.map { it?.toSettingsSyncProvider() },
         uiMessageManager.message,
         userRepository.observeCurrentUser().onStart { emit(null) },
-        simklLoginFlag.observe(),
         accountSwitchFlag.observe(),
         observePremiumAccessInteractor.flow,
         observeRewatchSupportInteractor.flow.onStart { emit(true) },
         observeAutoBackupInteractor.flow,
     ) { currentState, isProcessingAuth, isTogglingNotifications, isExportingBackup, isSwitchingAccount,
-        preferences, isLoggedIn, activeProvider, message, userProfile, simklEnabled, accountSwitchEnabled, premiumAccess, supportsRewatch,
+        preferences, isLoggedIn, activeProvider, message, userProfile, accountSwitchEnabled, premiumAccess, supportsRewatch,
         autoBackup,
         ->
         val username = userProfile?.let { it.fullName ?: it.username }
-        val switchTarget = resolveSwitchTarget(isLoggedIn, activeProvider, simklEnabled, accountSwitchEnabled)
+        val switchTarget = resolveSwitchTarget(isLoggedIn, activeProvider, accountSwitchEnabled)
         val merged = currentState.copy(
             isLoading = false,
             isUpdating = isProcessingAuth || isTogglingNotifications,
@@ -223,15 +221,12 @@ public class SettingsPresenter internal constructor(
         PendingSettingsState(
             state = merged,
             layout = preferences.layout,
-            simklEnabled = simklEnabled,
             autoBackup = autoBackup,
         )
     }.map { pending ->
         val merged = pending.state
         merged.copy(
-            authProviders = authProviderOptions(localizer, pending.simklEnabled)
-                .map { it.toSettingsAuthProvider() }
-                .toImmutableList(),
+            authProviders = authProviders,
             discoverSectionToggles = buildDiscoverSectionToggles(pending.layout.hiddenDiscoverSections),
             posterWidth = pending.layout.posterWidth.toSettingsPosterWidth(),
             landscapeWidth = pending.layout.landscapeWidth.toSettingsPosterWidth(),
@@ -756,12 +751,11 @@ public class SettingsPresenter internal constructor(
     private fun resolveSwitchTarget(
         isLoggedIn: Boolean,
         activeProvider: SettingsSyncProvider?,
-        simklEnabled: Boolean,
         accountSwitchEnabled: Boolean,
     ): SettingsSyncProvider? = when {
         !accountSwitchEnabled -> null
         !isLoggedIn -> null
-        activeProvider == SettingsSyncProvider.TRAKT && simklEnabled -> SettingsSyncProvider.SIMKL
+        activeProvider == SettingsSyncProvider.TRAKT -> SettingsSyncProvider.SIMKL
         activeProvider == SettingsSyncProvider.SIMKL -> SettingsSyncProvider.TRAKT
         else -> null
     }
@@ -972,6 +966,5 @@ public class SettingsPresenter internal constructor(
 private class PendingSettingsState(
     val state: SettingsState,
     val layout: LayoutPreferences,
-    val simklEnabled: Boolean,
     val autoBackup: AutoBackupState,
 )

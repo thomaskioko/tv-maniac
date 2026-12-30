@@ -33,7 +33,7 @@ class DebugRemoteConfigTest {
         scope = testScope,
         produceFile = { testFile },
     )
-    private val flagKey = "simkl_login_enabled"
+    private val flagKey = "enable_account_switch"
 
     @After
     fun cleanup() = runTest {

@@ -34,8 +34,8 @@ internal class FeatureFlagsPresenterTest {
     private val localizer = FakeLocalizer()
 
     private val nitroFlag = FakeFeatureFlag(initial = false, key = "enable_continue_watching_nitro")
-    private val simklFlag = FakeFeatureFlag(initial = false, key = "simkl_login_enabled", title = "Simkl Login")
-    private val flags: Set<FeatureFlag<Boolean>> = setOf(nitroFlag, simklFlag)
+    private val accountSwitchFlag = FakeFeatureFlag(initial = false, key = "enable_account_switch", title = "Account Switch")
+    private val flags: Set<FeatureFlag<Boolean>> = setOf(nitroFlag, accountSwitchFlag)
 
     private val observeRows = ObserveFeatureFlagRowsInteractor(flags = flags)
 
@@ -76,11 +76,11 @@ internal class FeatureFlagsPresenterTest {
     fun `should write to local store given ToggleFlag`() = runTest {
         val presenter = buildPresenter()
 
-        presenter.dispatch(ToggleFlag(key = simklFlag.key, value = true))
+        presenter.dispatch(ToggleFlag(key = accountSwitchFlag.key, value = true))
         testDispatcher.scheduler.advanceUntilIdle()
 
         localStore.observeAll().test {
-            awaitItem() shouldBe mapOf(simklFlag.key to true)
+            awaitItem() shouldBe mapOf(accountSwitchFlag.key to true)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -88,9 +88,9 @@ internal class FeatureFlagsPresenterTest {
     @Test
     fun `should clear single flag given ClearLocal`() = runTest {
         val presenter = buildPresenter()
-        localStore.set(simklFlag.key, true)
+        localStore.set(accountSwitchFlag.key, true)
 
-        presenter.dispatch(ClearLocal(key = simklFlag.key))
+        presenter.dispatch(ClearLocal(key = accountSwitchFlag.key))
         testDispatcher.scheduler.advanceUntilIdle()
 
         localStore.observeAll().test {
@@ -102,7 +102,7 @@ internal class FeatureFlagsPresenterTest {
     @Test
     fun `should empty store given ClearAllLocals`() = runTest {
         val presenter = buildPresenter()
-        localStore.set(simklFlag.key, true)
+        localStore.set(accountSwitchFlag.key, true)
 
         presenter.dispatch(ClearAllLocals)
         testDispatcher.scheduler.advanceUntilIdle()

@@ -61,13 +61,6 @@ class OnboardingScreenSnapshotTest: SnapshotTestCase {
         assertScreen(OnboardingPreviewSamples.state(.signIn), testName: "test_SignIn")
     }
 
-    func test_SignIn_TraktOnly() {
-        assertScreen(
-            OnboardingPreviewSamples.state(.signIn, providers: [OnboardingPreviewSamples.providers[0]]),
-            testName: "test_SignIn_TraktOnly"
-        )
-    }
-
     func test_SignIn_SigningIn() {
         assertScreen(OnboardingPreviewSamples.state(.signIn, signingInProviderId: "TRAKT"), testName: "test_SignIn_SigningIn")
     }

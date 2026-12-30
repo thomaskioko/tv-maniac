@@ -11,7 +11,7 @@ import kotlin.test.Test
 
 class IosRemoteConfigTest {
 
-    private val flagKey = "simkl_login_enabled"
+    private val flagKey = "enable_account_switch"
     private val flag: FeatureFlag<Boolean> = TestRemoteFlag(flagKey)
 
     @Test

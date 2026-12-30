@@ -18,7 +18,6 @@ import com.thomaskioko.tvmaniac.onboarding.ui.signInState
 import com.thomaskioko.tvmaniac.onboarding.ui.signInWithPostersState
 import com.thomaskioko.tvmaniac.onboarding.ui.signingInState
 import com.thomaskioko.tvmaniac.onboarding.ui.themeState
-import com.thomaskioko.tvmaniac.onboarding.ui.traktOnlyState
 import com.thomaskioko.tvmaniac.onboarding.ui.welcomeState
 import com.thomaskioko.tvmaniac.onboarding.ui.welcomeWithPostersState
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
@@ -69,9 +68,6 @@ class OnboardingScreenshotTest {
 
     @Test
     fun onboardingSignInPageBothProviders() = capture("OnboardingSignInPageBothProviders", signInState)
-
-    @Test
-    fun onboardingSignInPageTraktOnly() = capture("OnboardingSignInPageTraktOnly", traktOnlyState)
 
     @Test
     fun onboardingSignInPageSigningIn() = capture("OnboardingSignInPageSigningIn", signingInState)

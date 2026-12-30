@@ -25,9 +25,9 @@ private data class PreviewFlag(
 
 private val previewFlags = listOf(
     PreviewFlag(
-        key = "simkl_login_enabled",
-        title = "Simkl Login",
-        description = "Show the Simkl login entry point on the settings screen.",
+        key = "enable_account_switch",
+        title = "Account Switch",
+        description = "Show the button to switch the active provider on the settings account screen.",
         defaultValue = false,
     ),
     PreviewFlag(

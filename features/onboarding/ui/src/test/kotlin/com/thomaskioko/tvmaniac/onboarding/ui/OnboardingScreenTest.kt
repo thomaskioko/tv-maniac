@@ -432,15 +432,6 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun `should show no Simkl button given only Trakt is offered`() {
-        state = traktOnlyState
-        showScreen()
-
-        composeTestRule.onNodeWithTag(OnboardingTestTags.providerButton("TRAKT")).assertIsDisplayed()
-        composeTestRule.onNodeWithTag(OnboardingTestTags.providerButton("SIMKL")).assertDoesNotExist()
-    }
-
-    @Test
     fun `should toggle crash reports given a tap on the row text`() {
         state = privacyState
         showScreen()
