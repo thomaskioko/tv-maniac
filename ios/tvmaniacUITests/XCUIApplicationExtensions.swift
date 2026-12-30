@@ -281,6 +281,15 @@ extension XCUIElement {
         check(timeout: timeout) { exists && isHittable }
     }
 
+    func waitToStopMoving(timeout: TimeInterval) -> Bool {
+        var lastFrame = CGRect.null
+        return check(timeout: timeout) {
+            guard exists else { return false }
+            defer { lastFrame = frame }
+            return frame == lastFrame
+        }
+    }
+
     private func check(timeout: TimeInterval, until condition: () -> Bool) -> Bool {
         let deadline = Date(timeIntervalSinceNow: timeout)
         var pause: TimeInterval = 0.2

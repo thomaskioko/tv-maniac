@@ -37,7 +37,9 @@ final class ShowDetailsTests: XCTestCase {
         )))
         app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
 
-        app.tapAfterScrolling(app.button(labelContaining: FixtureData.secondEpisodeTitle))
+        let card = app.button(labelContaining: FixtureData.secondEpisodeTitle)
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The cards never stopped scrolling.")
+        app.tapAfterScrolling(card)
 
         app.assertEpisodeScreen(title: FixtureData.secondEpisodeTitle)
 
@@ -45,7 +47,7 @@ final class ShowDetailsTests: XCTestCase {
 
         app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
         XCTAssertTrue(
-            app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).waitForNonExistence(timeout: UITestTimeouts.screen),
+            app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).waitToDisappear(timeout: UITestTimeouts.screen),
             "One tap on the card opened the episode screen twice."
         )
     }
@@ -59,16 +61,18 @@ final class ShowDetailsTests: XCTestCase {
         )))
         app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
 
-        app.tapAfterScrolling(app.element(ShowDetailsTestTags.shared.continueTrackingMarkWatchedButton(
+        let checkButton = app.element(ShowDetailsTestTags.shared.continueTrackingMarkWatchedButton(
             episodeId: FixtureData.breakingBadSecondEpisodeId
-        )))
+        ))
+        XCTAssertTrue(checkButton.waitToStopMoving(timeout: UITestTimeouts.screen), "The cards never stopped scrolling.")
+        app.tapAfterScrolling(checkButton)
 
         let markedCard = app.element(
             EpisodeActionsTestTags.shared.watchedRow(episodeId: FixtureData.breakingBadSecondEpisodeId)
         )
         XCTAssertTrue(markedCard.pollForExistence(timeout: UITestTimeouts.screen), "The check button did not mark the episode.")
         XCTAssertFalse(
-            app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).waitForExistence(timeout: UITestTimeouts.refresh),
+            app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).waitToAppear(timeout: UITestTimeouts.refresh),
             "A tap on the check button opened the episode screen."
         )
     }

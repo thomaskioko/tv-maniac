@@ -76,7 +76,7 @@ final class MyShowsTests: XCTestCase {
         app.buttons[MyShowsTestTags.shared.LAYOUT_MENU_ITEM_LIST_TEST_TAG].tap()
 
         let row = app.button(labelContaining: FixtureData.secondEpisodeTitle)
-        XCTAssertTrue(row.waitForExistence(timeout: UITestTimeouts.launch), "Continue Watching never listed the episode.")
+        XCTAssertTrue(row.waitToAppear(timeout: UITestTimeouts.launch), "Continue Watching never listed the episode.")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
 
         app.assertEpisodeScreen(title: FixtureData.secondEpisodeTitle)

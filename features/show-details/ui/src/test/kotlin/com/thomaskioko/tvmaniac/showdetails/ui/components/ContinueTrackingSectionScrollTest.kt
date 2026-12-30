@@ -90,6 +90,7 @@ class ContinueTrackingSectionScrollTest {
                 ContinueTrackingSection(
                     episodes = episodes,
                     scrollIndex = scrollIndex,
+                    onEpisodeClick = {},
                     onMarkWatched = {},
                     onMenuItemClick = { _, _ -> },
                 )

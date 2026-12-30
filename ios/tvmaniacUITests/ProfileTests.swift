@@ -11,7 +11,7 @@ final class ProfileTests: XCTestCase {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
         app.openTab(.profile)
         let card = app.button(labelContaining: "S1E1")
-        XCTAssertTrue(card.waitForExistence(timeout: UITestTimeouts.launch), "Recently Watched never listed the episode.")
+        XCTAssertTrue(card.waitToAppear(timeout: UITestTimeouts.launch), "Recently Watched never listed the episode.")
         app.tapAfterScrolling(card)
 
         app.assertEpisodeScreen(title: FixtureData.pilotTitle)

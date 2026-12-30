@@ -34,7 +34,7 @@ final class DiscoverTests: XCTestCase {
 
         let episodeNumber = app.staticTexts.matching(NSPredicate(format: "label == %@", "S1E2")).firstMatch
         XCTAssertTrue(
-            episodeNumber.waitForExistence(timeout: UITestTimeouts.launch),
+            episodeNumber.waitToAppear(timeout: UITestTimeouts.launch),
             "Discover never listed the next episode."
         )
         app.tapAfterScrolling(episodeNumber)

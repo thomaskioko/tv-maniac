@@ -41,9 +41,9 @@ final class ProgressTests: XCTestCase {
         app.openTab(.progress)
 
         let row = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
-        XCTAssertTrue(row.waitForExistence(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
+        XCTAssertTrue(row.waitToAppear(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
         XCTAssertTrue(
-            app.activityIndicators.firstMatch.waitForNonExistence(timeout: UITestTimeouts.launch),
+            app.activityIndicators.firstMatch.waitToDisappear(timeout: UITestTimeouts.launch),
             "The first sync never ended."
         )
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
