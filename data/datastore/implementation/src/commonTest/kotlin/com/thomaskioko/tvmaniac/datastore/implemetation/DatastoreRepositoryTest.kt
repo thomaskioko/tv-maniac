@@ -183,4 +183,23 @@ internal class DatastoreRepositoryTest {
             awaitItem() shouldBe true
         }
     }
+
+    @Test
+    fun `should emit no seen highlights given nothing has been saved`() = runTest {
+        repository.observeSeenHighlights().first() shouldBe null
+    }
+
+    @Test
+    fun `should emit an empty set of seen highlights given an empty set is saved`() = runTest {
+        repository.saveSeenHighlights(emptySet())
+
+        repository.observeSeenHighlights().first() shouldBe emptySet()
+    }
+
+    @Test
+    fun `should emit the saved seen highlights given highlights are saved`() = runTest {
+        repository.saveSeenHighlights(setOf("Meet the cast | Tap a person to see their other shows."))
+
+        repository.observeSeenHighlights().first() shouldBe setOf("Meet the cast | Tap a person to see their other shows.")
+    }
 }

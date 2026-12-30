@@ -578,4 +578,8 @@ public interface DatastoreRepository {
      * @return A Flow of Boolean, true when more than one play is allowed. Defaults to true.
      */
     public fun observeMultiplePlaysEnabled(): Flow<Boolean>
+
+    public suspend fun saveSeenHighlights(highlights: Set<String>)
+
+    public fun observeSeenHighlights(): Flow<Set<String>?>
 }
