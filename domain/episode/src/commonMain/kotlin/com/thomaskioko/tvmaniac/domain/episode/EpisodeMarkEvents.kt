@@ -24,6 +24,7 @@ public sealed interface EpisodeMarkEvent {
 
 public interface EpisodeMarkEvents {
     public val events: SharedFlow<EpisodeMarkEvent>
+    public val unstoredEpisodeIds: List<Long>
 
     public fun emit(event: EpisodeMarkEvent)
 }
@@ -37,7 +38,6 @@ internal suspend fun EpisodeMarkEvents.trackMark(showId: Long, episodeId: Long, 
     }
     try {
         save(onStored)
-        onStored()
     } finally {
         if (!isSaved) emit(EpisodeMarkEvent.Failed(showId = showId, episodeId = episodeId))
     }

@@ -96,9 +96,8 @@ public class UpNextPresenter internal constructor(
     public val state: StateFlow<UpNextState> = combine(
         observeUpNextInteractor.flow
             .holdWhileMarked(
-                events = episodeMarkEvents.events,
+                episodeMarkEvents = episodeMarkEvents,
                 duration = MARKED_ROW_DURATION,
-                savingEpisodeIds = episodeTracking.updatingEpisodeIds,
                 episodeIds = { result -> result.episodes.map { it.episodeId } },
                 viewKey = { it.sortOption },
             )

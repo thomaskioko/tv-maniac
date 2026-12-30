@@ -120,9 +120,8 @@ public class ContinueWatchingPresenter internal constructor(
         observeWatchlistSectionsInteractor.flow,
         kotlinx.coroutines.flow.combine(queryFlow, observeUpNextSectionsInteractor.flow, ::Pair)
             .holdWhileMarked(
-                events = episodeMarkEvents.events,
+                episodeMarkEvents = episodeMarkEvents,
                 duration = MARKED_ROW_DURATION,
-                savingEpisodeIds = episodeTracking.updatingEpisodeIds,
                 episodeIds = { (_, sections) -> (sections.watchNext + sections.stale).map { it.episodeId } },
                 viewKey = { (query, _) -> query },
             ),

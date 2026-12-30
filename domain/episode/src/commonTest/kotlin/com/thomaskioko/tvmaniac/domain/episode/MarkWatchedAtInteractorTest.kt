@@ -249,6 +249,20 @@ class MarkWatchedAtInteractorTest {
     }
 
     @Test
+    fun `should send failed given a watched episode is marked again and no rewatch is stored`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+        rewatchRepository.setCanStartSession(false)
+
+        episodeMarkEvents.events.test {
+            interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS))
+
+            awaitItem() shouldBe marked
+            awaitItem() shouldBe failed
+            expectNoEvents()
+        }
+    }
+
+    @Test
     fun `should send nothing given the watched date is edited`() = runTest {
         episodeRepository.setEpisodeById(testEpisode(isWatched = true))
 
