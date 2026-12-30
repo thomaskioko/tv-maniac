@@ -4,6 +4,7 @@ import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountManager
+import com.thomaskioko.tvmaniac.accountmanager.api.AuthError
 import com.thomaskioko.tvmaniac.accountmanager.api.AuthManager
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
@@ -22,14 +23,22 @@ import com.thomaskioko.tvmaniac.onboarding.nav.scope.OnboardingScope
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @ChildPresenter(scope = OnboardingScope::class, parentScope = ActivityScope::class)
 @Inject
 public class OnboardingPresenter internal constructor(
@@ -54,10 +63,11 @@ public class OnboardingPresenter internal constructor(
     init {
         backHandler.register(backCallback)
         observeBackAvailability()
-        decidePages()
+        observeConnection()
         observeTheme()
         observeProviders()
         observeAuthError()
+        observeSignIn()
     }
 
     public fun dispatch(action: OnboardingAction) {
@@ -76,17 +86,24 @@ public class OnboardingPresenter internal constructor(
         }
     }
 
-    private fun decidePages() {
+    private fun observeConnection() {
         coroutineScope.launch {
-            readPrivacyChoices()
-            accountManager.awaitStoredLogins()
-            val isSignedIn = accountManager.isConnected.first()
-            val pages = if (isSignedIn) OnboardingPage.entries - OnboardingPage.SIGN_IN else OnboardingPage.entries
+            accountManager.isConnected
+                .onStart {
+                    readPrivacyChoices()
+                    accountManager.awaitStoredLogins()
+                }
+                .collect { isConnected -> onConnectionChanged(isConnected) }
+        }
+    }
+
+    private fun onConnectionChanged(isConnected: Boolean) {
+        val state = _state.value
+        if (!state.arePagesDecided()) {
+            val pages = if (isConnected) OnboardingPage.entries - OnboardingPage.SIGN_IN else OnboardingPage.entries
             _state.update { it.copy(pages = pages.toImmutableList()) }
-            if (!isSignedIn) {
-                accountManager.isConnected.first { it }
-                completeOnboarding()
-            }
+        } else if (isConnected && OnboardingPage.SIGN_IN in state.pages) {
+            completeOnboarding()
         }
     }
 
@@ -153,13 +170,24 @@ public class OnboardingPresenter internal constructor(
     private fun signIn(provider: OnboardingSyncProvider) {
         if (_state.value.currentPage != OnboardingPage.SIGN_IN || _state.value.signingInProvider != null) return
         _state.update { it.copy(signingInProvider = provider) }
+    }
+
+    private fun observeSignIn() {
         coroutineScope.launch {
-            accountManager.setAuthError(null)
-            authManagers[provider.toSyncProviderSource()]?.launchWebView()
-            accountManager.authError.filterNotNull().first()
-            _state.update { it.copy(signingInProvider = null) }
+            _state.map { it.signingInProvider }
+                .distinctUntilChanged()
+                .flatMapLatest { provider -> if (provider == null) emptyFlow() else launchSignIn(provider) }
+                .collect { _state.update { it.copy(signingInProvider = null) } }
         }
     }
+
+    private fun launchSignIn(provider: OnboardingSyncProvider): Flow<AuthError> =
+        accountManager.authError
+            .filterNotNull()
+            .onStart {
+                accountManager.setAuthError(null)
+                authManagers[provider.toSyncProviderSource()]?.launchWebView()
+            }
 
     private fun observeAuthError() {
         coroutineScope.launch {
@@ -180,8 +208,7 @@ public class OnboardingPresenter internal constructor(
 
     private fun openPageAfter(page: OnboardingPage) {
         val state = _state.value
-        val arePagesDecided = state.pages.size > 1
-        if (!arePagesDecided || state.currentPage != page) return
+        if (!state.arePagesDecided() || state.currentPage != page) return
 
         val nextPage = state.pages.getOrNull(state.pages.indexOf(page) + 1)
         if (nextPage == null) {
@@ -202,6 +229,8 @@ public class OnboardingPresenter internal constructor(
         coroutineScope.launch { datastoreRepository.setOnboardingCompleted(true) }
     }
 }
+
+private fun OnboardingState.arePagesDecided(): Boolean = pages.size > 1
 
 private fun AppTheme.toOnboardingTheme(): OnboardingTheme? = when (this) {
     AppTheme.SYSTEM_THEME -> OnboardingTheme.SYSTEM
