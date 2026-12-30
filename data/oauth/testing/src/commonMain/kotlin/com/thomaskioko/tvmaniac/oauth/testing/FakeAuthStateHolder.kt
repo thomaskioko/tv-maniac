@@ -58,6 +58,7 @@ public class FakeAuthStateHolder : AuthStateHolder {
         expiresAtSeconds: Long,
     ) {
         setAuthState(provider, AuthState(accessToken = accessToken, refreshToken = refreshToken))
+        setAuthError(provider, null)
     }
 
     override suspend fun refreshTokens(provider: SyncProviderSource, action: TokenRefreshAction?): TokenRefreshResult = refreshResult

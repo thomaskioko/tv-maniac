@@ -119,6 +119,7 @@ abstract class DefaultRootPresenterTest {
 
     private val lifecycle = LifecycleRegistry()
     private val accountManager = FakeAccountManager()
+    private val logoutHandler = FakeLogoutHandler()
     private val preferences = FakeDatastoreRepository().apply { setNotificationPermissionAskedNow(false) }
     private val rootNavigator = FakeNavigator()
     private val deepLinkParser = FakeDeepLinkParser()
@@ -165,6 +166,17 @@ abstract class DefaultRootPresenterTest {
 
             fakeTraktAuthRepository.refreshTokenCallCount() shouldBe 1
         }
+
+    @Test
+    fun `should clear the account data given a sign-in expires with no active provider`() = runTest(testDispatcher) {
+        createRoot()
+        accountManager.setActiveProvider(null)
+        accountManager.setAuthErrorValue(SyncProviderSource.SIMKL, AuthError.TokenExpired)
+
+        runCurrent()
+
+        logoutHandler.accountDataCleared shouldBe true
+    }
 
     @Test
     fun `should return Home as active instance`() = runTest(testDispatcher) {
@@ -1459,7 +1471,7 @@ abstract class DefaultRootPresenterTest {
                     main = testDispatcher,
                 ),
             ),
-            logoutInteractor = LogoutInteractor(accountManager, userRepository, preferences, FakeLogoutHandler()),
+            logoutInteractor = LogoutInteractor(accountManager, userRepository, preferences, logoutHandler),
             resolveEpisodeIdInteractor = ResolveEpisodeIdInteractor(FakeEpisodeRepository()),
             deepLinkParser = deepLinkParser,
             logger = FakeLogger(),
