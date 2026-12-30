@@ -16,6 +16,7 @@ import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
+import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.api.EpisodeCardStyle
 import com.thomaskioko.tvmaniac.datastore.api.SeasonSortOrder
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
@@ -81,6 +82,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -751,7 +753,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should move both badges at once and scroll 800 milliseconds later given an episode is marked`() = runTest {
+    fun `should move both badges at once and scroll 800 milliseconds later given an episode is marked in the compact style`() = runTest {
         datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
         episodeRepository.setMarkEpisodeWatchedBehavior { showFirstEpisodeWatched() }
@@ -1024,7 +1026,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should release the card after 800 milliseconds given a watched episode is marked again`() = runTest {
+    fun `should release the compact card after 800 milliseconds given a watched episode is marked again`() = runTest {
         datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
         showFirstEpisodeWatched()
         val presenter = buildPresenter()
@@ -1044,7 +1046,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should release the row after 800 milliseconds given the list no longer holds the marked episode`() = runTest {
+    fun `should release the compact row after 800 milliseconds given the list no longer holds the marked episode`() = runTest {
         datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
         val presenter = buildPresenter()
@@ -1216,7 +1218,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should move the row 800 milliseconds after the mark given the rating check has not ended`() = runTest {
+    fun `should move the compact row 800 milliseconds after the mark given the rating check has not ended`() = runTest {
         datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
         datastoreRepository.saveQuickRateEnabled(true)
         subscriptionManager.setAccessUnknown(SubscriptionFeature.QuickRate)
@@ -1321,6 +1323,50 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             }
 
             styles shouldBe listOf(EpisodeCardStyle.COMPACT, EpisodeCardStyle.POSTER, EpisodeCardStyle.DETAILED)
+        }
+    }
+
+    @Test
+    fun `should skip no style given the style is toggled again before the first save ends`() = runTest {
+        val slowRepository = object : DatastoreRepository by datastoreRepository {
+            override suspend fun saveEpisodeCardStyle(style: EpisodeCardStyle) {
+                delay(100)
+                datastoreRepository.saveEpisodeCardStyle(style)
+            }
+        }
+        val presenter = buildPresenter(datastoreRepository = slowRepository)
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(ShowDetailsCardStyleToggled)
+            presenter.dispatch(ShowDetailsCardStyleToggled)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().cardStyle shouldBe EpisodeCardStyle.POSTER
+        }
+    }
+
+    @Test
+    fun `should use the wait and the label of the new style given the style is toggled before the mark`() = runTest {
+        seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
+        episodeRepository.setMarkEpisodeWatchedBehavior { showFirstEpisodeWatched() }
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            presenter.dispatch(ShowDetailsCardStyleToggled)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.dispatch(markFirstEpisode)
+            testDispatcher.scheduler.advanceTimeBy(799)
+            val marked = expectMostRecentItem()
+            marked.continueTrackingScrollIndex shouldBe 0
+            marked.continueTrackingEpisodes.first().watchedLabel shouldBe "Watched S01E01 · Pilot"
+
+            testDispatcher.scheduler.advanceTimeBy(1)
+            testDispatcher.scheduler.runCurrent()
+            expectMostRecentItem().continueTrackingScrollIndex shouldBe 1
         }
     }
 
@@ -1441,7 +1487,9 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
     private fun ShowDetailsSeasonsEpisodesState.badgeTypes(): List<EpisodeCardBadgeType?> =
         continueTrackingEpisodes.map { it.badge?.type }
 
-    private fun buildPresenter(): ShowDetailsSeasonsEpisodesPresenter =
+    private fun buildPresenter(
+        datastoreRepository: DatastoreRepository = this.datastoreRepository,
+    ): ShowDetailsSeasonsEpisodesPresenter =
         ShowDetailsSeasonsEpisodesPresenter(
             componentContext = DefaultComponentContext(lifecycle = lifecycle.apply { resume() }),
             showId = SHOW_ID,

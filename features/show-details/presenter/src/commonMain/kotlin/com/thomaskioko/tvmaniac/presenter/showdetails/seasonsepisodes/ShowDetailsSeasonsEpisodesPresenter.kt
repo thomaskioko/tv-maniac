@@ -61,6 +61,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -91,6 +93,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
     private val loadingState = ObservableLoadingCounter()
     private val episodeActionLoadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
+    private val cardStyleLock = Mutex()
     private val _state = MutableStateFlow(
         ShowDetailsSeasonsEpisodesState(cardStyleLabel = localizer.getString(StringResourceKey.CdToggleListStyle)),
     )
@@ -191,7 +194,9 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
                 rowTarget(action.episodeId)?.let { episodeTracking.onMenuItemClicked(it, action.item) }
 
             ShowDetailsCardStyleToggled -> coroutineScope.launch {
-                datastoreRepository.saveEpisodeCardStyle(datastoreRepository.observeEpisodeCardStyle().first().next)
+                cardStyleLock.withLock {
+                    datastoreRepository.saveEpisodeCardStyle(datastoreRepository.observeEpisodeCardStyle().first().next)
+                }
             }
 
             is ShowDetailsMarkEpisodeUnwatched -> {

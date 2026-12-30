@@ -461,6 +461,19 @@ internal class DefaultBackupRepositoryRestoreTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should keep the episode card style and restore the rest given the file has an unknown style`() = runTest(testDispatcher) {
+        datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
+        val source = fileWith(
+            """{"version": 1, "createdAt": "now", "appVersion": "1.0", "shows": [], "preferences": {"episodeCardStyle": "MOSAIC", "castListStyle": "LIST"}}""",
+        )
+
+        repository.restoreBackup(source).shouldBeInstanceOf<RestoreResult.Restored>()
+
+        datastoreRepository.observeEpisodeCardStyle().first() shouldBe EpisodeCardStyle.COMPACT
+        datastoreRepository.observeCastListStyle().first() shouldBe ListStyle.LIST
+    }
+
+    @Test
     fun `should import given the file has an unknown field`() = runTest(testDispatcher) {
         val source = fileWith(
             """{"version": 1, "createdAt": "now", "appVersion": "1.0", "lists": [], "shows": []}""",
