@@ -33,6 +33,7 @@ import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeByIdInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeCreditsInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeHistoryInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
+import com.thomaskioko.tvmaniac.domain.ratings.ObserveEpisodeRatingsInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ObserveRatingInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.WatchAgainInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObservableSeasonDetailsInteractor
@@ -199,6 +200,7 @@ internal class EpisodeDetailsPresenterTest {
                     runtime = "45 minutes",
                     overview = "Overview 12",
                     isWatched = true,
+                    toggleLabel = "Mark unwatched",
                     userRating = 9,
                     isUpdating = false,
                 ),
@@ -211,7 +213,7 @@ internal class EpisodeDetailsPresenterTest {
                     EpisodeCreditModel(id = 3L, name = "Person 3", role = "Writer", profileUrl = "https://image/person3.jpg"),
                 ),
                 seasonLink = "Season 1 episodes",
-                labels = first.labels.copy(toggleWatched = "Mark unwatched"),
+                labels = first.labels,
             )
         }
     }
@@ -299,9 +301,30 @@ internal class EpisodeDetailsPresenterTest {
                     runtime = "45 minutes",
                     overview = null,
                     isWatched = false,
+                    toggleLabel = "Mark watched",
                     userRating = null,
                     isUpdating = false,
                 ),
+            )
+        }
+    }
+
+    @Test
+    fun `should hold the votes and the rating of each episode given they differ`() = runTest {
+        givenSeasons(1L to 3)
+        val saved = season(number = 1, episodeCount = 3)
+        seasonDetailsRepository.setSeasonsResult(
+            1L,
+            saved.copy(episodes = saved.episodes.map { it.copy(voteCount = it.id, isWatched = it.id == 13L) }),
+        )
+        ratingsRepository.setEpisodeRating(12L, EpisodeRating(userRating = 8, pendingAction = PendingAction.NOTHING))
+        val presenter = createPresenter(episodeId = 11L)
+
+        presenter.state.test {
+            settled().episodes.map { page -> page.info?.let { Triple(it.votes, it.userRating, it.toggleLabel) } } shouldContainExactly listOf(
+                Triple("11 votes", null, "Mark watched"),
+                Triple("12 votes", 8, "Mark watched"),
+                Triple("13 votes", null, "Mark unwatched"),
             )
         }
     }
@@ -456,6 +479,7 @@ internal class EpisodeDetailsPresenterTest {
                 runtime = "45 minutes",
                 overview = "Overview 11",
                 isWatched = false,
+                toggleLabel = "Mark watched",
                 userRating = 7,
                 isUpdating = false,
             )
@@ -540,7 +564,6 @@ internal class EpisodeDetailsPresenterTest {
         presenter.state.test {
             settled().labels shouldBe EpisodeDetailsLabels(
                 back = "Back",
-                toggleWatched = "Mark watched",
                 rate = "Rate",
                 watchHistory = "Watch history",
                 watchAgain = "Watch again",
@@ -586,7 +609,7 @@ internal class EpisodeDetailsPresenterTest {
                 WatchModel(id = "watch", label = "First watch", date = "A long time ago", canChangeDate = false),
             )
             state.episode?.isWatched shouldBe true
-            state.labels.toggleWatched shouldBe "Mark unwatched"
+            state.episode?.toggleLabel shouldBe "Mark unwatched"
         }
     }
 
@@ -2546,6 +2569,7 @@ internal class EpisodeDetailsPresenterTest {
             observeEpisodeHistoryInteractor = ObserveEpisodeHistoryInteractor(historyRepository),
             observeEpisodeCreditsInteractor = ObserveEpisodeCreditsInteractor(castRepository),
             observeRatingInteractor = ObserveRatingInteractor(ratingsRepository),
+            observeEpisodeRatingsInteractor = ObserveEpisodeRatingsInteractor(ratingsRepository),
             observableSeasonDetailsInteractor = ObservableSeasonDetailsInteractor(seasonDetailsRepository, castRepository),
             seasonDetailsInteractor = SeasonDetailsInteractor(seasonFetchRepository, dispatchers),
             observableAdjacentSeasonInteractor = ObservableSeasonDetailsInteractor(adjacentSeasonRepository, castRepository),

@@ -38,6 +38,7 @@ public data class EpisodeInfoModel(
     val runtime: String?,
     val overview: String?,
     val isWatched: Boolean,
+    val toggleLabel: String,
     val userRating: Int?,
     val isUpdating: Boolean,
 )
@@ -100,7 +101,6 @@ public data class RemoveWatchConfirmation(
 
 public data class EpisodeDetailsLabels(
     val back: String = "",
-    val toggleWatched: String = "",
     val rate: String = "",
     val watchHistory: String = "",
     val watchAgain: String = "",

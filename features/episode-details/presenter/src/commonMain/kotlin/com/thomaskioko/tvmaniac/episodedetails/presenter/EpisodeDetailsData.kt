@@ -9,6 +9,8 @@ import com.thomaskioko.tvmaniac.episodes.api.model.EpisodeWatch
 import com.thomaskioko.tvmaniac.seasondetails.api.SeasonDetailsParam
 import com.thomaskioko.tvmaniac.seasondetails.api.model.EpisodeDetails
 
+private const val PAGES_WITH_INFO = 3
+
 internal data class EpisodeData(
     val episode: EpisodeById,
     val history: List<EpisodeWatch>,
@@ -39,7 +41,15 @@ internal data class SeasonData(
     val episodes: List<EpisodeDetails>,
     val cast: List<SeasonCast>,
     val showSeasons: List<ShowSeasons>,
+    val userRatings: Map<Long, Int?> = emptyMap(),
 ) {
+    public fun episodesNear(episodeId: Long): List<EpisodeDetails> {
+        val index = episodes.indexOfFirst { it.id == episodeId }
+        if (index == -1) return emptyList()
+
+        return episodes.subList((index - PAGES_WITH_INFO).coerceAtLeast(0), (index + PAGES_WITH_INFO + 1).coerceAtMost(episodes.size))
+    }
+
     public fun hasEpisodesOf(season: SeasonDetailsParam): Boolean = season.seasonNumber == param.seasonNumber && episodes.isNotEmpty()
 
     public fun seasonParam(number: Long): SeasonDetailsParam? =
