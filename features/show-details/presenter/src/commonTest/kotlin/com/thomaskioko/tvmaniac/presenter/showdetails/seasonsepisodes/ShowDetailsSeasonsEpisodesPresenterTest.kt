@@ -1158,7 +1158,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should wait two seconds after the save for the list given a slow save`() = runTest {
+    fun `should release the card two seconds after the first list without the mark given a slow save`() = runTest {
         val save = CompletableDeferred<Unit>()
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
         episodeRepository.setMarkEpisodeWatchedBehavior { save.await() }

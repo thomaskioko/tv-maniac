@@ -655,6 +655,39 @@ class ContinueWatchingPresenterTest {
             .shouldContainExactly(20L to false, 2L to true)
     }
 
+    @Test
+    fun `should keep the watched label until the list drops the episode given the list arrives after a slow save`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        val presenter = showOnScreen(FakeNavigator())
+        factory.episodeRepository.setMarkEpisodeWatchedBehavior { save.await() }
+
+        tapCheck(presenter)
+        testDispatcher.scheduler.advanceTimeBy(1_000)
+        save.complete(Unit)
+        testDispatcher.scheduler.runCurrent()
+        presenter.state.value.rows().single().watchedLabel.shouldNotBeNull()
+
+        showNextEpisode()
+        testDispatcher.scheduler.runCurrent()
+        presenter.state.value.rows().single().episodeId shouldBe 3L
+        presenter.state.value.rows().single().watchedLabel.shouldBeNull()
+    }
+
+    @Test
+    fun `should show the next episode after 800 milliseconds given the rating check has not ended`() = runTest {
+        factory.datastoreRepository.saveQuickRateEnabled(true)
+        factory.subscriptionManager.setAccessUnknown(SubscriptionFeature.QuickRate)
+        val presenter = showOnScreen(FakeNavigator())
+        factory.episodeRepository.setMarkEpisodeWatchedBehavior { showNextEpisode() }
+
+        tapCheck(presenter)
+        testDispatcher.scheduler.advanceTimeBy(800)
+        testDispatcher.scheduler.runCurrent()
+
+        presenter.state.value.updatingEpisodeIds shouldBe setOf(2L)
+        presenter.state.value.rows().single().episodeId shouldBe 3L
+    }
+
     private fun ContinueWatchingState.rows() = watchNextEpisodes + staleEpisodes
 
     private fun showNextEpisode() {

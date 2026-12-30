@@ -27,20 +27,21 @@ public fun <T> Flow<T>.holdWhileMarked(
     duration: Duration,
     episodeIds: (T) -> List<Long?>,
     viewKey: (T) -> Any? = { null },
-    isMarkShown: (T, Long) -> Boolean = { _, _ -> true },
+    isMarkShown: (T, Long) -> Boolean = { list, markedId -> markedId !in episodeIds(list) },
 ): Flow<MarkedList<T>> {
     val source = this
     return channelFlow {
         val events = Channel<EpisodeMarkEvent>(Channel.UNLIMITED)
         launch(Dispatchers.Unconfined, start = CoroutineStart.UNDISPATCHED) { episodeMarkEvents.events.collect(events::send) }
+        val unstoredIds = episodeMarkEvents.unstoredEpisodeIds
         val lists = Channel<T>()
         var reader = launch { source.collect(lists::send) }
 
         var newest = lists.receive()
         var shown = newest
-        var markedIds = episodeMarkEvents.unstoredEpisodeIds.filterTo(mutableSetOf()) { it in episodeIds(shown) }.toSet()
+        var markedIds = unstoredIds.filterTo(mutableSetOf()) { it in episodeIds(shown) }.toSet()
         var listedIds = markedIds.filterTo(mutableSetOf()) { isMarkShown(newest, it) }.toSet()
-        var hold: Job? = null
+        var hold: Job? = if (markedIds.isEmpty()) null else launch { delay(duration) }
         var undoneMarkWait: Job? = null
         while (true) {
             send(MarkedList(shown, markedIds))
@@ -66,7 +67,10 @@ public fun <T> Flow<T>.holdWhileMarked(
                 }
                 lists.onReceive { list ->
                     newest = list
-                    if (viewKey(list) != viewKey(shown)) markedIds = emptySet()
+                    if (viewKey(list) != viewKey(shown)) {
+                        shown = list
+                        markedIds = markedIds.filterTo(mutableSetOf()) { it in episodeIds(list) }
+                    }
                     val isMarkMissing = markedIds.any {
                         it !in episodeMarkEvents.unstoredEpisodeIds && it !in listedIds && !isMarkShown(list, it)
                     }
@@ -76,7 +80,7 @@ public fun <T> Flow<T>.holdWhileMarked(
                 undoneMarkWait?.run {
                     onJoin {
                         undoneMarkWait = null
-                        listedIds = markedIds
+                        listedIds = listedIds + (markedIds - episodeMarkEvents.unstoredEpisodeIds.toSet())
                     }
                 }
             }
@@ -85,6 +89,7 @@ public fun <T> Flow<T>.holdWhileMarked(
                 markedIds = emptySet()
             }
             if (markedIds.isEmpty()) {
+                listedIds = emptySet()
                 hold?.cancel()
                 hold = null
                 undoneMarkWait?.cancel()

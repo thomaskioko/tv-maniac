@@ -89,7 +89,7 @@ class HoldWhileMarkedTest {
         episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
         episodeMarkEvents.emit(Marked(showId = 2, episodeId = 2))
         episodeMarkEvents.emit(Saved(showId = 2, episodeId = 2))
-        list.value = SECOND_LIST
+        list.value = THIRD_LIST
         advanceTimeBy(500)
         episodeMarkEvents.emit(Failed(showId = 1, episodeId = 1))
         runCurrent()
@@ -99,7 +99,7 @@ class HoldWhileMarkedTest {
         advanceTimeBy(300)
         runCurrent()
 
-        shown.value shouldBe MarkedList(SECOND_LIST)
+        shown.value shouldBe MarkedList(THIRD_LIST)
     }
 
     @Test
@@ -174,6 +174,7 @@ class HoldWhileMarkedTest {
         list.value = THIRD_LIST
         runCurrent()
         episodeMarkEvents.emit(Marked(showId = 4, episodeId = 4))
+        list.value = listOf(3L, 5L, 6L)
         episodeMarkEvents.emit(Saved(showId = 4, episodeId = 4))
         advanceTimeBy(799)
         runCurrent()
@@ -183,11 +184,11 @@ class HoldWhileMarkedTest {
         advanceTimeBy(1)
         runCurrent()
 
-        shown.value shouldBe MarkedList(THIRD_LIST)
+        shown.value shouldBe MarkedList(listOf(3L, 5L, 6L))
     }
 
     @Test
-    fun `should show the newest list without a label given it is collected again`() = runTest {
+    fun `should show the newest list without a label given it no longer holds the marked episode when it is collected again`() = runTest {
         val marked = list.holdWhileMarked(episodeMarkEvents, MARKED_ROW_DURATION, episodeIds = { it })
         val first = mutableListOf<MarkedList<List<Long>>>()
         val firstCollector = launch { marked.collect(first::add) }
@@ -297,11 +298,99 @@ class HoldWhileMarkedTest {
         shown.value shouldBe MarkedList(setOf(1L))
     }
 
-    private fun TestScope.showWatched(): StateFlow<MarkedList<Set<Long>>?> {
-        val source = flow {
+    @Test
+    fun `should keep the marked row until the list drops it given the list arrives after the save`() = runTest {
+        val shown = show()
+        episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
+        advanceTimeBy(1_000)
+        episodeMarkEvents.emit(Saved(showId = 1, episodeId = 1))
+        advanceTimeBy(500)
+        runCurrent()
+        shown.value shouldBe MarkedList(FIRST_LIST, setOf(1L))
+
+        list.value = SECOND_LIST
+        runCurrent()
+        shown.value shouldBe MarkedList(SECOND_LIST)
+    }
+
+    @Test
+    fun `should keep the label in the new view given the view changes during the save`() = runTest {
+        val newView = listOf(3L, 4L, 1L)
+        val shown = show(viewKey = { it.size })
+        episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
+        list.value = newView
+        advanceTimeBy(10_000)
+        runCurrent()
+        shown.value shouldBe MarkedList(newView, setOf(1L))
+
+        list.value = THIRD_LIST
+        episodeMarkEvents.emit(Saved(showId = 1, episodeId = 1))
+        runCurrent()
+        shown.value shouldBe MarkedList(THIRD_LIST)
+    }
+
+    @Test
+    fun `should keep the mark for 800 milliseconds given the list is collected again during the save`() = runTest {
+        episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
+        val shown = showWatched()
+        watchedIds.value = setOf(1L)
+        episodeMarkEvents.emit(Saved(showId = 1, episodeId = 1))
+        advanceTimeBy(799)
+        runCurrent()
+        shown.value shouldBe MarkedList(emptySet(), setOf(1L))
+
+        advanceTimeBy(1)
+        runCurrent()
+        shown.value shouldBe MarkedList(setOf(1L))
+    }
+
+    @Test
+    fun `should read the list again given the save ends during the first read`() = runTest {
+        val snapshots = flow {
+            val ids = watchedIds.value
+            delay(1.seconds)
+            emit(ids)
+        }
+        episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
+        val shown = showWatched(snapshots)
+        watchedIds.value = setOf(1L)
+        episodeMarkEvents.emit(Saved(showId = 1, episodeId = 1))
+        advanceTimeBy(1_000)
+        runCurrent()
+        shown.value shouldBe MarkedList(emptySet(), setOf(1L))
+
+        advanceTimeBy(1_000)
+        runCurrent()
+        shown.value shouldBe MarkedList(setOf(1L))
+    }
+
+    @Test
+    fun `should keep the second mark until the list shows it given the first mark is undone elsewhere`() = runTest {
+        val shown = showWatched()
+        episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
+        episodeMarkEvents.emit(Saved(showId = 1, episodeId = 1))
+        advanceTimeBy(1_000)
+        episodeMarkEvents.emit(Marked(showId = 1, episodeId = 2))
+        advanceTimeBy(10_000)
+
+        readTime = 5.seconds
+        watchedIds.value = setOf(2L)
+        episodeMarkEvents.emit(Saved(showId = 1, episodeId = 2))
+        advanceTimeBy(4_999)
+        runCurrent()
+        shown.value?.markedEpisodeIds shouldBe setOf(1L, 2L)
+
+        advanceTimeBy(1)
+        runCurrent()
+        shown.value shouldBe MarkedList(setOf(2L))
+    }
+
+    private fun TestScope.showWatched(
+        source: Flow<Set<Long>> = flow {
             delay(readTime)
             emitAll(watchedIds)
-        }
+        },
+    ): StateFlow<MarkedList<Set<Long>>?> {
         val shown = source
             .holdWhileMarked(
                 episodeMarkEvents = episodeMarkEvents,
