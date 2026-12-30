@@ -44,6 +44,66 @@ final class ContinueTrackingSectionScrollTest: XCTestCase {
         window.isHidden = true
     }
 
+    func test_shouldShowTheNextEpisodeAtTheMarginGivenTheFirstFrameThatShowsTheRow() async {
+        let row = RowModel(episodes: [], scrollIndex: 0)
+        let window = show(row)
+
+        row.update(episodes: season(1), scrollIndex: 2)
+
+        let leftEdgeInFirstFrame = await leftEdgeInFirstFrame(ofCard: 2, in: window)
+        XCTAssertEqual(leftEdgeInFirstFrame, margin)
+        window.isHidden = true
+    }
+
+    func test_shouldStopWithACardAtTheMarginGivenTheRowIsSwiped() async throws {
+        let row = RowModel(episodes: season(1), scrollIndex: 0)
+        let window = show(row)
+        let scrollView = try XCTUnwrap(window.firstScrollView)
+        try await assertCardAtMargin(0, in: scrollView)
+
+        try swipe(scrollView, toRestAt: scrollView.contentOffset.x + 1.6 * cardStep)
+
+        XCTAssertEqual(leftEdge(ofCard: 2, in: scrollView), margin)
+        window.isHidden = true
+    }
+
+    func test_shouldReachTheLastCardGivenTheRowIsSwipedToItsEnd() async throws {
+        let row = RowModel(episodes: season(1), scrollIndex: 0)
+        let window = show(row)
+        let scrollView = try XCTUnwrap(window.firstScrollView)
+        try await assertCardAtMargin(0, in: scrollView)
+        let end = scrollView.contentSize.width + scrollView.adjustedContentInset.right - scrollView.bounds.width
+
+        try swipe(scrollView, toRestAt: end)
+
+        XCTAssertEqual(scrollView.contentOffset.x, end, accuracy: 0.5)
+        window.isHidden = true
+    }
+
+    private func swipe(_ scrollView: UIScrollView, toRestAt proposedOffset: CGFloat) throws {
+        let delegate = try XCTUnwrap(scrollView.delegate)
+        var target = CGPoint(x: proposedOffset, y: scrollView.contentOffset.y)
+        delegate.scrollViewWillBeginDragging?(scrollView)
+        delegate.scrollViewWillEndDragging?(scrollView, withVelocity: CGPoint(x: 1, y: 0), targetContentOffset: &target)
+        scrollView.contentOffset = target
+    }
+
+    private func leftEdgeInFirstFrame(ofCard index: Int, in window: UIWindow) async -> CGFloat? {
+        let shown = expectation(description: "The row is on screen")
+        var edge: CGFloat?
+        let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, .max) { observer, _ in
+            MainActor.assumeIsolated {
+                guard let scrollView = window.firstScrollView else { return }
+                CFRunLoopObserverInvalidate(observer)
+                edge = self.leftEdge(ofCard: index, in: scrollView)
+                shown.fulfill()
+            }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+        await fulfillment(of: [shown], timeout: 3)
+        return edge
+    }
+
     private func leftEdge(ofCard index: Int, in scrollView: UIScrollView) -> CGFloat {
         (CGFloat(index) * cardStep - scrollView.contentOffset.x).rounded()
     }

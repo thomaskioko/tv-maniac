@@ -567,7 +567,7 @@ class ContinueWatchingPresenterTest {
         marked.menuItems.shouldBeEmpty()
         presenter.state.value.updatingEpisodeIds.shouldBeEmpty()
 
-        testDispatcher.scheduler.advanceTimeBy(2_400)
+        testDispatcher.scheduler.advanceTimeBy(800)
         testDispatcher.scheduler.runCurrent()
 
         val next = presenter.state.value.rows().single()

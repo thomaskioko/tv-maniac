@@ -705,6 +705,7 @@
     <string name="dialog_message_remove_every_watch">This removes every watch of \"%1$s\" from your history.</string>
     <string name="cd_next_episode">Next episode</string>
     <string name="cd_previous_episode">Previous episode</string>
+    <string name="cd_episode_options">Episode options</string>
     <string name="title_go_to_episode">Go to episode</string>
     <string name="title_choose_season">Choose season</string>
     <string name="label_picker_numbers">Numbers</string>

@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.showdetails.roborrazi
 
+import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
@@ -16,9 +18,12 @@ import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadge
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadgeType
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsDialogs
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsScaffold
+import com.thomaskioko.tvmaniac.showdetails.ui.components.ContinueTrackingCard
 import com.thomaskioko.tvmaniac.showdetails.ui.components.ContinueTrackingSection
 import com.thomaskioko.tvmaniac.showdetails.ui.previewCastListState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewCastState
@@ -44,6 +49,7 @@ import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSeasonEpisodes
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSimilarSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsTrailersSection
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,6 +57,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -283,24 +290,55 @@ class ShowDetailsScreenScreenshotTest {
     }
 
     @Test
-    fun showDetailsContinueTrackingWatchedRow() {
-        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingWatchedRow") {
+    fun showDetailsContinueTrackingMarkedCard() {
+        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingMarkedCard") {
             TvManiacBackground {
-                WatchedRowSection()
+                MarkedCardSection()
             }
         }
     }
 
     @Test
-    fun showDetailsContinueTrackingWatchedRowLargeText() {
-        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingWatchedRowLargeText") {
+    fun showDetailsContinueTrackingMarkedCardLargeText() {
+        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingMarkedCardLargeText") {
             LargeText {
                 TvManiacBackground {
-                    WatchedRowSection()
+                    MarkedCardSection()
                 }
             }
         }
     }
+
+    @Test
+    fun showDetailsContinueTrackingSavingCard() {
+        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingSavingCard") {
+            TvManiacBackground {
+                MarkedCardSection(isMarkPending = false)
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsContinueTrackingUnknownAirDateCardFrench() {
+        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingUnknownAirDateCardFrench") {
+            French {
+                TvManiacBackground {
+                    ContinueTrackingCard(
+                        episode = continueTrackingEpisode(number = 2).copy(hasAired = false),
+                        onMarkWatched = {},
+                        onMenuItemClick = {},
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun French(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val configuration = Configuration(context.resources.configuration).apply { setLocale(Locale.FRENCH) }
+    CompositionLocalProvider(LocalContext provides context.createConfigurationContext(configuration), content = content)
 }
 
 @Composable
@@ -309,17 +347,23 @@ private fun LargeText(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun WatchedRowSection() {
+private fun MarkedCardSection(isMarkPending: Boolean = true) {
     Column {
         ContinueTrackingSection(
             episodes = persistentListOf(
-                continueTrackingEpisode(number = 1).copy(watchedLabel = "Watched S01E01 · Glorious Purpose"),
+                continueTrackingEpisode(number = 1).copy(
+                    isWatched = true,
+                    isMarkPending = isMarkPending,
+                    watchedLabel = "Watched S01E01 · Pilot".takeIf { isMarkPending },
+                    badge = EpisodeCardBadge(EpisodeCardBadgeType.WATCHED, "Watched"),
+                ),
                 continueTrackingEpisode(number = 2),
             ),
             scrollIndex = 0,
             onEpisodeClick = {},
             onMarkWatched = {},
             onMenuItemClick = { _, _ -> },
+            updatingEpisodeIds = persistentSetOf(1L),
         )
     }
 }

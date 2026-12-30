@@ -54,8 +54,11 @@ struct ShowDetailsSeasonEpisodesSection: View {
             },
             updatingEpisodeIds: Set(Array(state.updatingEpisodeIds).map(\.int64Value)),
             episodeMenuItems: menuItems,
+            watchedButtonTag: { ShowDetailsTestTags.shared.continueTrackingMarkWatchedButton(episodeId: $0) },
             watchedRowTag: { EpisodeActionsTestTags.shared.watchedRow(episodeId: $0) },
-            watchedButtonTag: { ShowDetailsTestTags.shared.continueTrackingMarkWatchedButton(episodeId: $0) }
+            sectionTag: ShowDetailsTestTags.shared.CONTINUE_TRACKING_SECTION_TEST_TAG,
+            listTag: ShowDetailsTestTags.shared.CONTINUE_TRACKING_LIST_TEST_TAG,
+            cardTag: { ShowDetailsTestTags.shared.continueTrackingCard(episodeId: $0) }
         )
         SeasonProgressSection(
             title: String(.title_season_details),

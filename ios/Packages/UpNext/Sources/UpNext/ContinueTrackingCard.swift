@@ -16,8 +16,9 @@ public struct ContinueTrackingCard: View {
     private let onMarkWatchedLongPress: (() -> Void)?
     private let isUpdating: Bool
     private let menuItems: [EpisodeRowMenuItem]
-    private let watchedRowTag: String?
     private let watchedButtonTag: String?
+    private let watchedRowTag: String?
+    private let cardTag: String?
 
     public init(
         episode: SwiftContinueTrackingEpisode,
@@ -29,8 +30,9 @@ public struct ContinueTrackingCard: View {
         onMarkWatchedLongPress: (() -> Void)? = nil,
         isUpdating: Bool = false,
         menuItems: [EpisodeRowMenuItem] = [],
+        watchedButtonTag: String? = nil,
         watchedRowTag: String? = nil,
-        watchedButtonTag: String? = nil
+        cardTag: String? = nil
     ) {
         self.episode = episode
         self.dayLabelFormat = dayLabelFormat
@@ -41,8 +43,9 @@ public struct ContinueTrackingCard: View {
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.isUpdating = isUpdating
         self.menuItems = menuItems
-        self.watchedRowTag = watchedRowTag
         self.watchedButtonTag = watchedButtonTag
+        self.watchedRowTag = watchedRowTag
+        self.cardTag = cardTag
     }
 
     public var body: some View {
@@ -57,6 +60,11 @@ public struct ContinueTrackingCard: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: onOpen)
         .watchedRowOverlay(episode.watchedLabel, cornerRadius: theme.shapes.medium, testTag: watchedRowTag)
+        .screenTag(cardTag)
+    }
+
+    private var isSaving: Bool {
+        isUpdating && !episode.isMarkPending
     }
 
     private func card(_ menuArea: some View) -> some View {
@@ -109,7 +117,7 @@ public struct ContinueTrackingCard: View {
                             width: DimensionConstants.checkmarkSize,
                             height: DimensionConstants.checkmarkSize
                         )
-                    if isUpdating {
+                    if isSaving {
                         ProgressView()
                             .progressViewStyle(.circular)
                             .tint(theme.colors.onPrimary)
@@ -124,7 +132,8 @@ public struct ContinueTrackingCard: View {
             }
             .buttonStyle(.plain)
             .testTag(watchedButtonTag)
-            .disabled(isUpdating)
+            .accessibilityAddTraits(episode.isWatched ? .isSelected : [])
+            .disabled(isSaving)
             .onTapGesture {}
             .highPriorityGesture(
                 LongPressGesture().onEnded { _ in

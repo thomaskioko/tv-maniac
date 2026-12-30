@@ -18,8 +18,11 @@ public struct ContinueTrackingSection: View {
     private let onMarkWatchedLongPress: ((SwiftContinueTrackingEpisode) -> Void)?
     private let updatingEpisodeIds: Set<Int64>
     private let episodeMenuItems: (Int64) -> [EpisodeRowMenuItem]
-    private let watchedRowTag: (Int64) -> String?
     private let watchedButtonTag: (Int64) -> String?
+    private let watchedRowTag: (Int64) -> String?
+    private let sectionTag: String?
+    private let listTag: String?
+    private let cardTag: (Int64) -> String?
 
     public init(
         title: String,
@@ -33,8 +36,11 @@ public struct ContinueTrackingSection: View {
         onMarkWatchedLongPress: ((SwiftContinueTrackingEpisode) -> Void)? = nil,
         updatingEpisodeIds: Set<Int64> = [],
         episodeMenuItems: @escaping (Int64) -> [EpisodeRowMenuItem] = { _ in [] },
+        watchedButtonTag: @escaping (Int64) -> String? = { _ in nil },
         watchedRowTag: @escaping (Int64) -> String? = { _ in nil },
-        watchedButtonTag: @escaping (Int64) -> String? = { _ in nil }
+        sectionTag: String? = nil,
+        listTag: String? = nil,
+        cardTag: @escaping (Int64) -> String? = { _ in nil }
     ) {
         self.title = title
         self.episodes = episodes
@@ -47,8 +53,11 @@ public struct ContinueTrackingSection: View {
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.updatingEpisodeIds = updatingEpisodeIds
         self.episodeMenuItems = episodeMenuItems
-        self.watchedRowTag = watchedRowTag
         self.watchedButtonTag = watchedButtonTag
+        self.watchedRowTag = watchedRowTag
+        self.sectionTag = sectionTag
+        self.listTag = listTag
+        self.cardTag = cardTag
     }
 
     public var body: some View {
@@ -75,30 +84,30 @@ public struct ContinueTrackingSection: View {
                                     },
                                     isUpdating: updatingEpisodeIds.contains(episode.episodeId),
                                     menuItems: episodeMenuItems(episode.episodeId),
+                                    watchedButtonTag: watchedButtonTag(episode.episodeId),
                                     watchedRowTag: watchedRowTag(episode.episodeId),
-                                    watchedButtonTag: watchedButtonTag(episode.episodeId)
+                                    cardTag: cardTag(episode.episodeId)
                                 )
                                 .id(episode.id)
                             }
                         }
+                        .scrollTargetLayout()
                     }
                     .contentMargins(.horizontal, theme.spacing.medium, for: .scrollContent)
-                    .task(id: nextEpisodeId) {
-                        guard let nextEpisodeId else { return }
-
-                        try? await Task.sleep(for: .milliseconds(100))
-
-                        guard !Task.isCancelled else { return }
-
-                        await MainActor.run {
-                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
-                                proxy.scrollTo(nextEpisodeId, anchor: .leading)
-                            }
+                    .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
+                    .screenTag(listTag)
+                    .onAppear {
+                        proxy.scrollTo(nextEpisodeId, anchor: .leading)
+                    }
+                    .onChange(of: nextEpisodeId) { _, newId in
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+                            proxy.scrollTo(newId, anchor: .leading)
                         }
                     }
                 }
             }
             .padding(.vertical, theme.spacing.medium)
+            .screenTag(sectionTag)
         }
     }
 

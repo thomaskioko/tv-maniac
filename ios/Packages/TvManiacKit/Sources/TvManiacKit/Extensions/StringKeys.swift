@@ -21,6 +21,7 @@ public enum StringKey: String {
     case cd_clear_text
     case cd_connectivity_icon
     case cd_dismiss
+    case cd_episode_options
     case cd_expand_collapse
     case cd_filter
     case cd_list_options

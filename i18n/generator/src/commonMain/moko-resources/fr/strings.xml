@@ -704,6 +704,7 @@
     <string name="dialog_message_remove_every_watch">Tous les visionnages de \"%1$s\" seront retirés de votre historique.</string>
     <string name="cd_next_episode">Épisode suivant</string>
     <string name="cd_previous_episode">Épisode précédent</string>
+    <string name="cd_episode_options">Options de l\'épisode</string>
     <string name="title_go_to_episode">Aller à l\'épisode</string>
     <string name="title_choose_season">Choisir la saison</string>
     <string name="label_picker_numbers">Numéros</string>
