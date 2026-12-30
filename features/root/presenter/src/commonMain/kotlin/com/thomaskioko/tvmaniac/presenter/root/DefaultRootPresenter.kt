@@ -40,6 +40,7 @@ import com.thomaskioko.tvmaniac.domain.episode.ResolveEpisodeIdInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ResolveEpisodeIdParams
 import com.thomaskioko.tvmaniac.domain.logout.LogoutInteractor
 import com.thomaskioko.tvmaniac.domain.user.UpdateUserProfileData
+import com.thomaskioko.tvmaniac.domain.whatsnew.WhatsNewInteractor
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.home.nav.HomeTabs
@@ -115,6 +116,7 @@ public class DefaultRootPresenter internal constructor(
     private val localizer: Localizer,
     private val errorToStringMapper: ErrorToStringMapper,
     private val internetConnectionChecker: InternetConnectionChecker,
+    whatsNewInteractor: WhatsNewInteractor,
 ) : RootPresenter, ComponentContext by componentContext {
 
     private val coroutineScope = coroutineScope()
@@ -261,6 +263,8 @@ public class DefaultRootPresenter internal constructor(
                 .take(1)
                 .collect { notificationRationale.showIfNeeded() }
         }
+
+        coroutineScope.launch { whatsNewInteractor.shouldShow() }
     }
 
     private fun observeShouldShowOnboarding(): Flow<Boolean> =

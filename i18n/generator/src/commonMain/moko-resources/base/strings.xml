@@ -325,6 +325,8 @@
     <string name="settings_about_version">Version %s</string>
     <string name="settings_about_github">GitHub</string>
     <string name="settings_about_source_code">Source Code</string>
+    <string name="label_whats_new_title">What\'s New</string>
+    <string name="button_whats_new_continue">Continue</string>
     <string name="settings_about_website">Website</string>
     <string name="settings_about_section_title">About</string>
 

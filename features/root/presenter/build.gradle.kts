@@ -26,6 +26,7 @@ kotlin {
                 api(projects.domain.episode)
                 api(projects.domain.logout)
                 api(projects.domain.user)
+                api(projects.domain.whatsNew)
                 api(projects.features.home.nav)
                 api(projects.features.onboarding.nav)
                 api(projects.features.root.nav)

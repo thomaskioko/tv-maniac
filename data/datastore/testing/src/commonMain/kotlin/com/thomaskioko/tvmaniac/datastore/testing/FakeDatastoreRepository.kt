@@ -36,6 +36,12 @@ public class FakeDatastoreRepository : DatastoreRepository {
     private val requestNotificationPermissionFlow = MutableStateFlow(false)
     private val librarySortOptionFlow = MutableStateFlow("ADDED_DESC")
 
+    private val seenHighlightsFlow = MutableStateFlow<Set<String>?>(null)
+
+    public fun setSeenHighlights(highlights: Set<String>?) {
+        seenHighlightsFlow.value = highlights
+    }
+
     public suspend fun setTheme(appTheme: AppTheme) {
         appThemeFlow.value = appTheme
     }
@@ -345,4 +351,10 @@ public class FakeDatastoreRepository : DatastoreRepository {
     }
 
     override fun observeMultiplePlaysEnabled(): Flow<Boolean> = multiplePlaysEnabledFlow.asStateFlow()
+
+    override suspend fun saveSeenHighlights(highlights: Set<String>) {
+        seenHighlightsFlow.value = highlights
+    }
+
+    override fun observeSeenHighlights(): Flow<Set<String>?> = seenHighlightsFlow.asStateFlow()
 }

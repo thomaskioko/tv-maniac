@@ -16,6 +16,7 @@ public enum StringKey: String {
     case btn_search_clear_recent
     case btn_see_all
     case button_error_retry
+    case button_whats_new_continue
     case cd_back
     case cd_clear
     case cd_clear_text
@@ -439,6 +440,7 @@ public enum StringKey: String {
     case label_watchlist_sort_list
     case label_watchlist_title
     case label_watchlist_your_lists
+    case label_whats_new_title
     case list_detail_delete_button
     case list_detail_delete_message
     case list_detail_delete_title
