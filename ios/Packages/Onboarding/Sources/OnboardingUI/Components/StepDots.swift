@@ -9,15 +9,18 @@ struct StepDots: View {
 
     private let steps: [OnboardingScreenPage]
     private let currentIndex: Int?
+    private let isOverPosters: Bool
     private let stepLabel: (_ current: Int, _ count: Int) -> String
 
     init(
         pages: [OnboardingScreenPage],
         currentPage: OnboardingScreenPage,
+        isOverPosters: Bool = false,
         stepLabel: @escaping (_ current: Int, _ count: Int) -> String
     ) {
         steps = pages.filter { $0 != .welcome }
         currentIndex = steps.firstIndex(of: currentPage)
+        self.isOverPosters = isOverPosters
         self.stepLabel = stepLabel
     }
 
@@ -32,6 +35,8 @@ struct StepDots: View {
                             .frame(width: index == currentIndex ? 24 : 8, height: 8)
                     }
                 }
+                .padding(theme.spacing.xSmall)
+                .background(theme.colors.background.opacity(isOverPosters ? 0.7 : 0), in: Capsule())
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: currentIndex)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(label)

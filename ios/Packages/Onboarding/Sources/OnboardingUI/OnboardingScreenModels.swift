@@ -23,6 +23,7 @@ public extension OnboardingScreen {
     struct State {
         public let pages: [OnboardingScreenPage]
         public let currentPage: OnboardingScreenPage
+        public let posterUrls: [String]
         public let themes: [Theme]
         public let selectedTheme: Theme
         public let crashReportsEnabled: Bool
@@ -36,6 +37,7 @@ public extension OnboardingScreen {
         public init(
             pages: [OnboardingScreenPage],
             currentPage: OnboardingScreenPage,
+            posterUrls: [String],
             themes: [Theme],
             selectedTheme: Theme,
             crashReportsEnabled: Bool,
@@ -48,6 +50,7 @@ public extension OnboardingScreen {
         ) {
             self.pages = pages
             self.currentPage = currentPage
+            self.posterUrls = posterUrls
             self.themes = themes
             self.selectedTheme = selectedTheme
             self.crashReportsEnabled = crashReportsEnabled

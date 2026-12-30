@@ -90,6 +90,7 @@ import SwiftUI
         static func state(
             _ page: OnboardingScreenPage,
             pages: [OnboardingScreenPage] = OnboardingScreenPage.allCases,
+            posterUrls: [String] = [],
             themes: [OnboardingPreviewTheme] = themes,
             selectedTheme: OnboardingPreviewTheme = .system,
             showUsageSharing: Bool = false,
@@ -101,6 +102,7 @@ import SwiftUI
             OnboardingScreen<OnboardingPreviewTheme>.State(
                 pages: pages,
                 currentPage: page,
+                posterUrls: posterUrls,
                 themes: themes,
                 selectedTheme: selectedTheme,
                 crashReportsEnabled: true,
@@ -121,6 +123,15 @@ import SwiftUI
 
     #Preview("Welcome") {
         previewScreen(OnboardingPreviewSamples.state(.welcome))
+    }
+
+    #Preview("Welcome with posters") {
+        previewScreen(
+            OnboardingPreviewSamples.state(
+                .welcome,
+                posterUrls: ["https://image.tmdb.org/t/p/w780/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg"]
+            )
+        )
     }
 
     #Preview("Theme") {

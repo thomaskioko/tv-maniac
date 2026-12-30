@@ -9,6 +9,7 @@ import kotlinx.collections.immutable.toImmutableList
 public data class OnboardingState(
     val pages: ImmutableList<OnboardingPage> = persistentListOf(OnboardingPage.WELCOME),
     val currentPage: OnboardingPage = OnboardingPage.WELCOME,
+    val posters: ImmutableList<OnboardingPoster> = persistentListOf(),
     val themes: ImmutableList<Theme> = availableThemes(hasCustomThemes = false),
     val theme: Theme = Theme.SYSTEM_THEME,
     val crashReportsEnabled: Boolean = true,
@@ -20,6 +21,8 @@ public data class OnboardingState(
     val signingInProvider: OnboardingSyncProvider? = null,
     val message: UiMessage? = null,
 )
+
+public data class OnboardingPoster(val showId: Long, val posterUrl: String)
 
 public enum class OnboardingPage { WELCOME, THEME, NOTIFICATIONS, PRIVACY, SIGN_IN }
 

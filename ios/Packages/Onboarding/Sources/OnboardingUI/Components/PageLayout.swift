@@ -5,15 +5,18 @@ struct PageLayout<Content: View, AboveBottomBar: View, BottomBar: View>: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    private let isContentAboveButtons: Bool
     private let content: Content
     private let aboveBottomBar: AboveBottomBar
     private let bottomBar: BottomBar
 
     init(
+        isContentAboveButtons: Bool = false,
         @ViewBuilder content: () -> Content,
         @ViewBuilder aboveBottomBar: () -> AboveBottomBar = { EmptyView() },
         @ViewBuilder bottomBar: () -> BottomBar
     ) {
+        self.isContentAboveButtons = isContentAboveButtons
         self.content = content()
         self.aboveBottomBar = aboveBottomBar()
         self.bottomBar = bottomBar()
@@ -23,15 +26,19 @@ struct PageLayout<Content: View, AboveBottomBar: View, BottomBar: View>: View {
         GeometryReader { geometry in
             VStack(spacing: theme.spacing.none) {
                 ViewThatFits(in: .vertical) {
-                    pageContent(top: geometry.size.height * 0.09)
+                    pageContent(top: contentTop(height: geometry.size.height))
                     ScrollView {
-                        pageContent(top: geometry.size.height * 0.09)
+                        pageContent(top: contentTop(height: geometry.size.height))
                     }
                 }
-                .frame(maxHeight: .infinity, alignment: .top)
+                .frame(maxHeight: .infinity, alignment: isContentAboveButtons ? .bottom : .top)
                 buttons
             }
         }
+    }
+
+    private func contentTop(height: CGFloat) -> CGFloat {
+        isContentAboveButtons ? theme.spacing.none : height * 0.09
     }
 
     private func pageContent(top: CGFloat) -> some View {
@@ -42,7 +49,7 @@ struct PageLayout<Content: View, AboveBottomBar: View, BottomBar: View>: View {
             }
         }
         .padding(.top, top)
-        .padding(.bottom, theme.spacing.small)
+        .padding(.bottom, isContentAboveButtons ? theme.spacing.large : theme.spacing.small)
         .padding(.horizontal, theme.spacing.large)
     }
 

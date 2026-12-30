@@ -10,6 +10,22 @@ class OnboardingScreenSnapshotTest: SnapshotTestCase {
         assertScreen(OnboardingPreviewSamples.state(.welcome), testName: "test_Welcome")
     }
 
+    func test_Welcome_Posters() throws {
+        try assertScreen(
+            OnboardingPreviewSamples.state(.welcome, posterUrls: SamplePosters.urls()),
+            settles: true,
+            testName: "test_Welcome_Posters"
+        )
+    }
+
+    func test_SignIn_Posters() throws {
+        try assertScreen(
+            OnboardingPreviewSamples.state(.signIn, posterUrls: SamplePosters.urls()),
+            settles: true,
+            testName: "test_SignIn_Posters"
+        )
+    }
+
     func test_Theme() {
         assertScreen(OnboardingPreviewSamples.state(.theme, selectedTheme: .dark), testName: "test_Theme")
     }
@@ -68,12 +84,14 @@ class OnboardingScreenSnapshotTest: SnapshotTestCase {
 
     private func assertScreen(
         _ state: OnboardingScreen<OnboardingPreviewTheme>.State,
+        settles: Bool = false,
         file: StaticString = #file,
         line: UInt = #line,
         testName: String
     ) {
         OnboardingScreen(state: state, labels: OnboardingPreviewSamples.labels, onAction: { _ in })
             .appPreview()
-            .assertSnapshot(layout: .defaultDevice, file: file, line: line, testName: testName)
+            .environment(\._accessibilityReduceMotion, true)
+            .assertSnapshot(layout: .defaultDevice, settleSystemSearch: settles, file: file, line: line, testName: testName)
     }
 }

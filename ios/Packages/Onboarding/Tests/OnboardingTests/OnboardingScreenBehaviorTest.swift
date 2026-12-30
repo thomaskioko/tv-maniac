@@ -219,22 +219,28 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
         XCTAssertEqual(try selectedThemes(), [])
     }
 
-    func test_should_keep_the_title_at_the_same_height_on_every_page() throws {
-        let titles: [OnboardingScreenPage: String] = [
-            .welcome: labels.headline,
-            .theme: labels.themeTitle,
-            .notifications: labels.notificationsTitle,
-            .privacy: labels.privacyTitle,
-            .signIn: labels.signInTitle,
+    func test_should_keep_the_title_at_the_same_height_between_welcome_and_sign_in() throws {
+        let titles: [(OnboardingScreenPage, String)] = [
+            (.theme, labels.themeTitle),
+            (.notifications, labels.notificationsTitle),
+            (.privacy, labels.privacyTitle),
         ]
 
-        let tops = try OnboardingScreenPage.allCases.map { page in
+        let tops = try titles.map { page, title in
             show(OnboardingPreviewSamples.state(page))
-            return try node(XCTUnwrap(titles[page])).accessibilityFrame.minY
+            return try node(title).accessibilityFrame.minY
         }
 
-        for (page, top) in zip(OnboardingScreenPage.allCases, tops) {
+        for ((page, _), top) in zip(titles, tops) {
             XCTAssertEqual(top, tops[0], accuracy: 0.5, "\(page)")
+        }
+    }
+
+    func test_should_leave_the_top_half_to_the_posters_on_the_first_and_the_last_page() throws {
+        for (page, title) in [(OnboardingScreenPage.welcome, labels.headline), (.signIn, labels.signInTitle)] {
+            show(OnboardingPreviewSamples.state(page))
+
+            XCTAssertGreaterThan(try node(title).accessibilityFrame.minY, 874 / 2, "\(page)")
         }
     }
 
@@ -291,7 +297,11 @@ final class OnboardingScreenBehaviorTest: OnboardingHostTestCase {
                 host(ScreenHost(model: model).environment(\.dynamicTypeSize, .accessibility5), height: height)
 
                 XCTAssertLessThanOrEqual(try node(labels.next).accessibilityFrame.maxY, height, "\(page)")
-                XCTAssertGreaterThan(try XCTUnwrap(scrollViews().first, "\(page)").bounds.height, room, "\(page) \(height)")
+                if page == .welcome, scrollViews().isEmpty {
+                    XCTAssertGreaterThanOrEqual(try node(labels.appName).accessibilityFrame.minY, 0, "\(height)")
+                } else {
+                    XCTAssertGreaterThan(try XCTUnwrap(scrollViews().first, "\(page)").bounds.height, room, "\(page) \(height)")
+                }
             }
         }
     }

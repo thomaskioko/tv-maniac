@@ -13,6 +13,8 @@ import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
+import com.thomaskioko.tvmaniac.domain.discover.ObservePopularShowsInteractor
+import com.thomaskioko.tvmaniac.domain.discover.ObserveTrendingShowsInteractor
 import com.thomaskioko.tvmaniac.domain.user.PRIVACY_POLICY_URL
 import com.thomaskioko.tvmaniac.domain.user.authProviderOptions
 import com.thomaskioko.tvmaniac.domain.user.toUiMessage
@@ -21,16 +23,19 @@ import com.thomaskioko.tvmaniac.featureflags.flags.SimklLoginFlagQualifier
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.onboarding.nav.Onboarding
 import com.thomaskioko.tvmaniac.onboarding.nav.scope.OnboardingScope
+import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.subscription.api.SubscriptionManager
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNot
@@ -54,6 +59,8 @@ public class OnboardingPresenter internal constructor(
     @SimklLoginFlagQualifier
     private val simklLoginFlag: FeatureFlag<Boolean>,
     private val subscriptionManager: SubscriptionManager,
+    private val observeTrendingShowsInteractor: ObserveTrendingShowsInteractor,
+    private val observePopularShowsInteractor: ObservePopularShowsInteractor,
     private val localizer: Localizer,
 ) : Onboarding, ComponentContext by componentContext {
 
@@ -81,6 +88,7 @@ public class OnboardingPresenter internal constructor(
         observeProviders()
         observeAuthError()
         observeSignIn()
+        observePosters()
     }
 
     public fun dispatch(action: OnboardingAction) {
@@ -132,6 +140,19 @@ public class OnboardingPresenter internal constructor(
 
     private fun selectTheme(theme: Theme) {
         if (theme in _state.value.themes) datastoreRepository.saveTheme(AppTheme.valueOf(theme.name))
+    }
+
+    private fun observePosters() {
+        observeTrendingShowsInteractor(Unit)
+        observePopularShowsInteractor(Unit)
+
+        coroutineScope.launch {
+            combine(observeTrendingShowsInteractor.flow, observePopularShowsInteractor.flow) { trending, popular ->
+                (trending + popular).mapNotNull { show -> show.toPoster() }
+            }.collect { posters ->
+                _state.update { it.copy(posters = posters.inPlacesOf(it.posters)) }
+            }
+        }
     }
 
     private fun observeAvailableThemes() {
@@ -279,6 +300,22 @@ public class OnboardingPresenter internal constructor(
 }
 
 private const val SAVED_ONBOARDING_KEY = "SavedOnboarding"
+private const val MAX_POSTERS = 40
+
+private fun ShowEntity.toPoster(): OnboardingPoster? =
+    posterPath?.let { posterUrl -> OnboardingPoster(showId = showId, posterUrl = posterUrl) }
+
+private fun List<OnboardingPoster>.inPlacesOf(shown: List<OnboardingPoster>): ImmutableList<OnboardingPoster> {
+    val current = associateBy { poster -> poster.showId }
+    val shownIds = shown.map { poster -> poster.showId }.toSet()
+    val (kept, new) = current.values.partition { poster -> poster.showId in shownIds }
+    val freePlaces = shown.size - kept.size
+    val places = shown.map { poster -> current[poster.showId] }
+    val replacements = places.indices.filter { places[it] == null }.zip(new).toMap()
+    return (places.mapIndexedNotNull { index, poster -> poster ?: replacements[index] } + new.drop(freePlaces))
+        .take(MAX_POSTERS)
+        .toImmutableList()
+}
 
 @Serializable
 private data class SavedOnboarding(

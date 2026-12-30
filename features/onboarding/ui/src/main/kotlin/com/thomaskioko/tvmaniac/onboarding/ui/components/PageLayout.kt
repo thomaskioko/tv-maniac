@@ -63,11 +63,12 @@ import dev.icerock.moko.resources.compose.stringResource
 internal fun PageLayout(
     bottomBar: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
+    isContentAboveButtons: Boolean = false,
     aboveBottomBar: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val contentTop = maxHeight * CONTENT_TOP_FRACTION
+        val contentTop = if (isContentAboveButtons) TvManiacSpacing.none else maxHeight * CONTENT_TOP_FRACTION
         val areButtonsFixed = maxHeight >= FixedButtonsMinHeight
         val scrollState = rememberScrollState()
 
@@ -80,14 +81,20 @@ internal fun PageLayout(
                 .padding(bottom = TvManiacSpacing.medium),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
-                modifier = Modifier
-                    .then(if (areButtonsFixed) Modifier.weight(1f).verticalScroll(scrollState) else Modifier)
-                    .padding(top = contentTop, bottom = TvManiacSpacing.medium),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                content = content,
-            )
-            if (!areButtonsFixed) Spacer(modifier = Modifier.weight(1f))
+            if (!areButtonsFixed && isContentAboveButtons) Spacer(modifier = Modifier.weight(1f))
+            Box(
+                modifier = if (areButtonsFixed) Modifier.weight(1f) else Modifier,
+                contentAlignment = if (isContentAboveButtons) Alignment.BottomCenter else Alignment.TopCenter,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .then(if (areButtonsFixed) Modifier.verticalScroll(scrollState) else Modifier)
+                        .padding(top = contentTop, bottom = if (isContentAboveButtons) TvManiacSpacing.large else TvManiacSpacing.medium),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    content = content,
+                )
+            }
+            if (!areButtonsFixed && !isContentAboveButtons) Spacer(modifier = Modifier.weight(1f))
 
             Column(
                 modifier = Modifier.padding(bottom = TvManiacSpacing.small),

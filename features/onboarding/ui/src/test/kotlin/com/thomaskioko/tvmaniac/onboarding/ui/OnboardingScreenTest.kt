@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import com.thomaskioko.tvmaniac.compose.util.LocalAutoAdvanceEnabled
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAction
@@ -249,17 +250,47 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun `should keep the title centered at one height given each page`() {
+    fun `should keep the title in place and add nothing for a screen reader given posters`() {
+        showScreen()
+        val title = composeTestRule.onNode(isHeading()).fetchSemanticsNode().boundsInRoot
+        val nodeCount = composeTestRule.onAllNodes(hasAnyLabel).fetchSemanticsNodes().size
+
+        state = welcomeWithPostersState
+
+        composeTestRule.onNode(isHeading()).fetchSemanticsNode().boundsInRoot shouldBe title
+        composeTestRule.onAllNodes(hasAnyLabel).fetchSemanticsNodes() shouldHaveSize nodeCount
+    }
+
+    @Test
+    fun `should center the title given each page`() {
         showScreen()
 
-        val tops = nextButtons.map { (pageState, _) ->
+        nextButtons.forEach { (pageState, _) ->
             state = pageState
-            val title = composeTestRule.onNode(isHeading()).fetchSemanticsNode().boundsInRoot
-            title.center.x shouldBe (screen().fetchSemanticsNode().boundsInRoot.center.x plusOrMinus 1f)
-            title.top
+            title().center.x shouldBe (screen().fetchSemanticsNode().boundsInRoot.center.x plusOrMinus 1f)
+        }
+    }
+
+    @Test
+    fun `should keep the title at one height given the pages between Welcome and Sign in`() {
+        showScreen()
+
+        val tops = listOf(themeState, notificationsState, privacyState).map { pageState ->
+            state = pageState
+            title().top
         }
 
         tops.distinct() shouldHaveSize 1
+    }
+
+    @Test
+    fun `should leave the top half to the posters given the first and the last page`() {
+        showScreen()
+
+        listOf(welcomeWithPostersState, signInWithPostersState).forEach { pageState ->
+            state = pageState
+            (title().top > screen().fetchSemanticsNode().boundsInRoot.center.y) shouldBe true
+        }
     }
 
     @Test
@@ -468,11 +499,18 @@ class OnboardingScreenTest {
         signInState to OnboardingTestTags.SIGN_IN_NEXT_BUTTON_TEST_TAG,
     )
 
+    private val hasAnyLabel = SemanticsMatcher("has a text or a description") { node ->
+        SemanticsProperties.Text in node.config || SemanticsProperties.ContentDescription in node.config
+    }
+
     private val spinner = hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)
 
     private fun showScreen(fontScale: Float = 1f, height: Dp = Dp.Unspecified) {
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, fontScale),
+                LocalAutoAdvanceEnabled provides false,
+            ) {
                 TvManiacTheme {
                     TvManiacBackground(modifier = Modifier.height(height)) {
                         OnboardingScreen(state = state, onAction = actions::add)
@@ -498,6 +536,8 @@ class OnboardingScreenTest {
     }
 
     private fun screen() = composeTestRule.onNodeWithTag(OnboardingTestTags.SCREEN_TEST_TAG)
+
+    private fun title() = composeTestRule.onNode(isHeading()).fetchSemanticsNode().boundsInRoot
 
     private fun stepDots() = composeTestRule.onNodeWithTag(OnboardingTestTags.STEP_DOTS_TEST_TAG)
 

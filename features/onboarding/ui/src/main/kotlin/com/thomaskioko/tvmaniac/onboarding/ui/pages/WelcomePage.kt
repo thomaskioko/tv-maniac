@@ -32,6 +32,7 @@ internal fun WelcomePage(
 ) {
     PageLayout(
         modifier = modifier.testTag(OnboardingTestTags.WELCOME_PAGE_TEST_TAG),
+        isContentAboveButtons = true,
         bottomBar = {
             NextBar(
                 onNextClick = { onAction(OnboardingGetStartedClicked) },
