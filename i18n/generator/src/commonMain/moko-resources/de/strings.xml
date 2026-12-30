@@ -710,6 +710,7 @@
     <string name="label_previous_season">Vorherige Staffel</string>
     <string name="label_next_season">Nächste Staffel</string>
     <string name="label_first_watch">Zum ersten Mal gesehen</string>
+    <string name="label_watched">Gesehen</string>
     <string name="label_watched_again">Erneut gesehen</string>
     <string name="btn_change_date">Datum ändern</string>
     <string name="btn_remove_from_history">Aus dem Verlauf entfernen</string>

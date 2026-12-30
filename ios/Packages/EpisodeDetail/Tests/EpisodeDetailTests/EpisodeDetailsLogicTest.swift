@@ -121,8 +121,8 @@ final class EpisodeDetailsLogicTest: XCTestCase {
     }
 
     func test_shouldWriteTheScoreWithTheSeparatorOfTheDevice() {
-        XCTAssertEqual(scoreText(rating: 9, votes: "37780 votes", locale: Locale(identifier: "en_US")), "9.0 (37780 votes)")
-        XCTAssertEqual(scoreText(rating: 8.5, votes: nil, locale: Locale(identifier: "de_DE")), "8,5")
+        XCTAssertEqual(scoreText(rating: 9, locale: Locale(identifier: "en_US")), "9.0")
+        XCTAssertEqual(scoreText(rating: 8.5, locale: Locale(identifier: "de_DE")), "8,5")
     }
 
     func test_shouldFadeTheTextFor200MillisecondsGivenMotionIsNotReduced() {

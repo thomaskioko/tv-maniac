@@ -56,6 +56,7 @@ public struct EpisodeDetailsScreen: View {
     @Environment(\.blurImage) private var blurImage
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @SwiftUI.State private var shownPicker: EpisodePicker?
 
@@ -81,6 +82,8 @@ public struct EpisodeDetailsScreen: View {
             topBar
             content
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { pageBackground }
         .appScreen()
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
@@ -125,6 +128,19 @@ public struct EpisodeDetailsScreen: View {
         }
     }
 
+    private var pageBackground: some View {
+        let page = state.episodes.first { $0.id == state.selectedEpisodeId }
+
+        return TransparentImageBackground(
+            imageUrl: page?.imageUrl,
+            isPending: page == nil && state.loadError == nil,
+            cover: EpisodeLook.pageCover(for: theme),
+            animation: episodeTextAnimation(reduceMotion: reduceMotion)
+        )
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+
     private var topBar: some View {
         HStack(spacing: theme.spacing.xSmall) {
             CircularButton(iconName: "chevron.left", width: 44, height: 44) { onAction(.back) }
@@ -149,9 +165,7 @@ public struct EpisodeDetailsScreen: View {
                     Text(state.showName)
                         .textStyle(theme.typography.titleMedium)
                         .foregroundStyle(.appOnSurface)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.5)
-                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
 
                     Image(systemName: "chevron.right")
                         .textStyle(theme.typography.labelMedium)

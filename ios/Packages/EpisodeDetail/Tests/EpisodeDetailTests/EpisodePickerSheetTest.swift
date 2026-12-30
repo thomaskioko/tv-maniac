@@ -40,6 +40,25 @@ final class EpisodePickerSheetTest: AccessibilityHostTestCase {
         }
     }
 
+    func test_shouldShowNumberCells44PointsHighAndWiderThanHigh() {
+        showCells(style: .numbers)
+
+        for cell in buttons() {
+            XCTAssertEqual(cell.accessibilityFrame.height, 44, accuracy: 0.5)
+            XCTAssertGreaterThan(cell.accessibilityFrame.width, 56)
+        }
+        XCTAssertEqual(buttons().count, 9)
+    }
+
+    func test_shouldShowTheNumberOnTheImageGivenTheImagesStyle() {
+        showCells(style: .images)
+
+        for cell in buttons() {
+            XCTAssertEqual(cell.accessibilityFrame.height, cell.accessibilityFrame.width * 9 / 16, accuracy: 0.5)
+        }
+        XCTAssertEqual(buttons().count, 9)
+    }
+
     func test_shouldShowFiveNumbersAndTwoImagesInARowGivenAPhone() throws {
         for (style, columns) in [(EpisodePickerMode.numbers, 5), (.images, 2)] {
             showGrid(style: style, width: 402)
@@ -122,6 +141,41 @@ final class EpisodePickerSheetTest: AccessibilityHostTestCase {
 
         XCTAssertTrue(try node("Images").accessibilityTraits.contains(.selected))
         XCTAssertFalse(try node("Numbers").accessibilityTraits.contains(.selected))
+    }
+
+    func test_shouldLeaveTheSameGapOnEachSideOfTheChosenStyle() throws {
+        for style in EpisodePickerMode.allCases {
+            showSwitch(style)
+            let numbers = try node("Numbers").accessibilityFrame
+            let images = try node("Images").accessibilityFrame
+            let track = numbers.union(images)
+            let chosen = style == .numbers ? numbers : images
+            let pixels = try pixels()
+            let isTinted = { (x: Int, y: Int) in pixels[x, y].red > pixels[x, y].blue + 8 }
+            let across = (Int(track.minX) ..< Int(track.maxX)).filter { isTinted($0, Int(track.midY)) }
+            let down = (Int(track.minY) ..< Int(track.maxY)).filter { isTinted(Int(chosen.minX) + 30, $0) }
+            let left = try CGFloat(XCTUnwrap(across.first)) - chosen.minX
+            let right = try chosen.maxX - CGFloat(XCTUnwrap(across.last)) - 1
+            let top = try CGFloat(XCTUnwrap(down.first)) - track.minY
+            let bottom = try track.maxY - CGFloat(XCTUnwrap(down.last)) - 1
+
+            for gap in [left, right, top, bottom] {
+                XCTAssertEqual(gap, 2, accuracy: 1, "\(style): \(left), \(right), \(top), \(bottom)")
+            }
+            XCTAssertEqual(left, right, "\(style)")
+            XCTAssertEqual(top, bottom, "\(style)")
+            XCTAssertEqual(left, top, "\(style)")
+        }
+    }
+
+    func test_shouldDrawAFaintBorderAroundTheStyleSwitch() throws {
+        showSwitch(.numbers)
+        let images = try node("Images").accessibilityFrame
+
+        let edge = try pixels()[Int(images.midX), Int(images.minY)]
+        let inside = try pixels()[Int(images.midX), Int(images.minY) + 4]
+
+        XCTAssertGreaterThan(edge.red, inside.red + 10, "\(edge) \(inside)")
     }
 
     func test_shouldGoBackFromTheSeasonListGivenItIsShown() throws {
@@ -234,17 +288,23 @@ final class EpisodePickerSheetTest: AccessibilityHostTestCase {
         resize(width: width)
     }
 
+    private func showSwitch(_ style: EpisodePickerMode) {
+        host(sheet(.preview(style: style)).appScreen())
+    }
+
     private func showSheet(_ picker: EpisodePicker) {
-        host(
-            EpisodePickerSheet(
-                picker: picker,
-                labels: .preview,
-                tags: EpisodeDetailsTags(),
-                selectedEpisodeId: 4,
-                isSelectedWatched: false,
-                isWide: false,
-                onAction: { [unowned self] in sent.append($0) }
-            )
+        host(sheet(picker))
+    }
+
+    private func sheet(_ picker: EpisodePicker) -> EpisodePickerSheet {
+        EpisodePickerSheet(
+            picker: picker,
+            labels: .preview,
+            tags: EpisodeDetailsTags(),
+            selectedEpisodeId: 4,
+            isSelectedWatched: false,
+            isWide: false,
+            onAction: { [unowned self] in sent.append($0) }
         )
     }
 

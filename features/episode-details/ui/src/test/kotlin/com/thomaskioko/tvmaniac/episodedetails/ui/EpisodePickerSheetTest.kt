@@ -18,9 +18,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -31,6 +33,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsAction
@@ -41,6 +44,7 @@ import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.floats.shouldBeLessThan
+import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.Rule
@@ -176,6 +180,37 @@ class EpisodePickerSheetTest {
         tap(EpisodeDetailsTestTags.PICKER_IMAGES_TEST_TAG)
 
         actions.shouldContainExactly(EpisodeDetailsAction.PickerStyleSelected(EpisodePickerStyle.IMAGES))
+    }
+
+    @Test
+    fun `should leave the same space around the chosen style given Numbers is chosen`() {
+        show(previewPicker)
+
+        assertEvenGaps(EpisodePickerStyle.NUMBERS)
+    }
+
+    @Test
+    fun `should leave the same space around the chosen style given Images is chosen`() {
+        show(previewImagesPicker)
+
+        assertEvenGaps(EpisodePickerStyle.IMAGES)
+    }
+
+    @Test
+    fun `should leave the same space around the chosen style given large text`() {
+        RuntimeEnvironment.setFontScale(2f)
+        show(previewPicker)
+
+        assertEvenGaps(EpisodePickerStyle.NUMBERS)
+    }
+
+    @Test
+    fun `should give each style a touch area of 48dp`() {
+        show(previewPicker)
+
+        val height = node(EpisodeDetailsTestTags.PICKER_IMAGES_TEST_TAG).fetchSemanticsNode().touchBoundsInRoot.height
+
+        (height / composeTestRule.density.density).toInt() shouldBeGreaterThanOrEqual 48
     }
 
     @Test
@@ -329,6 +364,24 @@ class EpisodePickerSheetTest {
     }
 
     @Test
+    fun `should make a number cell 44dp high and wider than high`() {
+        show(previewPicker)
+
+        val cell = node(EpisodeDetailsTestTags.pickerEpisode(1))
+        cell.assertHeightIsEqualTo(44.dp)
+        cell.assertWidthIsAtLeast(56.dp)
+    }
+
+    @Test
+    fun `should put the label of an image cell on its image`() {
+        show(previewImagesPicker)
+
+        val cell = node(EpisodeDetailsTestTags.pickerEpisode(1)).fetchSemanticsNode().size
+
+        cell.height.toFloat() shouldBe (cell.width * 9f / 16f).plusOrMinus(1f)
+    }
+
+    @Test
     fun `should show a spinner given the season loads`() {
         show(previewLoadingPicker)
 
@@ -418,6 +471,22 @@ class EpisodePickerSheetTest {
     private fun pressBack() {
         composeTestRule.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
+    }
+
+    private fun assertEvenGaps(chosen: EpisodePickerStyle) {
+        val pixels = node(EpisodeDetailsTestTags.PICKER_STYLE_SWITCH_TEST_TAG).captureToImage().toPixelMap()
+        val column = if (chosen == EpisodePickerStyle.NUMBERS) pixels.width / 4 else pixels.width * 3 / 4
+        val textFreeRow = (0 until pixels.height).first { pixels[column, it] == pixels[column, it + 1] && it > pixels.height / 8 }
+        val fill = pixels[column, textFreeRow]
+        val rows = (0 until pixels.height).filter { pixels[column, it] == fill }
+        val columns = (0 until pixels.width).filter { pixels[it, pixels.height / 2] == fill }
+
+        val top = rows.first().toFloat()
+        val bottom = (pixels.height - 1 - rows.last()).toFloat()
+        val side = if (chosen == EpisodePickerStyle.NUMBERS) columns.first() else pixels.width - 1 - columns.last()
+
+        bottom shouldBe top.plusOrMinus(1f)
+        side.toFloat() shouldBe top.plusOrMinus(1f)
     }
 
     private fun cellTop(episodeId: Long) = node(EpisodeDetailsTestTags.pickerEpisode(episodeId)).fetchSemanticsNode().positionInRoot.y

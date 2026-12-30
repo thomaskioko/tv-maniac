@@ -30,6 +30,7 @@ import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeByIdInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeCreditsInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeHistoryInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
+import com.thomaskioko.tvmaniac.domain.ratings.ObserveEpisodeRatingsInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ObserveRatingInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObservableSeasonDetailsInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.SeasonDetailsInteractor
@@ -102,6 +103,7 @@ public class EpisodeDetailsPresenter internal constructor(
     private val observeEpisodeHistoryInteractor: ObserveEpisodeHistoryInteractor,
     private val observeEpisodeCreditsInteractor: ObserveEpisodeCreditsInteractor,
     private val observeRatingInteractor: ObserveRatingInteractor,
+    private val observeEpisodeRatingsInteractor: ObserveEpisodeRatingsInteractor,
     private val observableSeasonDetailsInteractor: ObservableSeasonDetailsInteractor,
     private val seasonDetailsInteractor: SeasonDetailsInteractor,
     private val observableAdjacentSeasonInteractor: ObservableSeasonDetailsInteractor,
@@ -382,6 +384,7 @@ public class EpisodeDetailsPresenter internal constructor(
             .map { SeasonDetailsParam(showId = it.show_id.id, seasonId = it.season_id.id, seasonNumber = it.season_number) }
             .distinctUntilChanged()
             .flatMapLatest(::observeSeason)
+            .flatMapLatest { observeRatingsNear(episodeId, it) }
 
         return combine(
             episode,
@@ -394,6 +397,12 @@ public class EpisodeDetailsPresenter internal constructor(
             logger.error(LOG_TAG, "Failed to observe episode $episodeId", error)
             flags.update { it.copy(failedEpisodeId = episodeId) }
         }
+    }
+
+    private fun observeRatingsNear(episodeId: Long, season: SeasonData): Flow<SeasonData> {
+        observeEpisodeRatingsInteractor(season.episodesNear(episodeId).map { it.id })
+
+        return observeEpisodeRatingsInteractor.flow.map { season.copy(userRatings = it) }
     }
 
     private fun observeSeason(season: SeasonDetailsParam): Flow<SeasonData> {

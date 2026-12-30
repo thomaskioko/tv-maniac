@@ -62,13 +62,23 @@ func crewLines(_ crew: [EpisodeCredit]) -> [String] {
     }
 }
 
-func scoreText(rating: Double, votes: String?, locale: Locale) -> String {
-    let score = rating.formatted(.number.precision(.fractionLength(1)).locale(locale))
-    return votes.map { "\(score) (\($0))" } ?? score
+func scoreText(rating: Double, locale: Locale) -> String {
+    rating.formatted(.number.precision(.fractionLength(1)).locale(locale))
 }
 
 func episodeTextAnimation(reduceMotion: Bool) -> Animation? {
     reduceMotion ? nil : .easeInOut(duration: 0.2)
+}
+
+func pageUnderFinger(_ position: CGFloat) -> Int {
+    Int((position + 0.5).rounded(.down))
+}
+
+func episodeTextAlpha(offset: CGFloat, hasPartner: Bool, reduceMotion: Bool) -> Double {
+    if reduceMotion {
+        return pageUnderFinger(offset) == 0 ? 1 : 0
+    }
+    return max(0, 1 - (hasPartner ? 1 : 2) * Double(abs(offset)))
 }
 
 func pickerColumns(width: CGFloat, spacing: CGFloat, style: EpisodePickerMode, isWide: Bool) -> Int {

@@ -33,6 +33,7 @@ import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeByIdInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeCreditsInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodeHistoryInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ShouldShowDatePickerInteractor
+import com.thomaskioko.tvmaniac.domain.ratings.ObserveEpisodeRatingsInteractor
 import com.thomaskioko.tvmaniac.domain.ratings.ObserveRatingInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.WatchAgainInteractor
 import com.thomaskioko.tvmaniac.domain.seasondetails.ObservableSeasonDetailsInteractor
@@ -194,11 +195,12 @@ internal class EpisodeDetailsPresenterTest {
                     code = "S01E02",
                     title = "Episode 12",
                     rating = 8.4,
-                    voteCount = 10L,
+                    votes = "10 votes",
                     airDate = "Jan 10, 2008",
                     runtime = "45 minutes",
                     overview = "Overview 12",
                     isWatched = true,
+                    toggleLabel = "Mark unwatched",
                     userRating = 9,
                     isUpdating = false,
                 ),
@@ -211,7 +213,7 @@ internal class EpisodeDetailsPresenterTest {
                     EpisodeCreditModel(id = 3L, name = "Person 3", role = "Writer", profileUrl = "https://image/person3.jpg"),
                 ),
                 seasonLink = "Season 1 episodes",
-                labels = first.labels.copy(toggleWatched = "Mark unwatched"),
+                labels = first.labels,
             )
         }
     }
@@ -271,12 +273,73 @@ internal class EpisodeDetailsPresenterTest {
         presenter.state.test {
             val state = settled()
 
-            state.episodes shouldContainExactly listOf(
-                EpisodePageModel(id = 21L, imageUrl = "https://image/21.jpg"),
-                EpisodePageModel(id = 22L, imageUrl = "https://image/22.jpg"),
-                EpisodePageModel(id = 23L, imageUrl = "https://image/23.jpg"),
+            state.episodes.map { it.id to it.imageUrl } shouldContainExactly listOf(
+                21L to "https://image/21.jpg",
+                22L to "https://image/22.jpg",
+                23L to "https://image/23.jpg",
             )
             state.adjacentSeason.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should hold the texts of the next episode given it is not selected`() = runTest {
+        givenSeasons(1L to 2)
+        dateTimeProvider.setFormatDisplayDateResult("Jan 10, 2008")
+        val presenter = createPresenter(episodeId = 11L)
+
+        presenter.state.test {
+            settled().episodes.last() shouldBe EpisodePageModel(
+                id = 12L,
+                imageUrl = "https://image/12.jpg",
+                info = EpisodeInfoModel(
+                    code = "S01E02",
+                    title = "Episode 12",
+                    rating = 8.0,
+                    votes = "10 votes",
+                    airDate = "Jan 10, 2008",
+                    runtime = "45 minutes",
+                    overview = null,
+                    isWatched = false,
+                    toggleLabel = "Mark watched",
+                    userRating = null,
+                    isUpdating = false,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `should hold the votes and the rating of each episode given they differ`() = runTest {
+        givenSeasons(1L to 3)
+        val saved = season(number = 1, episodeCount = 3)
+        seasonDetailsRepository.setSeasonsResult(
+            1L,
+            saved.copy(episodes = saved.episodes.map { it.copy(voteCount = it.id, isWatched = it.id == 13L) }),
+        )
+        ratingsRepository.setEpisodeRating(12L, EpisodeRating(userRating = 8, pendingAction = PendingAction.NOTHING))
+        val presenter = createPresenter(episodeId = 11L)
+
+        presenter.state.test {
+            settled().episodes.map { page -> page.info?.let { Triple(it.votes, it.userRating, it.toggleLabel) } } shouldContainExactly listOf(
+                Triple("11 votes", null, "Mark watched"),
+                Triple("12 votes", 8, "Mark watched"),
+                Triple("13 votes", null, "Mark unwatched"),
+            )
+        }
+    }
+
+    @Test
+    fun `should hold the texts of three episodes on each side given a long season`() = runTest {
+        givenSeasons(1L to 9)
+        val presenter = createPresenter(episodeId = 15L)
+
+        presenter.state.test {
+            settled().episodes.filter { it.info != null }.map { it.id } shouldContainExactly (12L..18L).toList()
+
+            presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(16L))
+
+            settled().episodes.filter { it.info != null }.map { it.id } shouldContainExactly (13L..19L).toList()
         }
     }
 
@@ -411,11 +474,12 @@ internal class EpisodeDetailsPresenterTest {
                 code = "S01E01",
                 title = "Episode 11",
                 rating = 8.4,
-                voteCount = 10L,
+                votes = "10 votes",
                 airDate = "Jan 10, 2008",
                 runtime = "45 minutes",
                 overview = "Overview 11",
                 isWatched = false,
+                toggleLabel = "Mark watched",
                 userRating = 7,
                 isUpdating = false,
             )
@@ -488,7 +552,7 @@ internal class EpisodeDetailsPresenterTest {
             val state = settled()
 
             state.episode.shouldNotBeNull().rating.shouldBeNull()
-            state.labels.votes.shouldBeNull()
+            state.episode.shouldNotBeNull().votes.shouldBeNull()
         }
     }
 
@@ -500,9 +564,7 @@ internal class EpisodeDetailsPresenterTest {
         presenter.state.test {
             settled().labels shouldBe EpisodeDetailsLabels(
                 back = "Back",
-                toggleWatched = "Mark watched",
                 rate = "Rate",
-                votes = "10 votes",
                 watchHistory = "Watch history",
                 watchAgain = "Watch again",
                 changeDate = "Change date",
@@ -520,6 +582,7 @@ internal class EpisodeDetailsPresenterTest {
                 images = "Images",
                 close = "Dismiss",
                 seasonUnaired = "This season hasn't aired yet. Episodes will appear here once they're announced.",
+                watched = "Watched",
             )
         }
     }
@@ -546,7 +609,7 @@ internal class EpisodeDetailsPresenterTest {
                 WatchModel(id = "watch", label = "First watch", date = "A long time ago", canChangeDate = false),
             )
             state.episode?.isWatched shouldBe true
-            state.labels.toggleWatched shouldBe "Mark unwatched"
+            state.episode?.toggleLabel shouldBe "Mark unwatched"
         }
     }
 
@@ -1677,7 +1740,7 @@ internal class EpisodeDetailsPresenterTest {
             states.forEach { state ->
                 val id = state.selectedEpisodeId
                 state.episode?.let {
-                    listOf(it.title, it.rating, it.voteCount, it.userRating) shouldBe listOf("Episode $id", id - 5.0, id, (id - 10).toInt())
+                    listOf(it.title, it.rating, it.votes, it.userRating) shouldBe listOf("Episode $id", id - 5.0, "$id votes", (id - 10).toInt())
                 }
                 state.watchHistory.forEach { it.id shouldBe "watch-$id" }
                 state.cast.forEach { it.role shouldBe "Guest $id" }
@@ -2506,6 +2569,7 @@ internal class EpisodeDetailsPresenterTest {
             observeEpisodeHistoryInteractor = ObserveEpisodeHistoryInteractor(historyRepository),
             observeEpisodeCreditsInteractor = ObserveEpisodeCreditsInteractor(castRepository),
             observeRatingInteractor = ObserveRatingInteractor(ratingsRepository),
+            observeEpisodeRatingsInteractor = ObserveEpisodeRatingsInteractor(ratingsRepository),
             observableSeasonDetailsInteractor = ObservableSeasonDetailsInteractor(seasonDetailsRepository, castRepository),
             seasonDetailsInteractor = SeasonDetailsInteractor(seasonFetchRepository, dispatchers),
             observableAdjacentSeasonInteractor = ObservableSeasonDetailsInteractor(adjacentSeasonRepository, castRepository),

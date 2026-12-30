@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -17,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -42,7 +42,13 @@ internal fun EpisodeLinksSection(
         if (seasonLink.isNotEmpty()) {
             LinkRow(
                 label = seasonLink,
-                icon = Icons.AutoMirrored.Filled.FormatListBulleted,
+                leading = {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.FormatListBulleted,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                    )
+                },
                 onClick = { onAction(EpisodeDetailsAction.SeasonClicked) },
                 modifier = Modifier.testTag(EpisodeDetailsTestTags.SEASON_LINK_TEST_TAG),
             )
@@ -51,11 +57,12 @@ internal fun EpisodeLinksSection(
         adjacentSeason?.let {
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceVariant,
+                color = cardColor,
+                border = faintBorder,
             ) {
                 LinkRow(
                     label = it.label,
-                    icon = null,
+                    leading = { EpisodeIconTile(icon = Icons.Outlined.Layers) },
                     onClick = { onAction(EpisodeDetailsAction.AdjacentSeasonClicked) },
                     modifier = Modifier.testTag(EpisodeDetailsTestTags.ADJACENT_SEASON_TEST_TAG),
                     horizontalPadding = true,
@@ -68,7 +75,7 @@ internal fun EpisodeLinksSection(
 @Composable
 private fun LinkRow(
     label: String,
-    icon: ImageVector?,
+    leading: @Composable () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     horizontalPadding: Boolean = false,
@@ -79,13 +86,13 @@ private fun LinkRow(
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = TvManiacSpacing.xxLarge)
             .padding(
-                horizontal = if (horizontalPadding) TvManiacSpacing.medium else TvManiacSpacing.none,
+                horizontal = if (horizontalPadding) TvManiacSpacing.small else TvManiacSpacing.none,
                 vertical = TvManiacSpacing.small,
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
     ) {
-        icon?.let { Icon(imageVector = it, contentDescription = null, tint = MaterialTheme.colorScheme.secondary) }
+        leading()
         Text(
             text = label,
             modifier = Modifier.weight(1f),

@@ -8,13 +8,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziOptions.CompareOptions
 import com.github.takahirom.roborazzi.RoborazziOptions.RecordOptions
@@ -26,6 +28,7 @@ import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsState
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePickerState
 import com.thomaskioko.tvmaniac.episodedetails.ui.EpisodeDetailsContent
 import com.thomaskioko.tvmaniac.episodedetails.ui.EpisodePickerContent
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewEpisode
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewErrorPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewErrorState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewErrorWithoutEpisodeState
@@ -38,6 +41,7 @@ import com.thomaskioko.tvmaniac.episodedetails.ui.previewLoadingPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewLoadingState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewNoCreditsState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewOtherSeasonPicker
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewPages
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewPickerEpisodes
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewSavingState
@@ -47,6 +51,8 @@ import com.thomaskioko.tvmaniac.episodedetails.ui.previewUnairedPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewWatchedState
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -108,6 +114,43 @@ class EpisodeDetailsScreenshotTest {
     @Test
     fun episodeDetailsWatchedTwice() {
         captureWholeScreen("EpisodeDetailsWatchedTwice", previewWatchedState)
+    }
+
+    @Test
+    fun episodeDetailsSwipeMiddle() {
+        val state = previewWatchedState.copy(
+            episodes = previewPages
+                .map { page ->
+                    val info = previewEpisode.copy(isWatched = true, toggleLabel = "Mark unwatched")
+                    page.copy(
+                        info = if (page.id == 3L) info.copy(code = "S02E03", title = "Finally Got the Name Right") else info,
+                    )
+                }
+                .toImmutableList(),
+        )
+
+        captureWholeScreen(name = "EpisodeDetailsSwipeMiddle", state = state, beforeCapture = { dragTowardsTheNextPage(0.5f) })
+    }
+
+    @Test
+    fun episodeDetailsLoadingFromPage() {
+        val state = previewState.copy(
+            episodes = previewPages.map { if (it.id == 2L) it.copy(info = previewEpisode) else it }.toImmutableList(),
+            episode = null,
+            cast = persistentListOf(),
+            crew = persistentListOf(),
+        )
+
+        captureWholeScreen("EpisodeDetailsLoadingFromPage", state)
+    }
+
+    @Test
+    fun episodeDetailsSwipeAfterLoadError() {
+        val state = previewErrorWithoutEpisodeState.copy(
+            episodes = previewPages.map { if (it.id == 3L) it.copy(info = previewEpisode) else it }.toImmutableList(),
+        )
+
+        captureWholeScreen(name = "EpisodeDetailsSwipeAfterLoadError", state = state, beforeCapture = { dragTowardsTheNextPage(0.75f) })
     }
 
     @Test
@@ -193,12 +236,20 @@ class EpisodeDetailsScreenshotTest {
         }
     }
 
+    private fun dragTowardsTheNextPage(pages: Float) {
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.IMAGE_PAGER_TEST_TAG).performTouchInput {
+            down(center)
+            moveBy(Offset(-(viewConfiguration.touchSlop + (width - 40.dp.toPx()) * pages), 0f))
+        }
+    }
+
     private fun captureWholeScreen(
         name: String,
         state: EpisodeDetailsState,
         fontScale: Float = 1f,
+        beforeCapture: () -> Unit = {},
     ) {
-        capture(name = name, fontScale = fontScale, node = { composeTestRule.onRoot() }) {
+        capture(name = name, fontScale = fontScale, node = { composeTestRule.onRoot() }, beforeCapture = beforeCapture) {
             TvManiacBackground {
                 EpisodeDetailsContent(state = state, onAction = {})
             }
@@ -227,15 +278,18 @@ class EpisodeDetailsScreenshotTest {
         name: String,
         fontScale: Float,
         node: () -> SemanticsNodeInteraction,
+        beforeCapture: () -> Unit = {},
         content: @Composable () -> Unit,
     ) {
         var appTheme by mutableStateOf(Theme.DARK_THEME)
         composeTestRule.setContent {
             val density = Density(LocalDensity.current.density, fontScale)
-            CompositionLocalProvider(LocalInspectionMode provides true, LocalDensity provides density) {
+            CompositionLocalProvider(LocalDensity provides density) {
                 TvManiacTheme(appTheme = appTheme, content = content)
             }
         }
+
+        beforeCapture()
 
         listOf(Theme.DARK_THEME to "dark", Theme.LIGHT_THEME to "light").forEach { (theme, suffix) ->
             appTheme = theme

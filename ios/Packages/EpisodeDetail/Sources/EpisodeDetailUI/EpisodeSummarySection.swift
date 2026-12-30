@@ -44,13 +44,12 @@ struct EpisodeSummarySection: View {
                 Image(systemName: "chevron.down")
                     .accessibilityHidden(true)
             }
-            .textStyle(theme.typography.labelLarge)
+            .textStyle(theme.typography.titleMedium)
             .foregroundStyle(theme.colors.secondary)
-            .padding(.horizontal, theme.spacing.small)
-            .padding(.vertical, theme.spacing.xxSmall)
-            .background(theme.colors.surfaceVariant, in: Capsule())
+            .padding(.horizontal, theme.spacing.medium)
             .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
+            .background(theme.colors.surfaceVariant, in: Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(description)
@@ -60,16 +59,40 @@ struct EpisodeSummarySection: View {
     @ViewBuilder
     private var score: some View {
         if let rating = episode.rating {
-            HStack(spacing: theme.spacing.xxSmall) {
-                Image(systemName: "star.fill")
-                    .textStyle(theme.typography.bodyMedium)
-                    .foregroundStyle(theme.colors.secondary)
-                    .accessibilityHidden(true)
+            let value = scoreText(rating: rating, locale: locale)
+            let outOfTen = "/\(10.formatted(.number.locale(locale)))"
 
-                Text(scoreText(rating: rating, votes: labels.votes, locale: locale))
-                    .textStyle(theme.typography.bodyMedium)
-                    .foregroundStyle(.appOnSurfaceVariant)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: theme.spacing.small) { scoreItems(value: value, outOfTen: outOfTen) }
+                VStack(alignment: .leading, spacing: theme.spacing.xxSmall) { scoreItems(value: value, outOfTen: outOfTen) }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel([value + outOfTen, episode.votes].compactMap(\.self).joined(separator: ", "))
+        }
+    }
+
+    @ViewBuilder
+    private func scoreItems(value: String, outOfTen: String) -> some View {
+        HStack(spacing: theme.spacing.xxSmall) {
+            Image(systemName: "star.fill")
+                .textStyle(theme.typography.titleMedium)
+                .foregroundStyle(theme.colors.secondary)
+
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(value)
+                    .textStyle(theme.typography.titleMedium)
+                    .foregroundStyle(.appOnSurface)
+
+                Text(outOfTen)
+                    .textStyle(theme.typography.bodySmall)
+                    .foregroundStyle(EpisodeLook.mutedText(for: theme))
+            }
+        }
+
+        if let votes = episode.votes {
+            Text(votes)
+                .textStyle(theme.typography.bodySmall)
+                .foregroundStyle(EpisodeLook.mutedText(for: theme))
         }
     }
 
@@ -85,14 +108,21 @@ struct EpisodeSummarySection: View {
         ForEach([episode.airDate, episode.runtime].compactMap(\.self), id: \.self) { fact in
             Text(fact)
                 .textStyle(theme.typography.bodySmall)
-                .foregroundStyle(.appOnSurfaceVariant)
+                .foregroundStyle(EpisodeLook.mutedText(for: theme))
         }
 
         if episode.isWatched {
-            Image(systemName: "checkmark.circle.fill")
-                .textStyle(theme.typography.bodyMedium)
-                .foregroundStyle(.appSuccess)
-                .accessibilityLabel(episode.watchedDescription)
+            HStack(spacing: theme.spacing.xSmall) {
+                Image(systemName: "checkmark.circle.fill")
+                    .textStyle(theme.typography.bodyMedium)
+                    .foregroundStyle(.appSuccess)
+
+                Text(labels.watched)
+                    .textStyle(theme.typography.bodySmall)
+                    .foregroundStyle(.appOnSurface)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(episode.watchedDescription)
         }
     }
 
@@ -121,7 +151,7 @@ struct EpisodeSummarySection: View {
                         .accessibilityHidden(true)
                 }
 
-                Text(labels.toggleWatched)
+                Text(episode.toggleLabel)
                     .foregroundStyle(foreground)
             }
             .textStyle(theme.typography.labelLarge)
@@ -172,7 +202,7 @@ private struct UndimmedButtonStyle: ButtonStyle {
 #if DEBUG
     #Preview {
         EpisodeSummarySection(
-            episode: .preview(isWatched: true, userRating: 8),
+            episode: .preview(isWatched: true, toggleLabel: "Mark unwatched", userRating: 8),
             labels: .preview,
             tags: EpisodeDetailsTags(),
             onAction: { _ in }

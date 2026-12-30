@@ -11,29 +11,44 @@ struct EpisodeLinksSection: View {
     var body: some View {
         VStack(spacing: theme.spacing.xSmall) {
             if !seasonLink.isEmpty {
-                row(seasonLink, icon: "list.bullet", action: .seasonTapped)
+                seasonRow
             }
 
             if let adjacentSeason {
-                row(adjacentSeason, icon: nil, action: .adjacentSeasonTapped)
-                    .padding(.horizontal, theme.spacing.medium)
-                    .background(theme.colors.surfaceVariant, in: RoundedRectangle(cornerRadius: theme.shapes.medium))
+                adjacentSeasonCard(adjacentSeason)
             }
         }
         .padding(.horizontal, theme.spacing.medium)
     }
 
-    private func row(_ label: String, icon: String?, action: EpisodeDetailsScreenAction) -> some View {
+    private var seasonRow: some View {
+        row(seasonLink, style: theme.typography.bodyLarge, action: .seasonTapped) {
+            Image(systemName: "list.bullet")
+                .foregroundStyle(theme.colors.secondary)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func adjacentSeasonCard(_ label: String) -> some View {
+        row(label, style: theme.typography.labelLarge, action: .adjacentSeasonTapped) {
+            EpisodeIconTile(systemName: "rectangle.stack", fill: theme.colors.accent.opacity(EpisodeLook.accentTint))
+        }
+        .padding(theme.spacing.small)
+        .episodeCard()
+    }
+
+    private func row(
+        _ label: String,
+        style: TvManiacTextStyle,
+        action: EpisodeDetailsScreenAction,
+        @ViewBuilder icon: () -> some View
+    ) -> some View {
         Button(action: { onAction(action) }) {
             HStack(spacing: theme.spacing.small) {
-                if let icon {
-                    Image(systemName: icon)
-                        .foregroundStyle(theme.colors.secondary)
-                        .accessibilityHidden(true)
-                }
+                icon()
 
                 Text(label)
-                    .textStyle(theme.typography.bodyLarge)
+                    .textStyle(style)
                     .foregroundStyle(.appOnSurface)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -42,7 +57,7 @@ struct EpisodeLinksSection: View {
                     .foregroundStyle(.appOnSurfaceVariant)
                     .accessibilityHidden(true)
             }
-            .frame(minHeight: theme.spacing.xxLarge)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

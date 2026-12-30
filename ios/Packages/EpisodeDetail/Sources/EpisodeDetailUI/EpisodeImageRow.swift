@@ -4,6 +4,7 @@ import SwiftUI
 
 struct EpisodeImageRow: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.layoutDirection) private var layoutDirection
 
     private let pages: [EpisodePage]
     private let selectedEpisodeId: Int64
@@ -11,6 +12,7 @@ struct EpisodeImageRow: View {
     private let label: String
     private let testTag: String?
     private let onSelected: (Int64) -> Void
+    private let onPageScrolled: (CGFloat) -> Void
 
     @State private var scrolledId: Int64?
     @State private var position: EpisodeRowPosition
@@ -21,7 +23,8 @@ struct EpisodeImageRow: View {
         isSelectedWatched: Bool,
         label: String,
         testTag: String?,
-        onSelected: @escaping (Int64) -> Void
+        onSelected: @escaping (Int64) -> Void,
+        onPageScrolled: @escaping (CGFloat) -> Void = { _ in }
     ) {
         self.pages = pages
         self.selectedEpisodeId = selectedEpisodeId
@@ -29,6 +32,7 @@ struct EpisodeImageRow: View {
         self.label = label
         self.testTag = testTag
         self.onSelected = onSelected
+        self.onPageScrolled = onPageScrolled
         _scrolledId = State(initialValue: selectedEpisodeId)
         _position = State(initialValue: EpisodeRowPosition(restedId: selectedEpisodeId))
     }
@@ -39,14 +43,29 @@ struct EpisodeImageRow: View {
                 ForEach(pages) { page in
                     image(page)
                         .containerRelativeFrame(.horizontal)
+                        .visualEffect { [spacing = theme.spacing.xSmall, isMirrored = layoutDirection == .rightToLeft] content, proxy in
+                            let distance = proxy.size.width / 2 - (proxy.bounds(of: .scrollView(axis: .horizontal))?.midX ?? 0)
+                            let progress = min(abs(distance) / (proxy.size.width + spacing), 1)
+                            return content.scaleEffect(
+                                1 - (1 - EpisodeLook.sideImageScale) * progress,
+                                anchor: (distance > 0) != isMirrored ? .leading : .trailing
+                            )
+                        }
                 }
             }
             .scrollTargetLayout()
         }
-        .safeAreaPadding(.horizontal, theme.spacing.xLarge + theme.spacing.xSmall)
+        .safeAreaPadding(.horizontal, theme.spacing.large)
         .scrollTargetBehavior(OnePageScrollBehavior(spacing: theme.spacing.xSmall, pageCount: pages.count))
         .scrollPosition(id: $scrolledId, anchor: .center)
         .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+        .onScrollGeometryChange(for: CGFloat.self) { [spacing = theme.spacing.xSmall, isMirrored = layoutDirection == .rightToLeft] geometry in
+            let inset = isMirrored ? -geometry.contentInsets.leading : geometry.contentInsets.leading
+            return (geometry.contentOffset.x + inset) / (geometry.containerSize.width + spacing)
+        } action: { _, page in
+            onPageScrolled(page)
+        }
         .onScrollPhaseChange { _, phase in
             if phase == .idle, let id = position.rest(on: scrolledId, selected: selectedEpisodeId) {
                 onSelected(id)
@@ -72,6 +91,11 @@ struct EpisodeImageRow: View {
             imageUrl: page.imageUrl,
             isShown: showsImage(pageId: page.id, selectedEpisodeId: selectedEpisodeId, isSelectedWatched: isSelectedWatched)
         )
+        .overlay(
+            RoundedRectangle(cornerRadius: theme.shapes.medium)
+                .strokeBorder(theme.colors.onSurface.opacity(EpisodeLook.faintBorder), lineWidth: 1)
+        )
+        .appShadow(theme.shadows.large)
     }
 }
 

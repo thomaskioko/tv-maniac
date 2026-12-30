@@ -41,7 +41,7 @@ struct EpisodePickerSheet: View {
             }
 
             Text(picker.isChoosingSeason ? labels.chooseSeason : labels.goToEpisode)
-                .textStyle(theme.typography.titleLarge)
+                .textStyle(theme.typography.titleMedium)
                 .foregroundStyle(.appOnSurface)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -52,6 +52,10 @@ struct EpisodePickerSheet: View {
                 .testTag(tags.pickerClose)
         }
         .padding(.horizontal, theme.spacing.medium)
+    }
+
+    private var capsule: RoundedRectangle {
+        RoundedRectangle(cornerRadius: theme.shapes.extraLarge, style: .circular)
     }
 
     private var controls: some View {
@@ -78,8 +82,9 @@ struct EpisodePickerSheet: View {
                 }
                 .padding(.horizontal, theme.spacing.small)
                 .padding(.vertical, theme.spacing.xSmall)
-                .frame(minHeight: theme.spacing.xxLarge)
-                .background(theme.colors.surfaceVariant, in: RoundedRectangle(cornerRadius: theme.shapes.medium))
+                .frame(minHeight: 44)
+                .background(theme.colors.onSurface.opacity(EpisodeLook.faintFill), in: capsule)
+                .overlay(capsule.strokeBorder(theme.colors.onSurface.opacity(EpisodeLook.capsuleBorder), lineWidth: 1))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -90,13 +95,13 @@ struct EpisodePickerSheet: View {
     }
 
     private var styleSwitch: some View {
-        HStack(spacing: theme.spacing.xxSmall) {
+        HStack(spacing: 0) {
             ForEach(EpisodePickerMode.allCases, id: \.self) { style in
                 segment(style)
             }
         }
-        .padding(theme.spacing.xxSmall)
-        .background(theme.colors.surfaceVariant, in: RoundedRectangle(cornerRadius: theme.shapes.extraLarge))
+        .background(theme.colors.onSurface.opacity(EpisodeLook.faintFill), in: capsule)
+        .overlay(capsule.strokeBorder(theme.colors.onSurface.opacity(EpisodeLook.faintBorder), lineWidth: 1))
         .padding(.horizontal, theme.spacing.medium)
     }
 
@@ -116,12 +121,13 @@ struct EpisodePickerSheet: View {
                     .minimumScaleFactor(0.5)
             }
             .textStyle(theme.typography.labelLarge)
-            .foregroundStyle(isSelected ? theme.colors.onSecondary : theme.colors.onSurface)
+            .foregroundStyle(isSelected ? theme.colors.accent : theme.colors.onSurfaceVariant)
             .padding(.horizontal, theme.spacing.xSmall)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(
-                isSelected ? theme.colors.secondary : Color.clear,
-                in: RoundedRectangle(cornerRadius: theme.shapes.extraLarge)
+                capsule
+                    .fill(isSelected ? theme.colors.accent.opacity(EpisodeLook.accentTint) : Color.clear)
+                    .padding(theme.spacing.xxxSmall)
             )
             .contentShape(Rectangle())
         }

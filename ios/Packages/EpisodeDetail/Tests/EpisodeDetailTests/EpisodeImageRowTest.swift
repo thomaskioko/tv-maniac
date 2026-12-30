@@ -38,13 +38,13 @@ final class EpisodeImageRowTest: AccessibilityHostTestCase {
     func test_shouldBlurEveryImageGivenHideSpoilersAndTheSelectedEpisodeIsNotWatched() {
         showList(.preview(), hidingSpoilers: true)
 
-        XCTAssertEqual(blurredImageCentres(), [-129, 201, 531])
+        XCTAssertEqual(blurredImageCentres(), [-140, 201, 542])
     }
 
     func test_shouldShowTheSelectedImageGivenHideSpoilersAndItsEpisodeIsWatched() {
         showList(.preview(episode: .preview(isWatched: true)), hidingSpoilers: true)
 
-        XCTAssertEqual(blurredImageCentres(), [-129, 531])
+        XCTAssertEqual(blurredImageCentres(), [-140, 542])
     }
 
     func test_shouldMoveToTheEpisodeGivenItIsSelectedFromOutside() throws {

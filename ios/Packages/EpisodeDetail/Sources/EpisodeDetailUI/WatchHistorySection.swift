@@ -12,10 +12,12 @@ struct WatchHistorySection: View {
 
     var body: some View {
         if !watchHistory.isEmpty || canWatchAgain {
-            VStack(spacing: 0) {
-                EpisodeSectionTitle(title: labels.watchHistory)
-                    .padding(.horizontal, theme.spacing.medium)
-                    .padding(.vertical, theme.spacing.xxSmall)
+            VStack(spacing: theme.spacing.xSmall) {
+                HStack(spacing: theme.spacing.small) {
+                    EpisodeIconTile(systemName: "clock", fill: theme.colors.accent.opacity(EpisodeLook.accentTint))
+
+                    EpisodeSectionTitle(title: labels.watchHistory)
+                }
 
                 ForEach(watchHistory) { watch in
                     row(watch)
@@ -25,22 +27,22 @@ struct WatchHistorySection: View {
                     watchAgainRow
                 }
             }
-            .padding(.vertical, theme.spacing.xSmall)
-            .background(theme.colors.surfaceVariant, in: RoundedRectangle(cornerRadius: theme.shapes.medium))
+            .padding(theme.spacing.medium)
+            .episodeCard()
             .padding(.horizontal, theme.spacing.medium)
         }
     }
 
     private func row(_ watch: EpisodeWatch) -> some View {
         HStack(spacing: theme.spacing.xSmall) {
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: theme.spacing.xxSmall) {
                 Text(watch.label)
                     .textStyle(theme.typography.bodyMedium)
                     .foregroundStyle(.appOnSurface)
 
                 Text(watch.date)
                     .textStyle(theme.typography.bodySmall)
-                    .foregroundStyle(.appOnSurfaceVariant)
+                    .foregroundStyle(EpisodeLook.mutedText(for: theme))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -58,9 +60,13 @@ struct WatchHistorySection: View {
             .accessibilityLabel(labels.more)
             .testTag(tags.watchMenuButton(watch.id))
         }
-        .frame(minHeight: theme.spacing.xxLarge)
-        .padding(.leading, theme.spacing.medium)
+        .padding(.vertical, theme.spacing.xSmall)
+        .padding(.leading, theme.spacing.small)
         .padding(.trailing, theme.spacing.xxSmall)
+        .overlay(
+            RoundedRectangle(cornerRadius: theme.shapes.medium)
+                .strokeBorder(theme.colors.onSurface.opacity(EpisodeLook.faintBorder), lineWidth: 1)
+        )
     }
 
     private var watchAgainRow: some View {
@@ -73,8 +79,8 @@ struct WatchHistorySection: View {
             }
             .textStyle(theme.typography.labelLarge)
             .foregroundStyle(theme.colors.secondary)
-            .frame(maxWidth: .infinity, minHeight: theme.spacing.xxLarge, alignment: .leading)
-            .padding(.horizontal, theme.spacing.medium)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .padding(.horizontal, theme.spacing.small)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

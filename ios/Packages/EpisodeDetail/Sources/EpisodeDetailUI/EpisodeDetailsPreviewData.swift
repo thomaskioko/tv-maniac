@@ -1,30 +1,25 @@
 #if DEBUG
     extension EpisodeDetailsLabels {
-        static let preview = preview()
-
-        static func preview(toggleWatched: String = "Mark watched") -> EpisodeDetailsLabels {
-            EpisodeDetailsLabels(
-                back: "Navigate back",
-                toggleWatched: toggleWatched,
-                rate: "Rate",
-                votes: "37780 votes",
-                watchHistory: "Watch history",
-                watchAgain: "Watch again",
-                changeDate: "Change date",
-                removeFromHistory: "Remove from history",
-                more: "More",
-                about: "About this episode",
-                cast: "Cast",
-                crew: "Crew",
-                retry: "Retry",
-                goToEpisode: "Go to episode",
-                chooseSeason: "Choose season",
-                numbers: "Numbers",
-                images: "Images",
-                close: "Dismiss",
-                seasonUnaired: "This season has not aired yet."
-            )
-        }
+        static let preview = EpisodeDetailsLabels(
+            back: "Navigate back",
+            rate: "Rate",
+            watchHistory: "Watch history",
+            watchAgain: "Watch again",
+            changeDate: "Change date",
+            removeFromHistory: "Remove from history",
+            more: "More",
+            about: "About this episode",
+            cast: "Cast",
+            crew: "Crew",
+            retry: "Retry",
+            goToEpisode: "Go to episode",
+            chooseSeason: "Choose season",
+            numbers: "Numbers",
+            images: "Images",
+            close: "Dismiss",
+            seasonUnaired: "This season has not aired yet.",
+            watched: "Watched"
+        )
     }
 
     extension EpisodeDetailsEpisode {
@@ -32,9 +27,11 @@
             code: String = "S02E02",
             title: String = "Watch It All Burn",
             rating: Double? = 9.0,
+            votes: String? = "37780 votes",
             overview: String? = "With Piltover ready for war, the Undercity weighs its options. "
                 + "Jinx lies low and plots her next move. A pivotal conversation takes place.",
             isWatched: Bool = false,
+            toggleLabel: String = "Mark watched",
             userRating: Int? = nil,
             isUpdating: Bool = false
         ) -> EpisodeDetailsEpisode {
@@ -42,10 +39,12 @@
                 code: code,
                 title: title,
                 rating: rating,
+                votes: votes,
                 airDate: "Nov 9, 2024",
                 runtime: "40 minutes",
                 overview: overview,
                 isWatched: isWatched,
+                toggleLabel: toggleLabel,
                 userRating: userRating,
                 isUpdating: isUpdating,
                 watchedDescription: "Watched \(code)"

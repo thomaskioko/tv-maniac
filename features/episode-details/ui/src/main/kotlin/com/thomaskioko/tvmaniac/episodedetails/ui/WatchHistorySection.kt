@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.episodedetails.ui
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -26,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -56,13 +59,19 @@ internal fun WatchHistorySection(
             .fillMaxWidth()
             .padding(horizontal = TvManiacSpacing.medium),
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = cardColor,
     ) {
-        Column(modifier = Modifier.padding(vertical = TvManiacSpacing.xSmall)) {
-            EpisodeSectionTitle(
-                title = labels.watchHistory,
-                modifier = Modifier.padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.xxSmall),
-            )
+        Column(
+            modifier = Modifier.padding(TvManiacSpacing.small),
+            verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
+            ) {
+                EpisodeIconTile(icon = Icons.Outlined.Schedule)
+                EpisodeSectionTitle(title = labels.watchHistory)
+            }
 
             watchHistory.forEach { watch ->
                 key(watch.id) {
@@ -89,8 +98,9 @@ private fun WatchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .border(faintBorder, MaterialTheme.shapes.medium)
             .heightIn(min = TvManiacSpacing.xxLarge)
-            .padding(start = TvManiacSpacing.medium, end = TvManiacSpacing.xxSmall),
+            .padding(start = TvManiacSpacing.small, end = TvManiacSpacing.xxSmall, top = TvManiacSpacing.xSmall, bottom = TvManiacSpacing.xSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -102,7 +112,7 @@ private fun WatchRow(
             Text(
                 text = watch.date,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.mutedText,
             )
         }
 
@@ -156,10 +166,11 @@ private fun WatchAgainRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
             .clickable(role = Role.Button, onClick = onClick)
             .testTag(EpisodeDetailsTestTags.WATCH_AGAIN_BUTTON_TEST_TAG)
             .heightIn(min = TvManiacSpacing.xxLarge)
-            .padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.xSmall),
+            .padding(horizontal = TvManiacSpacing.small, vertical = TvManiacSpacing.xSmall),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
     ) {

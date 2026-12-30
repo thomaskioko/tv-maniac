@@ -26,17 +26,19 @@ public data class EpisodeDetailsState(
 public data class EpisodePageModel(
     val id: Long,
     val imageUrl: String?,
+    val info: EpisodeInfoModel? = null,
 )
 
 public data class EpisodeInfoModel(
     val code: String,
     val title: String,
     val rating: Double?,
-    val voteCount: Long,
+    val votes: String?,
     val airDate: String?,
     val runtime: String?,
     val overview: String?,
     val isWatched: Boolean,
+    val toggleLabel: String,
     val userRating: Int?,
     val isUpdating: Boolean,
 )
@@ -99,9 +101,7 @@ public data class RemoveWatchConfirmation(
 
 public data class EpisodeDetailsLabels(
     val back: String = "",
-    val toggleWatched: String = "",
     val rate: String = "",
-    val votes: String? = null,
     val watchHistory: String = "",
     val watchAgain: String = "",
     val changeDate: String = "",
@@ -119,4 +119,5 @@ public data class EpisodeDetailsLabels(
     val images: String = "",
     val close: String = "",
     val seasonUnaired: String = "",
+    val watched: String = "",
 )

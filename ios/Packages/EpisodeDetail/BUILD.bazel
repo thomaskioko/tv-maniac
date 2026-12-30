@@ -36,6 +36,7 @@ swift_package_test(
         ":EpisodeDetailUI",
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
+        "@swiftpkg_nuke//:Nuke",
     ],
     visibility = ["//visibility:public"],
 )

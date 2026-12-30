@@ -19,6 +19,7 @@ let package = Package(
         .package(name: "Components", path: "../Components"),
         .package(name: "TvManiacKit", path: "../TvManiacKit"),
         .package(name: "SnapshotTestingLib", path: "../SnapshotTestingLib"),
+        .package(url: "https://github.com/kean/Nuke", exact: "12.9.0"),
     ],
     targets: [
         .target(
@@ -44,6 +45,7 @@ let package = Package(
                 "EpisodeDetailUI",
                 "DesignSystem",
                 "Components",
+                .product(name: "Nuke", package: "Nuke"),
             ],
             exclude: ["__Snapshots__"]
         ),

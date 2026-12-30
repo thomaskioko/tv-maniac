@@ -408,6 +408,7 @@ public enum StringKey: String {
     case label_watch_status_on_hold
     case label_watch_status_watching
     case label_watch_status_watchlist
+    case label_watched
     case label_watched_again
     case label_watched_date_edit_title
     case label_watched_date_just_now

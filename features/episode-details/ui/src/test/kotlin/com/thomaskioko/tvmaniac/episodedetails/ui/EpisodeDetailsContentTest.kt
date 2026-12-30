@@ -1,5 +1,8 @@
 package com.thomaskioko.tvmaniac.episodedetails.ui
 
+import android.content.res.Resources
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.MotionEvent
@@ -24,36 +27,51 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import coil.Coil
 import coil.EventListener
 import coil.ImageLoader
+import coil.decode.DataSource
+import coil.intercept.Interceptor
+import coil.request.ErrorResult
 import coil.request.ImageRequest
+import coil.request.SuccessResult
+import coil.size.Size
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsAction
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsState
@@ -65,12 +83,15 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.floats.plusOrMinus
+import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.floats.shouldBeLessThan
-import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CompletableDeferred
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,8 +100,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowDialog
+import java.io.IOException
+import kotlin.math.abs
 
 private const val SCREEN = "w412dp-h2000dp-420dpi"
+private const val LONG_TITLE = "A much longer title of the other page"
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = SCREEN)
@@ -93,6 +117,17 @@ class EpisodeDetailsContentTest {
 
     private val actions = mutableListOf<EpisodeDetailsAction>()
     private var state by mutableStateOf(EpisodeDetailsState())
+    private val heldImage = CompletableDeferred<Unit>()
+
+    @Before
+    fun loadWhiteImages() {
+        loadImages()
+    }
+
+    @After
+    fun resetImages() {
+        Coil.reset()
+    }
 
     @Test
     fun `should select the next episode once given the image row is swiped`() {
@@ -536,13 +571,13 @@ class EpisodeDetailsContentTest {
     }
 
     @Test
-    fun `should show 32dp of the image on each side of the selected one`() {
+    fun `should show 16dp of the image on each side of the selected one`() {
         show(previewState)
 
         val screenWidth = composeTestRule.onRoot().getUnclippedBoundsInRoot().right
 
-        page(1).getUnclippedBoundsInRoot().right.value shouldBe (32f plusOrMinus 0.5f)
-        (screenWidth - page(3).getUnclippedBoundsInRoot().left).value shouldBe (32f plusOrMinus 0.5f)
+        bounds(EpisodeDetailsTestTags.episodePage(1)).right.value shouldBe (16f plusOrMinus 0.5f)
+        (screenWidth - bounds(EpisodeDetailsTestTags.episodePage(3)).left).value shouldBe (16f plusOrMinus 0.5f)
     }
 
     @Test
@@ -553,7 +588,28 @@ class EpisodeDetailsContentTest {
     }
 
     @Test
-    fun `should show the whole show name on two lines given large text`() {
+    fun `should center the show name given the back button is beside it`() {
+        show(previewState)
+
+        val title = bounds(EpisodeDetailsTestTags.SHOW_TITLE_TEST_TAG)
+        val screen = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+
+        ((title.left + title.right) / 2).value shouldBe ((screen.right / 2).value plusOrMinus 1f)
+    }
+
+    @Test
+    fun `should draw a circle behind the back button given the page has an image`() {
+        show(previewState)
+
+        val pixels = composeTestRule.onRoot().captureToImage().toPixelMap()
+        val button = composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.BACK_BUTTON_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        val aboveArrow = (button.center.y - with(composeTestRule.density) { 15.dp.toPx() }).toInt()
+
+        pixels[button.center.x.toInt(), aboveArrow] shouldNotBe pixels[pixels.width - 4, aboveArrow]
+    }
+
+    @Test
+    fun `should cut the show name on one line given it is too long`() {
         val showName = "The Lord of the Rings: The Rings of Power"
 
         show(previewState.copy(showName = showName), fontScale = 2f)
@@ -564,9 +620,8 @@ class EpisodeDetailsContentTest {
         val layout = layouts.single()
         val node = title.fetchSemanticsNode()
 
-        layout.lineCount shouldBeLessThanOrEqual 2
-        layout.isLineEllipsized(layout.lineCount - 1) shouldBe false
-        layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) shouldBe showName.length
+        layout.lineCount shouldBe 1
+        layout.isLineEllipsized(0) shouldBe true
         node.boundsInRoot.height shouldBe node.size.height.toFloat()
     }
 
@@ -967,7 +1022,8 @@ class EpisodeDetailsContentTest {
     fun `should show the score with the separator of the device`() {
         show(previewState.copy(episode = previewEpisode.copy(rating = 8.4)))
 
-        composeTestRule.onNodeWithText("8.4 (37780 votes)").assertIsDisplayed()
+        composeTestRule.onNodeWithText("8.4/10").assertIsDisplayed()
+        composeTestRule.onNodeWithText("37780 votes").assertIsDisplayed()
     }
 
     @Config(qualifiers = "de-$SCREEN")
@@ -975,7 +1031,8 @@ class EpisodeDetailsContentTest {
     fun `should show the score with a comma given a German device`() {
         show(previewState.copy(episode = previewEpisode.copy(rating = 8.4)))
 
-        composeTestRule.onNodeWithText("8,4 (37780 votes)").assertIsDisplayed()
+        composeTestRule.onNodeWithText("8,4/10").assertIsDisplayed()
+        composeTestRule.onNodeWithText("37780 votes").assertIsDisplayed()
     }
 
     @Test
@@ -999,6 +1056,603 @@ class EpisodeDetailsContentTest {
         composeTestRule.onNodeWithContentDescription("Watched S02E02").assertDoesNotExist()
     }
 
+    @Test
+    fun `should leave 32dp between the back button and the image`() {
+        show(previewState)
+
+        val button = composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.BACK_BUTTON_TEST_TAG)
+            .fetchSemanticsNode()
+            .touchBoundsInRoot
+        val buttonBottom = with(composeTestRule.density) { button.bottom.toDp() }
+
+        (bounds(EpisodeDetailsTestTags.episodePage(2)).top - buttonBottom).value shouldBe (32f plusOrMinus 0.5f)
+    }
+
+    @Test
+    fun `should give the selected image all of the width but 24dp at each side`() {
+        show(previewState)
+
+        val screenWidth = composeTestRule.onRoot().getUnclippedBoundsInRoot().right
+        val selected = bounds(EpisodeDetailsTestTags.episodePage(2))
+
+        selected.left.value shouldBe (24f plusOrMinus 0.5f)
+        (screenWidth - selected.right).value shouldBe (24f plusOrMinus 0.5f)
+    }
+
+    @Test
+    fun `should show smaller images beside the selected one`() {
+        show(previewState)
+
+        val selected = bounds(EpisodeDetailsTestTags.episodePage(2))
+
+        assertScale(episodeId = 1, scale = 0.88f, fullHeight = selected.height)
+        assertScale(episodeId = 3, scale = 0.88f, fullHeight = selected.height)
+        assertGap(left = 1, right = 2)
+        assertGap(left = 2, right = 3)
+    }
+
+    @Test
+    fun `should resize both images with the finger given a swipe is half way`() {
+        show(previewState)
+        val fullHeight = bounds(EpisodeDetailsTestTags.episodePage(2)).height
+
+        pager().performTouchInput {
+            down(center)
+            moveBy(Offset(-(viewConfiguration.touchSlop + (width - 40.dp.toPx()) / 2), 0f))
+        }
+        composeTestRule.waitForIdle()
+
+        assertScale(episodeId = 2, scale = 0.94f, fullHeight = fullHeight)
+        assertScale(episodeId = 3, scale = 0.94f, fullHeight = fullHeight)
+        assertGap(left = 2, right = 3)
+    }
+
+    @Test
+    fun `should shrink the images toward the selected one given a right to left layout`() {
+        show(previewState, layoutDirection = LayoutDirection.Rtl)
+
+        assertGap(left = 3, right = 2)
+        assertGap(left = 2, right = 1)
+    }
+
+    @Test
+    fun `should draw the episode pill at least 44dp high`() {
+        show(previewState)
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.PILL_SHAPE_TEST_TAG, useUnmergedTree = true)
+            .assertHeightIsAtLeast(44.dp)
+    }
+
+    @Test
+    fun `should show the watched text once given the episode is watched`() {
+        show(previewWatchedState)
+
+        composeTestRule.onAllNodesWithText("Watched").assertCountEquals(1)
+        composeTestRule.onNodeWithText("Watched").assertContentDescriptionEquals("Watched S02E02")
+        composeTestRule.onAllNodesWithContentDescription("Watched S02E02").assertCountEquals(1)
+    }
+
+    @Test
+    fun `should show no watched text given the episode is not watched`() {
+        show(previewState)
+
+        composeTestRule.onNodeWithText("Watched").assertDoesNotExist()
+    }
+
+    @Test
+    fun `should show the page through the top bar`() {
+        show(previewState)
+
+        val pixels = composeTestRule.onRoot().captureToImage().toPixelMap()
+        val button = composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.BACK_BUTTON_TEST_TAG).fetchSemanticsNode().boundsInRoot
+        val x = pixels.width - 4
+        val belowBar = button.bottom + with(composeTestRule.density) { 16.dp.toPx() }
+
+        pixels[x, button.center.y.toInt()] shouldBe pixels[x, belowBar.toInt()]
+    }
+
+    @Test
+    fun `should show the selected image behind the page`() {
+        show(previewState)
+
+        backdrop(2).assertExists()
+    }
+
+    @Test
+    fun `should fade the image behind the page given another episode is selected`() {
+        show(previewState)
+
+        changeEpisodeWithoutAdvancing()
+
+        backdrop(2).assertExists()
+        backdrop(3).assertExists()
+    }
+
+    @Test
+    fun `should change the image behind the page at once given reduced motion is on`() {
+        Settings.Global.putFloat(composeTestRule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        show(previewState)
+
+        changeEpisodeWithoutAdvancing()
+
+        backdrop(2).assertDoesNotExist()
+        backdrop(3).assertExists()
+    }
+
+    @Test
+    fun `should read a small image for the page behind`() {
+        val sizes = mutableListOf<Size>()
+        val recorder = Interceptor { chain ->
+            sizes.add(chain.size)
+            chain.proceed(chain.request)
+        }
+        Coil.setImageLoader(ImageLoader.Builder(composeTestRule.activity).components { add(recorder) }.build())
+
+        show(previewState)
+        composeTestRule.waitForIdle()
+
+        sizes shouldContain Size(48, 48)
+    }
+
+    @Config(sdk = [29])
+    @Test
+    fun `should show a flat page given Android cannot blur an image`() {
+        show(previewState)
+
+        backdrop(2).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should fade the text with the finger given the image row is dragged a quarter of a page`() {
+        show(previewState)
+        val atRest = titleInk()
+
+        dragByPages(0.25f)
+
+        (titleInk() / atRest) shouldBe (0.5f plusOrMinus 0.06f)
+    }
+
+    @Test
+    fun `should hide the text given the image row is dragged past the middle`() {
+        show(previewState)
+        val atRest = titleInk()
+
+        dragByPages(0.75f)
+
+        (titleInk() / atRest) shouldBe (0f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should show the old text again given the drag returns to the start`() {
+        show(previewState)
+        val atRest = titleInk()
+
+        dragByPages(0.75f)
+        pager().performTouchInput {
+            moveBy(Offset((width - 40.dp.toPx()) * 0.75f, 0f))
+            up()
+        }
+        composeTestRule.waitForIdle()
+
+        (titleInk() / atRest) shouldBe (1f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should not fade the text with the finger given reduced motion is on`() {
+        Settings.Global.putFloat(composeTestRule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        show(previewState)
+        val atRest = titleInk()
+
+        dragByPages(0.25f)
+
+        (titleInk() / atRest) shouldBe (1f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should hide the text past the middle given reduced motion is on`() {
+        Settings.Global.putFloat(composeTestRule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        show(previewState)
+        val atRest = titleInk()
+
+        dragByPages(0.75f)
+
+        (titleInk() / atRest) shouldBe (0f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should hide the text given the image row rests on another episode`() {
+        show(previewState)
+        val atRest = titleInk()
+
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+
+        (titleInk() / atRest) shouldBe (0f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should never show the old text under the new image`() {
+        show(previewState)
+        val oldTitleEnd = 0.8f
+        titleInk(from = oldTitleEnd) shouldBeGreaterThan 0.3f
+
+        changeWithoutFinishingAnimations { it.copy(selectedEpisodeId = 3, episode = previewEpisode.copy(title = "Next")) }
+
+        titleInk(from = oldTitleEnd) shouldBe (0f plusOrMinus 0.02f)
+    }
+
+    @Config(qualifiers = "w412dp-h500dp-420dpi")
+    @Test
+    fun `should show the text given the episode changes while the image row is scrolled away`() {
+        show(previewState)
+        composeTestRule.onAllNodes(hasScrollToNodeAction())[0].performScrollToIndex(1)
+        composeTestRule.waitForIdle()
+        val atRest = titleInk()
+
+        state = state.copy(selectedEpisodeId = 3)
+        composeTestRule.waitForIdle()
+
+        (titleInk() / atRest) shouldBe (1f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should cover the image with black given the dark theme`() {
+        show(previewState, appTheme = Theme.DARK_THEME)
+        composeTestRule.waitForIdle()
+
+        pageMargin().red shouldBe (0.24f plusOrMinus 0.02f)
+        pageMargin().blue shouldBe (0.24f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should show the overview in grey given the dark theme`() {
+        show(previewState, appTheme = Theme.DARK_THEME)
+
+        val pixels = composeTestRule.onNodeWithText(previewEpisode.overview.orEmpty()).captureToImage().toPixelMap()
+        var brightest = 0f
+        for (x in 0 until pixels.width) {
+            for (y in 0 until pixels.height) brightest = maxOf(brightest, pixels[x, y].red)
+        }
+
+        brightest shouldBeLessThan 0.75f
+    }
+
+    @Test
+    fun `should keep the old image behind the page until the new one is ready`() {
+        loadImages(held = "/third.jpg")
+        show(previewState)
+        composeTestRule.waitForIdle()
+
+        state = state.copy(selectedEpisodeId = 3)
+        composeTestRule.mainClock.advanceTimeBy(1_000)
+        composeTestRule.waitForIdle()
+
+        backdrop(2).assertExists()
+        backdrop(3).assertDoesNotExist()
+        heldImage.complete(Unit)
+        composeTestRule.waitForIdle()
+
+        backdrop(3).assertExists()
+        backdrop(2).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should show a flat page given the selected episode has no image`() {
+        show(previewState)
+        composeTestRule.waitForIdle()
+
+        state = state.copy(episodes = previewPages.map { if (it.id == 3L) it.copy(imageUrl = null) else it }.toImmutableList())
+        composeTestRule.waitForIdle()
+        state = state.copy(selectedEpisodeId = 3)
+        composeTestRule.waitForIdle()
+
+        backdrop(2).assertDoesNotExist()
+        backdrop(3).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should show the text given another episode of the row or of another season is picked`() {
+        show(previewState)
+        val atRest = titleInk()
+
+        listOf(previewState.copy(selectedEpisodeId = 3), previewState.copy(selectedEpisodeId = 31, episodes = pages(30, 31)))
+            .forEach { picked ->
+                state = picked
+                composeTestRule.waitForIdle()
+
+                (titleInk() / atRest) shouldBe (1f plusOrMinus 0.02f)
+            }
+    }
+
+    @Test
+    fun `should keep the old image behind the page given the next episode list is still loading`() {
+        show(previewState)
+        composeTestRule.waitForIdle()
+
+        state = state.copy(selectedEpisodeId = 99, episodes = persistentListOf(), episode = null, isLoading = true)
+        composeTestRule.mainClock.advanceTimeBy(1_000)
+
+        backdrop(2).assertExists()
+    }
+
+    @Test
+    fun `should show a flat page given the selected episode fails to load`() {
+        show(previewState)
+        composeTestRule.waitForIdle()
+
+        state = state.copy(selectedEpisodeId = 99, episodes = persistentListOf(), episode = null, loadError = "Offline")
+        composeTestRule.waitForIdle()
+
+        backdrop(2).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should show a flat page given the image of the selected episode cannot load`() {
+        loadImages(broken = "/third.jpg")
+        show(previewState)
+        composeTestRule.waitForIdle()
+
+        state = state.copy(selectedEpisodeId = 3)
+        composeTestRule.waitForIdle()
+
+        backdrop(2).assertDoesNotExist()
+        backdrop(3).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should show both texts at their strength given the image row is between two pages`() {
+        show(crossFadeState())
+        val rect = bounds(EpisodeDetailsTestTags.TITLE_TEST_TAG)
+        val watched = watchedBounds()
+        val rightOfTitle = DpRect(rect.right + 16.dp, rect.top, 396.dp, rect.bottom)
+        val selectedAtRest = ink(watched)
+        val fullInk = ink(rect)
+
+        dragByPages(0.25f)
+
+        (ink(watched) / selectedAtRest) shouldBe (0.75f plusOrMinus 0.06f)
+        (ink(rightOfTitle) / fullInk) shouldBe (0.25f plusOrMinus 0.06f)
+
+        pager().performTouchInput { moveBy(Offset(-(width - 40.dp.toPx()) * 0.25f, 0f)) }
+        composeTestRule.waitForIdle()
+
+        (ink(watched) / selectedAtRest) shouldBe (0.5f plusOrMinus 0.06f)
+        (ink(rightOfTitle) / fullInk) shouldBe (0.5f plusOrMinus 0.06f)
+    }
+
+    @Test
+    fun `should show the text of the page under the finger given quick swipes with no new selection`() {
+        val state = previewState.copy(episodes = pagesWithInfo(1, 2, 3, 4, 5, title = { if (it == 4L) LONG_TITLE else "Up" }))
+        show(state.copy(episode = previewEpisode.copy(title = "Up")))
+        val title = bounds(EpisodeDetailsTestTags.TITLE_TEST_TAG)
+        val rightOfTitle = DpRect(title.right + 16.dp, title.top, 396.dp, title.bottom)
+        val fullInk = ink(title)
+
+        dragByPages(2f)
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.pageText(4)).assertExists()
+        (ink(rightOfTitle) / fullInk) shouldBe (1f plusOrMinus 0.06f)
+    }
+
+    @Test
+    fun `should not move or fade the text given the selection arrives`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" })))
+        val area = DpRect(0.dp, bounds(EpisodeDetailsTestTags.PILL_TEST_TAG).top, 412.dp, bounds(EpisodeDetailsTestTags.RATE_BUTTON_TEST_TAG).bottom)
+
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+        val beforeSelection = pixels(area)
+
+        changeWithoutFinishingAnimations {
+            it.copy(selectedEpisodeId = 3, episode = null, cast = persistentListOf(), crew = persistentListOf())
+        }
+
+        pixels(area) shouldMatch beforeSelection
+
+        changeWithoutFinishingAnimations { it.copy(episode = pageInfo(3, "Page 3")) }
+
+        pixels(area) shouldMatch beforeSelection
+    }
+
+    @Test
+    fun `should not fade the overview given the new episode is read as soon as the selection arrives`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" })))
+        val buttons = bounds(EpisodeDetailsTestTags.RATE_BUTTON_TEST_TAG)
+        val area = DpRect(0.dp, bounds(EpisodeDetailsTestTags.PILL_TEST_TAG).top, 412.dp, buttons.bottom + 100.dp)
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+        val beforeSelection = pixels(area)
+
+        changeWithoutFinishingAnimations {
+            it.copy(selectedEpisodeId = 3, episode = pageInfo(3, "Page 3"), cast = persistentListOf(), crew = persistentListOf())
+        }
+
+        pixels(area) shouldMatch beforeSelection
+    }
+
+    @Test
+    fun `should fade in the text given the selection arrives at a page with no text`() {
+        show(previewState)
+        val fullInk = titleInk()
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+
+        changeWithoutFinishingAnimations { it.copy(selectedEpisodeId = 3, episode = previewEpisode) }
+
+        (titleInk() / fullInk) shouldBeLessThan 0.6f
+    }
+
+    @Test
+    fun `should keep the text of the page given the new episode is still loading`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" })))
+
+        state = state.copy(selectedEpisodeId = 3, episode = null, cast = persistentListOf(), crew = persistentListOf())
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Page 3").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Overview of Page 3").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Watch history").assertDoesNotExist()
+    }
+
+    @Test
+    fun `should show the text of the next page given the selected episode could not be loaded`() {
+        val pages = pagesWithInfo(1, 2, 3, title = { "Page $it" }).map { if (it.id == 2L) it.copy(info = null) else it }
+        show(previewErrorWithoutEpisodeState.copy(episodes = pages.toImmutableList()))
+
+        dragByPages(0.75f)
+
+        ink(bounds(EpisodeDetailsTestTags.pageText(3))) shouldBeGreaterThan 0.3f
+    }
+
+    @Test
+    fun `should say the watched state of the page given the new episode is still loading`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, isWatched = true, title = { "Page $it" })))
+
+        state = state.copy(selectedEpisodeId = 3, episode = null, cast = persistentListOf(), crew = persistentListOf())
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Mark unwatched").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Overview of Page 3").assertDoesNotExist()
+    }
+
+    @Test
+    fun `should leave out the overview given the next page is watched`() {
+        val watched = previewState.copy(episodes = pagesWithInfo(1, 2, 3, isWatched = true, title = { "Page $it" }))
+        show(watched)
+        val buttons = bounds(EpisodeDetailsTestTags.RATE_BUTTON_TEST_TAG)
+        val below = DpRect(0.dp, buttons.bottom + 8.dp, 412.dp, buttons.bottom + 120.dp)
+
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.pageText(3)).assertExists()
+        ink(below) shouldBe (0f plusOrMinus 0.02f)
+
+        state = watched.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" }))
+        composeTestRule.waitForIdle()
+
+        ink(below) shouldBeGreaterThan 0.3f
+    }
+
+    @Test
+    fun `should send nothing given the buttons of the next page are tapped`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" })))
+        val targets = listOf(
+            EpisodeDetailsTestTags.RATE_BUTTON_TEST_TAG,
+            EpisodeDetailsTestTags.CHECK_BUTTON_TEST_TAG,
+            EpisodeDetailsTestTags.PILL_TEST_TAG,
+        ).map { bounds(it) }
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+        actions.clear()
+
+        targets.forEach { target ->
+            composeTestRule.onRoot().performTouchInput {
+                click(Offset((target.left + target.right).toPx() / 2, (target.top + target.bottom).toPx() / 2))
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should read each text one time to a screen reader given the image row is between two pages`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" })))
+
+        dragByPages(0.5f)
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.pageText(3)).assertExists()
+        composeTestRule.onNodeWithText("Page 3").assertDoesNotExist()
+        titles().assertCountEquals(1)
+    }
+
+    @Test
+    fun `should compose the text of the next page only while the image row moves`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" })))
+        val next = composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.pageText(3))
+
+        next.assertDoesNotExist()
+        dragByPages(0.25f)
+        next.assertExists()
+
+        pager().performTouchInput {
+            moveBy(Offset((width - 40.dp.toPx()) * 0.25f, 0f))
+            up()
+        }
+        composeTestRule.waitForIdle()
+
+        next.assertDoesNotExist()
+    }
+
+    @Test
+    fun `should keep the height of the page given the next text is longer than the selected one`() {
+        val long = previewState.copy(
+            episodes = pagesWithInfo(1, 2, 3, overview = "A line of the overview. ".repeat(20), title = { "Page $it" }),
+            episode = previewEpisode.copy(overview = null),
+            cast = persistentListOf(),
+            crew = persistentListOf(),
+        )
+        show(long)
+        val top = seasonLinkTop()
+
+        dragByPages(0.5f)
+
+        seasonLinkTop() shouldBe top
+    }
+
+    @Test
+    fun `should change to the next text at the middle given reduced motion is on`() {
+        Settings.Global.putFloat(composeTestRule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        show(crossFadeState())
+        val title = bounds(EpisodeDetailsTestTags.TITLE_TEST_TAG)
+        val watched = watchedBounds()
+        val rightOfTitle = DpRect(title.right + 16.dp, title.top, 396.dp, title.bottom)
+        val selectedAtRest = ink(watched)
+        val fullInk = ink(title)
+
+        dragByPages(0.25f)
+
+        (ink(watched) / selectedAtRest) shouldBe (1f plusOrMinus 0.02f)
+        (ink(rightOfTitle) / fullInk) shouldBe (0f plusOrMinus 0.02f)
+
+        pager().performTouchInput { moveBy(Offset(-(width - 40.dp.toPx()) * 0.5f, 0f)) }
+        composeTestRule.waitForIdle()
+
+        (ink(watched) / selectedAtRest) shouldBe (0f plusOrMinus 0.02f)
+        (ink(rightOfTitle) / fullInk) shouldBe (1f plusOrMinus 0.02f)
+    }
+
+    @Test
+    fun `should fade in the watch history given the selection arrives`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, isWatched = true, title = { "Page $it" })))
+        pager().performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+        state = state.copy(selectedEpisodeId = 3, episode = null, cast = persistentListOf(), crew = persistentListOf())
+        composeTestRule.waitForIdle()
+
+        changeWithoutFinishingAnimations {
+            it.copy(episode = pageInfo(3, "Page 3", isWatched = true), watchHistory = previewWatchedState.watchHistory)
+        }
+        val heading = composeTestRule.onNodeWithText("Watch history").fetchSemanticsNode().boundsInRoot
+        val area = with(composeTestRule.density) { DpRect(heading.left.toDp(), heading.top.toDp(), heading.right.toDp(), heading.bottom.toDp()) }
+        val whileFading = ink(area)
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        whileFading shouldBeLessThan ink(area) / 2
+    }
+
+    @Test
+    fun `should not fade the image behind the page given only the text of the pages changes`() {
+        show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, title = { "Page $it" })))
+        composeTestRule.waitForIdle()
+
+        changeWithoutFinishingAnimations { it.copy(episodes = pagesWithInfo(1, 2, 3, isWatched = true, title = { "Page $it" })) }
+
+        composeTestRule.onAllNodesWithTag(EpisodeDetailsTestTags.backdrop(2), useUnmergedTree = true).assertCountEquals(1)
+    }
+
     private val confirmation = RemoveWatchConfirmation(
         title = "Remove watch?",
         message = "This removes every watch.",
@@ -1011,21 +1665,22 @@ class EpisodeDetailsContentTest {
         followSelection: Boolean = false,
         fontScale: Float = 1f,
         layoutDirection: LayoutDirection = LayoutDirection.Ltr,
+        appTheme: Theme = Theme.SYSTEM_THEME,
     ) {
         state = initial
         composeTestRule.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
-                Screen(followSelection = followSelection, fontScale = fontScale)
+                Screen(followSelection = followSelection, fontScale = fontScale, appTheme = appTheme)
             }
         }
     }
 
     @Composable
-    private fun Screen(followSelection: Boolean = false, fontScale: Float = 1f) {
+    private fun Screen(followSelection: Boolean = false, fontScale: Float = 1f, appTheme: Theme = Theme.SYSTEM_THEME) {
         val density = Density(LocalDensity.current.density, fontScale)
 
         CompositionLocalProvider(LocalDensity provides density) {
-            TvManiacTheme {
+            TvManiacTheme(appTheme = appTheme) {
                 EpisodeDetailsContent(
                     state = state,
                     onAction = { action ->
@@ -1063,8 +1718,115 @@ class EpisodeDetailsContentTest {
     private fun tap(tag: String) = composeTestRule.onNodeWithTag(tag).performClick()
 
     private fun assertCentered(episodeId: Long) {
-        page(episodeId).assertLeftPositionInRootIsEqualTo(40.dp)
+        page(episodeId).assertLeftPositionInRootIsEqualTo(24.dp)
     }
+
+    private fun bounds(tag: String): DpRect {
+        val bounds = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
+        return with(composeTestRule.density) { DpRect(bounds.left.toDp(), bounds.top.toDp(), bounds.right.toDp(), bounds.bottom.toDp()) }
+    }
+
+    private fun assertScale(episodeId: Long, scale: Float, fullHeight: Dp) {
+        bounds(EpisodeDetailsTestTags.episodePage(episodeId)).height / fullHeight shouldBe (scale plusOrMinus 0.005f)
+    }
+
+    private fun assertGap(left: Long, right: Long) {
+        val gap = bounds(EpisodeDetailsTestTags.episodePage(right)).left - bounds(EpisodeDetailsTestTags.episodePage(left)).right
+
+        gap.value shouldBe (8f plusOrMinus 0.5f)
+    }
+
+    private fun loadImages(held: String? = null, broken: String? = null) {
+        val images = Interceptor { chain ->
+            if (chain.request.data == held) heldImage.await()
+            val bitmap = Bitmap.createBitmap(48, 27, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
+
+            if (chain.request.data == broken) {
+                ErrorResult(null, chain.request, IOException())
+            } else {
+                SuccessResult(BitmapDrawable(Resources.getSystem(), bitmap), chain.request, DataSource.MEMORY)
+            }
+        }
+        Coil.setImageLoader(ImageLoader.Builder(composeTestRule.activity).components { add(images) }.build())
+    }
+
+    private fun dragByPages(pages: Float) {
+        pager().performTouchInput {
+            down(center)
+            moveBy(Offset(-(viewConfiguration.touchSlop + (width - 40.dp.toPx()) * pages), 0f))
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun pageMargin() = composeTestRule.onRoot().captureToImage().toPixelMap().let { it[4, it.height / 2] }
+
+    private fun titleInk(from: Float = 0f): Float {
+        val page = pageMargin()
+        val pixels = titles()[0].captureToImage().toPixelMap()
+        var ink = 0f
+        for (x in (pixels.width * from).toInt() until pixels.width) {
+            for (y in 0 until pixels.height) ink = maxOf(ink, abs(pixels[x, y].red - page.red))
+        }
+
+        return ink
+    }
+
+    private fun pageInfo(id: Long, title: String, isWatched: Boolean = false, overview: String = "Overview of Page $id") =
+        previewEpisode.copy(
+            code = "S02E0$id",
+            title = title,
+            overview = overview,
+            isWatched = isWatched,
+            toggleLabel = if (isWatched) "Mark unwatched" else "Mark watched",
+        )
+
+    private fun pagesWithInfo(
+        vararg ids: Long,
+        isWatched: Boolean = false,
+        overview: String? = null,
+        title: (Long) -> String,
+    ) = ids
+        .map { id ->
+            val info = pageInfo(id, title(id), isWatched)
+            EpisodePageModel(id = id, imageUrl = "/$id.jpg", info = info.copy(overview = overview ?: info.overview))
+        }
+        .toImmutableList()
+
+    private fun crossFadeState() = previewState.copy(
+        episodes = pagesWithInfo(1, 2, 3, title = { if (it == 3L) LONG_TITLE else "Up" }),
+        episode = previewEpisode.copy(title = "Up", isWatched = true, toggleLabel = "Mark unwatched"),
+    )
+
+    private fun watchedBounds(): DpRect {
+        val bounds = composeTestRule.onNodeWithText("Watched").fetchSemanticsNode().boundsInRoot
+
+        return with(composeTestRule.density) { DpRect(bounds.left.toDp(), bounds.top.toDp(), bounds.right.toDp(), bounds.bottom.toDp()) }
+    }
+
+    private fun pixels(area: DpRect): List<Float> {
+        val screen = composeTestRule.onRoot().captureToImage().toPixelMap()
+
+        return with(composeTestRule.density) {
+            (area.top.roundToPx() until area.bottom.roundToPx()).flatMap { y ->
+                (area.left.roundToPx() until minOf(area.right.roundToPx(), screen.width)).map { x -> screen[x, y].red }
+            }
+        }
+    }
+
+    private infix fun List<Float>.shouldMatch(expected: List<Float>) {
+        size shouldBe expected.size
+        indices.count { abs(this[it] - expected[it]) > 0.05f } shouldBe 0
+    }
+
+    private fun ink(area: DpRect): Float {
+        val page = pageMargin().red
+
+        return pixels(area).maxOf { abs(it - page) }
+    }
+
+    private fun backdrop(episodeId: Long) =
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.backdrop(episodeId), useUnmergedTree = true)
 
     private fun customActions(): List<String> = pager().fetchSemanticsNode().config
         .getOrNull(SemanticsActions.CustomActions)
