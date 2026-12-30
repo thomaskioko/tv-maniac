@@ -55,6 +55,19 @@ final class NotificationDelegateTest: XCTestCase {
         XCTAssertEqual(opened, [episode])
     }
 
+    func test_shouldOpenOnTheMainThreadGivenATapThatArrivesOnAnotherThread() {
+        let handled = expectation(description: "handled")
+        var openedOnMain: [Bool] = []
+        delegate.setOpener { _ in openedOnMain.append(Thread.isMainThread) }
+
+        DispatchQueue.global().async { [delegate, notification] in
+            delegate.receiveTap(userInfo: notification) { handled.fulfill() }
+        }
+
+        wait(for: [handled], timeout: 5)
+        XCTAssertEqual(openedOnMain, [true])
+    }
+
     private func becomeReady() {
         delegate.setOpener { [unowned self] in opened.append($0) }
     }

@@ -32,8 +32,7 @@ public class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        handleNotificationTap(userInfo: response.notification.request.content.userInfo)
-        completionHandler()
+        receiveTap(userInfo: response.notification.request.content.userInfo, completionHandler: completionHandler)
     }
 
     public func userNotificationCenter(
@@ -42,6 +41,13 @@ public class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         completionHandler([.banner, .sound, .list])
+    }
+
+    func receiveTap(userInfo: [AnyHashable: Any], completionHandler: @escaping () -> Void) {
+        DispatchQueue.main.async {
+            self.handleNotificationTap(userInfo: userInfo)
+            completionHandler()
+        }
     }
 
     func handleNotificationTap(userInfo: [AnyHashable: Any]) {
