@@ -9,6 +9,8 @@ on:
             - 'gradle/libs.versions.toml'
             - '**/*.gradle.kts'
             - 'gradle/wrapper/**'
+            - 'MODULE.bazel'
+            - '.bazelversion'
 
 concurrency:
     group: dependency-guard-${{ github.ref }}-${{ github.head_ref }}
@@ -76,3 +78,57 @@ jobs:
                 run: gh pr merge "${{ steps.baselines-pr.outputs.pull-request-number }}" --auto --squash
                 env:
                     GH_TOKEN: ${{ secrets.GH_COMMIT_PAT }}
+
+    bazel-locks:
+        if: github.event.pull_request.user.login == 'renovate[bot]'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        # Bazel Dependency Updates repairs the locks after CI when this job fails.
+        continue-on-error: true
+        permissions:
+            contents: read
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    ref: ${{ github.event.pull_request.head.sha }}
+                    persist-credentials: false
+
+            -   uses: ./.github/actions/setup-gradle
+
+            -   uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
+                with:
+                    bazelisk-cache: true
+                    repository-cache: true
+                    cache-save: false
+
+            -   name: Regenerate the Android app lock from the Gradle model
+                run: |
+                    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.1.0"
+                    # Older Renovate branches have the model exporter but no lock repair script.
+                    tools="$(python3 -B bazel/tools/app_rules.py)/bazel/tools"
+                    ./gradlew -I "$tools/export_android_app_model.init.gradle" :app:bazelAndroidAppModel \
+                        -Papp.debugOnly=false -Dorg.gradle.isolated-projects=false --no-configuration-cache --console=plain
+                    python3 -B "$tools/generate_android_app.py"
+                    python3 -B "$tools/generate_android_app.py" --check --report
+                    git diff --exit-code -- . ':(exclude)bazel/android/app/maven_lock.json'
+
+            -   name: Update the Bazel module lock
+                run: bazel mod deps --lockfile_mode=update
+
+            -   name: Check for changed locks
+                id: locks
+                run: |
+                    if [[ -n "$(git diff --name-only -- MODULE.bazel.lock bazel/android/app/maven_lock.json)" ]]; then
+                        echo "changed=true" >> "$GITHUB_OUTPUT"
+                    fi
+
+            -   name: Upload the changed PR's locks
+                if: steps.locks.outputs.changed == 'true'
+                uses: actions/upload-artifact@v7
+                with:
+                    name: renovate-locks-${{ github.run_attempt }}
+                    path: |-
+                        MODULE.bazel.lock
+                        bazel/android/app/maven_lock.json
+                    if-no-files-found: error
+                    retention-days: 1

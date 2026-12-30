@@ -10,11 +10,22 @@ pr=$(bash "$scripts/current-renovate-pr.sh" "$HEAD_REF" "$HEAD_SHA")
 git fetch --no-tags --depth=1 origin "$HEAD_SHA"
 export GIT_INDEX_FILE="$RUNNER_TEMP/baseline-index"
 git read-tree "$HEAD_SHA"
-for path in app/dependencies/releaseRuntimeClasspath.txt ios-framework/dependencies/iosArm64CompileKlibraries.txt; do
+
+valid() {
+    [[ -f "$1" && ! -L "$1" ]] || return 1
+    case "$2" in
+        MODULE.bazel.lock) jq -es 'length == 1 and (.[0] | has("lockFileVersion") and has("registryFileHashes"))' "$1" >/dev/null ;;
+        bazel/android/app/maven_lock.json) bash "$scripts/check-bazel-pins-artifact.sh" "$(dirname "$1")" android ;;
+        *) LC_ALL=C awk -F: 'NF != 3 || !length($1) || !length($2) || !length($3) || /[[:space:]]/ { exit 1 } END { if (!NR) exit 1 }' "$1" ;;
+    esac
+}
+
+for path in app/dependencies/releaseRuntimeClasspath.txt ios-framework/dependencies/iosArm64CompileKlibraries.txt \
+    MODULE.bazel.lock bazel/android/app/maven_lock.json; do
     file="$folder/$path"
-    if [[ ! -f "$file" || -L "$file" ]] ||
-        ! LC_ALL=C awk -F: 'NF != 3 || !length($1) || !length($2) || !length($3) || /[[:space:]]/ { exit 1 } END { if (!NR) exit 1 }' "$file"; then
-        echo "Invalid Dependency Guard baseline: $path" >&2
+    [[ -e "$file" || -L "$file" ]] || continue
+    if ! valid "$file" "$path"; then
+        echo "Invalid generated file: $path" >&2
         exit 1
     fi
     blob=$(git hash-object -w --no-filters "$file")
@@ -25,7 +36,7 @@ tree=$(git write-tree)
 [[ "$tree" != "$(git rev-parse "$HEAD_SHA^{tree}")" ]] || exit 0
 commit=$(git -c user.name='github-actions[bot]' \
     -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-    commit-tree "$tree" -p "$HEAD_SHA" -m 'Update dependency guard baselines')
+    commit-tree "$tree" -p "$HEAD_SHA" -m 'chore(deps): Update the baselines and Bazel locks')
 
 # Git can condition the update on the branch tip. Check the PR immediately before that update.
 pr=$(bash "$scripts/current-renovate-pr.sh" "$HEAD_REF" "$HEAD_SHA")

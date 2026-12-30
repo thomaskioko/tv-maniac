@@ -50,6 +50,18 @@ main_paths = generate["steps"].find { |step| step["id"] == "baselines-pr" }.dig(
 raise "Restrict the main PR to the same baselines" unless main_paths.lines.map(&:strip) == paths
 upload = artifact_position(generate["steps"], "renovate-baselines-${{ github.run_attempt }}", paths.join("\n"), days: 1)
 raise "Only upload changed PR baselines" unless generate["steps"][upload]["if"] == "steps.baselines.outputs.changed == 'true'"
+locks = guard.fetch("bazel-locks")
+lock_checkout = locks["steps"].first.fetch("with")
+raise "Only generate locks for Renovate, without a push credential or app keys" unless
+  locks["if"] == "github.event.pull_request.user.login == 'renovate[bot]'" &&
+  locks["permissions"] == { "contents" => "read" } && lock_checkout["persist-credentials"] == false &&
+  lock_checkout["ref"] == "${{ github.event.pull_request.head.sha }}" && !locks.to_s.include?("secrets.")
+raise "A failed lock must not block the baselines" unless locks["continue-on-error"] == true
+upload = artifact_position(locks["steps"], "renovate-locks-${{ github.run_attempt }}", "MODULE.bazel.lock\nbazel/android/app/maven_lock.json", days: 1)
+raise "Upload changed locks after both are generated" unless
+  position(locks["steps"], ":app:bazelAndroidAppModel") < position(locks["steps"], "bazel mod deps --lockfile_mode=update") &&
+  position(locks["steps"], "bazel mod deps --lockfile_mode=update") < upload &&
+  locks["steps"][upload]["if"] == "steps.locks.outputs.changed == 'true'"
 publish_file = YAML.load_file(File.expand_path("../../.github/workflows/renovate-baselines.yml", __dir__))
 event = publish_file.fetch("on") { publish_file.fetch(true) }.fetch("workflow_run")
 raise "Only publish after Dependency Guard on Renovate branches" unless
@@ -63,7 +75,7 @@ steps = publish.fetch("steps")
 download = steps.first.fetch("with")
 raise "Download the triggering attempt's baselines" unless
   download["run-id"] == "${{ github.event.workflow_run.id }}" &&
-  download["pattern"] == "renovate-baselines-${{ github.event.workflow_run.run_attempt }}"
+  download["pattern"] == "renovate-*-${{ github.event.workflow_run.run_attempt }}"
 checkout = steps.find { |step| step["uses"]&.start_with?("actions/checkout@") }
 raise "Run only trusted scripts in the publisher" unless
   !checkout.fetch("with").key?("ref") && checkout.dig("with", "token") == "${{ secrets.GH_COMMIT_PAT }}" &&
@@ -192,6 +204,8 @@ raise "Only upload changed locks from Linux" unless lock_job["runs-on"] == "ubun
 # A PR opened before this workflow landed has only the original Android check.
 repair = lock_steps.fetch(position(lock_steps, ":app:bazelAndroidAppModel")).fetch("run")
 generate = 'python3 -B "$tools/generate_android_app.py"'
+raise "Generate the Android lock the same way before and after CI" unless
+  repair.start_with?(locks["steps"].fetch(position(locks["steps"], ":app:bazelAndroidAppModel"))["run"])
 raise "Regenerate and verify with the PR's published rules" unless
   repair.include?("bazel/tools/app_rules.py") &&
   repair.lines.map(&:strip).grep(/generate_android_app/) == [generate, "#{generate} --check --report"]
