@@ -23,12 +23,14 @@ import com.thomaskioko.tvmaniac.watchlistprefs.api.model.WatchlistSortOption
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -633,6 +635,32 @@ class ContinueWatchingPresenterTest {
     }
 
     @Test
+    fun `should show only the search result given a search during the save`() = runTest {
+        factory.upNextRepository.setNextEpisodesForWatchlist(
+            listOf(
+                createNextEpisodeWithShow(showId = 1L, showName = "Loki", episodeId = 2L),
+                createNextEpisodeWithShow(showId = 2L, showName = "Andor", episodeId = 20L),
+            ),
+        )
+        factory.episodeRepository.setMarkEpisodeWatchedBehavior { awaitCancellation() }
+        val presenter = factory.create(componentContext = DefaultComponentContext(lifecycle = lifecycle))
+        testDispatcher.scheduler.advanceUntilIdle()
+        presenter.dispatch(
+            MarkUpNextEpisodeWatched(showId = 1L, episodeId = 2L, seasonNumber = 1L, episodeNumber = 2L),
+        )
+        testDispatcher.scheduler.runCurrent()
+
+        presenter.onQueryChanged("Andor")
+        testDispatcher.scheduler.runCurrent()
+        presenter.state.value.rows().map { it.episodeId }.shouldContainExactly(20L)
+
+        presenter.onQueryChanged("")
+        testDispatcher.scheduler.runCurrent()
+        presenter.state.value.rows().map { it.episodeId to (it.watchedLabel != null) }
+            .shouldContainExactlyInAnyOrder(2L to true, 20L to false)
+    }
+
+    @Test
     fun `should sort the waiting rows at once given the sort order changes`() = runTest {
         factory.upNextRepository.setNextEpisodesForWatchlist(
             listOf(
@@ -664,7 +692,7 @@ class ContinueWatchingPresenterTest {
         tapCheck(presenter)
         testDispatcher.scheduler.advanceTimeBy(1_000)
         save.complete(Unit)
-        testDispatcher.scheduler.runCurrent()
+        testDispatcher.scheduler.advanceTimeBy(9_000)
         presenter.state.value.rows().single().watchedLabel.shouldNotBeNull()
 
         showNextEpisode()

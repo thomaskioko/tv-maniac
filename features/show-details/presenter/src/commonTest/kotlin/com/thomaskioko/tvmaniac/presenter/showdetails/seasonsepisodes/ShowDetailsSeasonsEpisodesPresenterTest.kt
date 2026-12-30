@@ -1158,7 +1158,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should release the card two seconds after the first list without the mark given a slow save`() = runTest {
+    fun `should release the card ten seconds after the first list without the mark given a slow save`() = runTest {
         val save = CompletableDeferred<Unit>()
         seasonDetailsRepository.setContinueTrackingResult(testContinueTrackingResult)
         episodeRepository.setMarkEpisodeWatchedBehavior { save.await() }
@@ -1171,7 +1171,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             testDispatcher.scheduler.advanceTimeBy(10_000)
             save.complete(Unit)
             testDispatcher.scheduler.runCurrent()
-            testDispatcher.scheduler.advanceTimeBy(1_999)
+            testDispatcher.scheduler.advanceTimeBy(9_999)
             testDispatcher.scheduler.runCurrent()
             expectMostRecentItem().continueTrackingEpisodes.first().isMarkPending shouldBe true
 

@@ -252,14 +252,14 @@ class HoldWhileMarkedTest {
     }
 
     @Test
-    fun `should release the mark two seconds after the new read given the mark is undone elsewhere`() = runTest {
+    fun `should release the mark ten seconds after the new read given the mark is undone elsewhere`() = runTest {
         val shown = showWatched()
         episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
         runCurrent()
 
         readTime = 1.seconds
         episodeMarkEvents.emit(Saved(showId = 1, episodeId = 1))
-        advanceTimeBy(2_999)
+        advanceTimeBy(10_999)
         runCurrent()
         shown.value shouldBe MarkedList(emptySet(), setOf(1L))
 

@@ -118,12 +118,12 @@ public class ContinueWatchingPresenter internal constructor(
         episodeTracking.updatingEpisodeIds,
         userRefreshState.observable,
         observeWatchlistSectionsInteractor.flow,
-        kotlinx.coroutines.flow.combine(queryFlow, observeUpNextSectionsInteractor.flow, ::Pair)
+        observeUpNextSectionsInteractor.flow
             .holdWhileMarked(
                 episodeMarkEvents = episodeMarkEvents,
                 duration = MARKED_ROW_DURATION,
-                episodeIds = { (_, sections) -> (sections.watchNext + sections.stale).map { it.episodeId } },
-                viewKey = { (query, _) -> query },
+                episodeIds = { sections -> (sections.watchNext + sections.stale).map { it.episodeId } },
+                viewKey = { it.query },
             ),
         resolvedListStyle,
         repository.observeSortOption(),
@@ -133,7 +133,7 @@ public class ContinueWatchingPresenter internal constructor(
         watchlistLoadingState.observable,
     ) { updatingEpisodeIds, isUserRefreshing, watchlistSections, upNext, listStyle, sortOption, message, query, isSyncing, isLoading ->
         val sectionedItems = mapper.toSectionedItems(watchlistSections, sortOption)
-        val sectionedEpisodes = mapper.toSectionedEpisodes(upNext.list.second, sortOption)
+        val sectionedEpisodes = mapper.toSectionedEpisodes(upNext.list, sortOption)
         ContinueWatchingState(
             query = query,
             listStyle = listStyle,

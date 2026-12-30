@@ -795,7 +795,7 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
         tapCheck(presenter)
         testDispatcher.scheduler.advanceTimeBy(1_000)
         save.complete(Unit)
-        testDispatcher.scheduler.runCurrent()
+        testDispatcher.scheduler.advanceTimeBy(9_000)
         presenter.state.value.episodes.single().watchedLabel.shouldNotBeNull()
 
         showEpisodes(nextEpisode)

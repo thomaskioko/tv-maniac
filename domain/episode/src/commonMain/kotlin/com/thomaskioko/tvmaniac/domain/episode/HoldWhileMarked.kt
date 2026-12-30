@@ -15,7 +15,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 public val MARKED_ROW_DURATION: Duration = 800.milliseconds
-private val UNDONE_MARK_LIMIT = 2.seconds
+private val UNDONE_MARK_LIMIT = 10.seconds
 
 public data class MarkedList<T>(
     val list: T,
@@ -69,7 +69,7 @@ public fun <T> Flow<T>.holdWhileMarked(
                     newest = list
                     if (viewKey(list) != viewKey(shown)) {
                         shown = list
-                        markedIds = markedIds.filterTo(mutableSetOf()) { it in episodeIds(list) }
+                        markedIds = (markedIds + episodeMarkEvents.unstoredEpisodeIds).filterTo(mutableSetOf()) { it in episodeIds(list) }
                     }
                     val isMarkMissing = markedIds.any {
                         it !in episodeMarkEvents.unstoredEpisodeIds && it !in listedIds && !isMarkShown(list, it)
