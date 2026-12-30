@@ -21,11 +21,7 @@ struct PrivacyPage<Theme: ThemeItem>: View {
                 switches
             }
         } mainButton: {
-            Text(labels.privacyFooter)
-                .textStyle(theme.typography.bodySmall)
-                .foregroundStyle(.appOnSurfaceVariant)
-                .fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(.center)
+            ButtonFooter(text: labels.privacyFooter)
             MainButton(title: labels.continueButton) { onAction(.privacyContinueClicked) }
                 .testTag(tags.privacyContinueButton)
         } belowMainButton: {
