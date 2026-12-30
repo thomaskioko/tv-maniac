@@ -2,14 +2,29 @@ import TvManiac
 import UserNotifications
 
 public class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
-    private weak var rootPresenter: RootPresenter?
+    private var open: ((DeepLink?) -> Void)?
+    private var pendingTap: [AnyHashable: Any]?
 
     override public init() {
         super.init()
     }
 
     public func setRootPresenter(_ presenter: RootPresenter) {
-        rootPresenter = presenter
+        setOpener { [weak presenter] destination in
+            if let destination {
+                presenter?.onDeepLink(destination: destination)
+            } else {
+                presenter?.homeTabs.onMyShowsClicked()
+            }
+        }
+    }
+
+    func setOpener(_ opener: @escaping (DeepLink?) -> Void) {
+        open = opener
+        if let userInfo = pendingTap {
+            pendingTap = nil
+            handleNotificationTap(userInfo: userInfo)
+        }
     }
 
     public func userNotificationCenter(
@@ -17,7 +32,7 @@ public class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        handleNotificationTap(response.notification)
+        handleNotificationTap(userInfo: response.notification.request.content.userInfo)
         completionHandler()
     }
 
@@ -29,20 +44,26 @@ public class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         completionHandler([.banner, .sound, .list])
     }
 
-    private func handleNotificationTap(_ notification: UNNotification) {
-        guard let rootPresenter else { return }
-
-        let userInfo = notification.request.content.userInfo
-
-        guard let showId = userInfo["show_id"] as? Int64 else {
-            navigateToMyShows()
+    func handleNotificationTap(userInfo: [AnyHashable: Any]) {
+        guard let open else {
+            pendingTap = userInfo
             return
         }
 
-        rootPresenter.onDeepLink(destination: DeepLink.ShowDetails(showId: showId, forceRefresh: false))
+        open(destination(for: userInfo))
     }
 
-    private func navigateToMyShows() {
-        rootPresenter?.homeTabs.onMyShowsClicked()
+    private func destination(for userInfo: [AnyHashable: Any]) -> DeepLink? {
+        func number(_ key: String) -> Int64? {
+            (userInfo[key] as? NSNumber)?.int64Value
+        }
+
+        guard let showId = number("show_id") else { return nil }
+
+        guard let seasonNumber = number("season_number"), let episodeNumber = number("episode_number") else {
+            return DeepLink.ShowDetails(showId: showId, forceRefresh: false)
+        }
+
+        return DeepLink.Episode(showId: showId, seasonNumber: seasonNumber, episodeNumber: episodeNumber)
     }
 }
