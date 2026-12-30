@@ -415,8 +415,8 @@ public class DefaultRootPresenter internal constructor(
 
     override fun onNotificationPermissionResult(granted: Boolean) {
         coroutineScope.launch {
-            datastoreRepository.setRequestNotificationPermission(false)
             datastoreRepository.setNotificationPermissionAsked(true)
+            datastoreRepository.setRequestNotificationPermission(false)
             if (granted) {
                 datastoreRepository.setEpisodeNotificationsEnabled(true)
             }

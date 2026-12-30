@@ -1232,6 +1232,23 @@ abstract class DefaultRootPresenterTest {
         }
 
     @Test
+    fun `should not show the notification rationale given a stored permission request is answered`() = runTest(testDispatcher) {
+        onboardingFlag.value = false
+        preferences.setRequestNotificationPermission(true)
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        val root = createRoot()
+        advanceUntilIdle()
+
+        root.notificationPermissionState.value.showRationale shouldBe false
+
+        root.onNotificationPermissionResult(granted = true)
+        advanceUntilIdle()
+
+        root.notificationPermissionState.value.showRationale shouldBe false
+        root.notificationPermissionState.value.requestPermission shouldBe false
+    }
+
+    @Test
     fun `should not show the notification rationale given the user answered during onboarding`() = runTest(testDispatcher) {
         accountManager.setActiveProvider(SyncProviderSource.TRAKT)
         val root = createRoot()
