@@ -1476,6 +1476,16 @@ class EpisodeDetailsContentTest {
     }
 
     @Test
+    fun `should show the text of the next page given the selected episode could not be loaded`() {
+        val pages = pagesWithInfo(1, 2, 3, title = { "Page $it" }).map { if (it.id == 2L) it.copy(info = null) else it }
+        show(previewErrorWithoutEpisodeState.copy(episodes = pages.toImmutableList()))
+
+        dragByPages(0.75f)
+
+        ink(bounds(EpisodeDetailsTestTags.pageText(3))) shouldBeGreaterThan 0.3f
+    }
+
+    @Test
     fun `should say the watched state of the page given the new episode is still loading`() {
         show(previewState.copy(episodes = pagesWithInfo(1, 2, 3, isWatched = true, title = { "Page $it" })))
 
@@ -1744,7 +1754,13 @@ class EpisodeDetailsContentTest {
     }
 
     private fun pageInfo(id: Long, title: String, isWatched: Boolean = false, overview: String = "Overview of Page $id") =
-        previewEpisode.copy(code = "S02E0$id", title = title, overview = overview, isWatched = isWatched)
+        previewEpisode.copy(
+            code = "S02E0$id",
+            title = title,
+            overview = overview,
+            isWatched = isWatched,
+            toggleLabel = if (isWatched) "Mark unwatched" else "Mark watched",
+        )
 
     private fun pagesWithInfo(
         vararg ids: Long,
@@ -1760,8 +1776,7 @@ class EpisodeDetailsContentTest {
 
     private fun crossFadeState() = previewState.copy(
         episodes = pagesWithInfo(1, 2, 3, title = { if (it == 3L) LONG_TITLE else "Up" }),
-        episode = previewEpisode.copy(title = "Up", isWatched = true),
-        labels = previewLabels.copy(toggleWatched = "Mark unwatched"),
+        episode = previewEpisode.copy(title = "Up", isWatched = true, toggleLabel = "Mark unwatched"),
     )
 
     private fun watchedBounds(): DpRect {

@@ -18,7 +18,6 @@ import kotlinx.collections.immutable.toImmutableList
 
 internal val previewLabels = EpisodeDetailsLabels(
     back = "Navigate back",
-    toggleWatched = "Mark watched",
     rate = "Rate",
     watchHistory = "Watch history",
     watchAgain = "Watch again",
@@ -57,6 +56,7 @@ internal val previewEpisode = EpisodeInfoModel(
         "Jinx lies low and plots her next move. A pivotal conversation takes place.",
     isWatched = false,
     userRating = null,
+    toggleLabel = "Mark watched",
     isUpdating = false,
 )
 
@@ -83,13 +83,12 @@ internal val previewState = EpisodeDetailsState(
 )
 
 internal val previewWatchedState = previewState.copy(
-    episode = previewEpisode.copy(isWatched = true, userRating = 8),
+    episode = previewEpisode.copy(isWatched = true, userRating = 8, toggleLabel = "Mark unwatched"),
     watchHistory = persistentListOf(
         WatchModel(id = "rewatch-2", label = "Watched again", date = "Dec 2, 2025 at 8:15 PM", canChangeDate = false),
         WatchModel(id = "first", label = "First watch", date = "Nov 16, 2025 at 9:00 PM", canChangeDate = false),
     ),
     canWatchAgain = true,
-    labels = previewLabels.copy(toggleWatched = "Mark unwatched"),
 )
 
 internal val previewNoCreditsState = previewState.copy(
@@ -101,7 +100,6 @@ internal val previewNoCreditsState = previewState.copy(
     episode = previewEpisode.copy(rating = null, votes = null, overview = null),
     cast = persistentListOf(),
     crew = persistentListOf(),
-    labels = previewLabels,
 )
 
 internal val previewLastEpisodeState = previewState.copy(

@@ -183,10 +183,17 @@ class EpisodePickerSheetTest {
     }
 
     @Test
-    fun `should leave the same space around the chosen style on each side`() {
+    fun `should leave the same space around the chosen style given Numbers is chosen`() {
         show(previewPicker)
 
-        gapsAroundChosenStyle().let { (start, top) -> top shouldBe start.plusOrMinus(1f) }
+        assertEvenGaps(EpisodePickerStyle.NUMBERS)
+    }
+
+    @Test
+    fun `should leave the same space around the chosen style given Images is chosen`() {
+        show(previewImagesPicker)
+
+        assertEvenGaps(EpisodePickerStyle.IMAGES)
     }
 
     @Test
@@ -194,7 +201,7 @@ class EpisodePickerSheetTest {
         RuntimeEnvironment.setFontScale(2f)
         show(previewPicker)
 
-        gapsAroundChosenStyle().let { (start, top) -> top shouldBe start.plusOrMinus(1f) }
+        assertEvenGaps(EpisodePickerStyle.NUMBERS)
     }
 
     @Test
@@ -466,14 +473,20 @@ class EpisodePickerSheetTest {
         composeTestRule.waitForIdle()
     }
 
-    private fun gapsAroundChosenStyle(): Pair<Float, Float> {
+    private fun assertEvenGaps(chosen: EpisodePickerStyle) {
         val pixels = node(EpisodeDetailsTestTags.PICKER_STYLE_SWITCH_TEST_TAG).captureToImage().toPixelMap()
-        val column = pixels.width / 4
+        val column = if (chosen == EpisodePickerStyle.NUMBERS) pixels.width / 4 else pixels.width * 3 / 4
         val textFreeRow = (0 until pixels.height).first { pixels[column, it] == pixels[column, it + 1] && it > pixels.height / 8 }
         val fill = pixels[column, textFreeRow]
-        val top = (0 until pixels.height).first { pixels[column, it] == fill }
-        val start = (0 until pixels.width).first { pixels[it, pixels.height / 2] == fill }
-        return start.toFloat() to top.toFloat()
+        val rows = (0 until pixels.height).filter { pixels[column, it] == fill }
+        val columns = (0 until pixels.width).filter { pixels[it, pixels.height / 2] == fill }
+
+        val top = rows.first().toFloat()
+        val bottom = (pixels.height - 1 - rows.last()).toFloat()
+        val side = if (chosen == EpisodePickerStyle.NUMBERS) columns.first() else pixels.width - 1 - columns.last()
+
+        bottom shouldBe top.plusOrMinus(1f)
+        side.toFloat() shouldBe top.plusOrMinus(1f)
     }
 
     private fun cellTop(episodeId: Long) = node(EpisodeDetailsTestTags.pickerEpisode(episodeId)).fetchSemanticsNode().positionInRoot.y

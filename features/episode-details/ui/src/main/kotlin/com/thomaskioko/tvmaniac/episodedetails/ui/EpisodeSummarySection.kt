@@ -89,7 +89,7 @@ internal fun EpisodeSummarySection(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             CheckButton(
-                label = labels.toggleWatched,
+                label = episode.toggleLabel,
                 longClickLabel = labels.more,
                 isWatched = episode.isWatched,
                 isUpdating = episode.isUpdating,
@@ -304,7 +304,7 @@ private fun CheckButton(
 @Composable
 private fun EpisodeSummarySectionPreview() {
     EpisodeSummarySection(
-        episode = previewEpisode.copy(isWatched = true, userRating = 8),
+        episode = previewEpisode.copy(isWatched = true, userRating = 8, toggleLabel = "Mark unwatched"),
         labels = previewLabels,
         onAction = {},
     )

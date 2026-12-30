@@ -55,7 +55,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -80,9 +79,6 @@ import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsPresenter
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeDetailsState
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodeInfoModel
 import com.thomaskioko.tvmaniac.episodedetails.presenter.EpisodePageModel
-import com.thomaskioko.tvmaniac.i18n.MR
-import com.thomaskioko.tvmaniac.i18n.label_episode_action_mark_unwatched
-import com.thomaskioko.tvmaniac.i18n.label_episode_action_mark_watched
 import com.thomaskioko.tvmaniac.testtags.episodedetails.EpisodeDetailsTestTags
 import io.github.thomaskioko.codegen.annotations.ScreenUi
 
@@ -327,7 +323,7 @@ private fun EpisodeText(
 
                 EpisodeTextColumn(
                     summary = summary,
-                    labels = if (isLoaded) target.labels else target.labels.of(summary),
+                    labels = target.labels,
                     overview = overview,
                     onAction = onShownAction,
                     modifier = Modifier.fadedByDistance(
@@ -371,15 +367,15 @@ private fun EpisodeText(
         pagesInView.forEach { index ->
             val page = state.episodes.getOrNull(index)?.takeIf { it.id != state.selectedEpisodeId } ?: return@forEach
             val info = page.info ?: return@forEach
+            val room = if (state.summary == null) Modifier.fillMaxWidth() else Modifier.matchParentSize()
 
             key(page.id) {
                 EpisodeTextColumn(
                     summary = info,
-                    labels = state.labels.of(info),
+                    labels = state.labels,
                     overview = info.overview.takeIf { !info.isWatched },
                     onAction = {},
-                    modifier = Modifier
-                        .matchParentSize()
+                    modifier = room
                         .fadedByDistance(imagePager, index, state.episodes, isReduceMotion)
                         .clipToBounds()
                         .testTag(EpisodeDetailsTestTags.pageText(page.id))
@@ -423,17 +419,6 @@ private fun Modifier.fadedInWhenLate(isPresent: Boolean, isLate: Boolean): Modif
 
     return graphicsLayer { this.alpha = alpha.value }
 }
-
-@Composable
-private fun EpisodeDetailsLabels.of(episode: EpisodeInfoModel): EpisodeDetailsLabels = copy(
-    toggleWatched = stringResource(
-        if (episode.isWatched) {
-            MR.strings.label_episode_action_mark_unwatched.resourceId
-        } else {
-            MR.strings.label_episode_action_mark_watched.resourceId
-        },
-    ),
-)
 
 private val EpisodeDetailsState.selectedPage: Int
     get() = episodes.indexOfFirst { it.id == selectedEpisodeId }
