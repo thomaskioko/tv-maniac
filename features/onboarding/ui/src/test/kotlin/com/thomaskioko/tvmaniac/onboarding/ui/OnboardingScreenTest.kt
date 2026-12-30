@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import com.thomaskioko.tvmaniac.compose.util.LocalAutoAdvanceEnabled
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAction
@@ -241,6 +242,18 @@ class OnboardingScreenTest {
     }
 
     @Test
+    fun `should keep the title in place and add nothing for a screen reader given posters`() {
+        showScreen()
+        val title = composeTestRule.onNode(isHeading()).fetchSemanticsNode().boundsInRoot
+        val nodeCount = composeTestRule.onAllNodes(hasAnyLabel).fetchSemanticsNodes().size
+
+        state = welcomeWithPostersState
+
+        composeTestRule.onNode(isHeading()).fetchSemanticsNode().boundsInRoot shouldBe title
+        composeTestRule.onAllNodes(hasAnyLabel).fetchSemanticsNodes() shouldHaveSize nodeCount
+    }
+
+    @Test
     fun `should keep the title centered at one height given each page`() {
         showScreen()
 
@@ -428,11 +441,18 @@ class OnboardingScreenTest {
         signInState to OnboardingTestTags.providerButton("SIMKL"),
     )
 
+    private val hasAnyLabel = SemanticsMatcher("has a text or a description") { node ->
+        SemanticsProperties.Text in node.config || SemanticsProperties.ContentDescription in node.config
+    }
+
     private val spinner = hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)
 
     private fun showScreen(fontScale: Float = 1f, height: Dp = Dp.Unspecified) {
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, fontScale),
+                LocalAutoAdvanceEnabled provides false,
+            ) {
                 TvManiacTheme {
                     TvManiacBackground(modifier = Modifier.height(height)) {
                         OnboardingScreen(state = state, onAction = actions::add)
