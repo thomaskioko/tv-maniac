@@ -36,7 +36,7 @@ import org.robolectric.annotation.LooperMode
 @Config(sdk = [33])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
-class NextEpisodeCardHoldTest {
+class DiscoverUpNextCardHoldTest {
 
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()

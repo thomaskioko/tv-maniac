@@ -1,7 +1,6 @@
-package com.thomaskioko.tvmaniac.ui.upnext
+package com.thomaskioko.tvmaniac.compose.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -22,52 +20,47 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import com.thomaskioko.tvmaniac.compose.components.EpisodeRowMenu
-import com.thomaskioko.tvmaniac.compose.components.EpisodeRowMenuItem
-import com.thomaskioko.tvmaniac.compose.components.MarkWatchedButton
-import com.thomaskioko.tvmaniac.compose.components.PosterCard
-import com.thomaskioko.tvmaniac.compose.components.TextTitlePill
-import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
-import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
-import com.thomaskioko.tvmaniac.compose.components.WatchedRowOverlay
 import com.thomaskioko.tvmaniac.compose.theme.Layout
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
-import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
-import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextEpisodeUiModel
 import com.thomaskioko.tvmaniac.testtags.episodetracking.EpisodeActionsTestTags
-import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags
-import com.thomaskioko.tvmaniac.ui.upnext.preview.UpNextEpisodePreviewParameterProvider
-import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 @Composable
-internal fun UpNextListItem(
-    item: UpNextEpisodeUiModel,
-    onItemClicked: () -> Unit,
-    onShowTitleClicked: (Long) -> Unit,
+public fun ProgressEpisodeRow(
+    episodeId: Long?,
+    showName: String,
+    episodeNumber: String,
+    remainingEpisodes: Long,
+    runtime: String?,
+    episodeTitle: String?,
+    imageUrl: String?,
+    watchedCount: Long,
+    totalCount: Long,
+    watchedLabel: String?,
+    menuItems: ImmutableList<EpisodeRowMenuItem>,
+    testTag: String,
+    markWatchedTestTag: String,
+    onClick: () -> Unit,
+    onShowTitleClick: () -> Unit,
     onMarkWatched: () -> Unit,
-    onMenuItemClick: (EpisodeMenuItem) -> Unit,
     modifier: Modifier = Modifier,
     onMarkWatchedLongPress: (() -> Unit)? = null,
     isUpdating: Boolean = false,
 ) {
-    val menuItems = item.menuItems.map { model ->
-        EpisodeRowMenuItem(model.item.name, model.label, model.isDestructive, model.startsGroup) { onMenuItemClick(model.item) }
-    }.toImmutableList()
-
     EpisodeRowMenu(
-        episodeId = item.episodeId,
+        episodeId = episodeId,
         items = menuItems,
         modifier = modifier,
-        onClick = onItemClicked,
+        onClick = onClick,
     ) { gestures, openMenu ->
         WatchedRowOverlay(
-            watchedLabel = item.watchedLabel,
+            watchedLabel = watchedLabel,
             shape = MaterialTheme.shapes.medium,
-            testTag = item.episodeId?.let(EpisodeActionsTestTags::watchedRow).orEmpty(),
+            testTag = episodeId?.let(EpisodeActionsTestTags::watchedRow).orEmpty(),
             modifier = Modifier.padding(horizontal = TvManiacSpacing.xSmall),
         ) {
             Card(
@@ -76,7 +69,7 @@ internal fun UpNextListItem(
                     .height(140.dp)
                     .clip(MaterialTheme.shapes.medium)
                     .then(gestures)
-                    .testTag(UpNextTestTags.episodeRow(item.showId)),
+                    .testTag(testTag),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
@@ -84,10 +77,10 @@ internal fun UpNextListItem(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PosterCard(
-                        imageUrl = item.imageUrl,
-                        onClick = onItemClicked,
+                        imageUrl = imageUrl,
+                        onClick = onClick,
                         onLongClick = openMenu,
-                        title = item.showName,
+                        title = showName,
                         imageWidth = Layout.posterWidthFixed,
                         aspectRatio = 100f / 140f,
                         blurContent = LocalBlurUnwatchedEnabled.current,
@@ -105,8 +98,8 @@ internal fun UpNextListItem(
                             ),
                     ) {
                         TextTitlePill(
-                            showName = item.showName,
-                            onClick = { onShowTitleClicked(item.showId) },
+                            showName = showName,
+                            onClick = onShowTitleClick,
                             onLongClick = openMenu,
                         )
 
@@ -114,15 +107,15 @@ internal fun UpNextListItem(
 
                         Text(
                             text = buildString {
-                                append(item.formattedEpisodeNumber)
-                                if (item.remainingEpisodes > 0) append(" +${item.remainingEpisodes}")
-                                item.formattedRuntime?.let { append(" ($it)") }
+                                append(episodeNumber)
+                                if (remainingEpisodes > 0) append(" +$remainingEpisodes")
+                                runtime?.let { append(" ($it)") }
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.secondary,
                         )
 
-                        item.episodeName?.let { name ->
+                        episodeTitle?.let { name ->
                             Spacer(modifier = Modifier.height(TvManiacSpacing.xxxSmall))
                             Text(
                                 text = name,
@@ -140,8 +133,8 @@ internal fun UpNextListItem(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
                         ) {
-                            val progress = if (item.totalCount > 0) {
-                                item.watchedCount.toFloat() / item.totalCount.toFloat()
+                            val progress = if (totalCount > 0) {
+                                watchedCount.toFloat() / totalCount.toFloat()
                             } else {
                                 0f
                             }
@@ -157,8 +150,8 @@ internal fun UpNextListItem(
                                 strokeCap = StrokeCap.Round,
                             )
 
-                            if (item.totalCount > 0) {
-                                val countText = "${item.watchedCount}/${item.totalCount}"
+                            if (totalCount > 0) {
+                                val countText = "$watchedCount/$totalCount"
                                 Text(
                                     text = countText,
                                     style = MaterialTheme.typography.labelSmall,
@@ -175,7 +168,7 @@ internal fun UpNextListItem(
                         onLongPress = onMarkWatchedLongPress,
                         modifier = Modifier
                             .padding(TvManiacSpacing.small)
-                            .testTag(UpNextTestTags.watchedButton(item.showId)),
+                            .testTag(markWatchedTestTag),
                     )
                 }
             }
@@ -186,19 +179,23 @@ internal fun UpNextListItem(
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)
 @Composable
-private fun UpNextListItemPreview(
-    @PreviewParameter(UpNextEpisodePreviewParameterProvider::class) item: UpNextEpisodeUiModel,
-) {
-    Box(
-        modifier = Modifier.wrapContentSize(),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        UpNextListItem(
-            item = item,
-            onItemClicked = {},
-            onShowTitleClicked = {},
-            onMarkWatched = {},
-            onMenuItemClick = {},
-        )
-    }
+private fun ProgressEpisodeRowPreview() {
+    ProgressEpisodeRow(
+        episodeId = 101L,
+        showName = "Breaking Bad",
+        episodeNumber = "S05E14",
+        remainingEpisodes = 7L,
+        runtime = "47m",
+        episodeTitle = "Ozymandias",
+        imageUrl = null,
+        watchedCount = 55L,
+        totalCount = 62L,
+        watchedLabel = null,
+        menuItems = persistentListOf(),
+        testTag = "",
+        markWatchedTestTag = "",
+        onClick = {},
+        onShowTitleClick = {},
+        onMarkWatched = {},
+    )
 }

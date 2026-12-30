@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.thomaskioko.tvmaniac.compose.components.BoxTextItems
 import com.thomaskioko.tvmaniac.compose.components.KeepRowAtStart
+import com.thomaskioko.tvmaniac.compose.components.PosterEpisodeCard
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
@@ -69,8 +70,12 @@ internal fun NextEpisodesSection(
                         key = { episode -> episode.listKey },
                         contentType = { "NextEpisode" },
                     ) { episode ->
-                        NextEpisodeCard(
-                            episode = episode,
+                        PosterEpisodeCard(
+                            showName = episode.showName,
+                            episodeNumber = episode.episodeNumberFormatted,
+                            imageUrl = episode.imageUrl,
+                            runtime = episode.runtime,
+                            testTag = DiscoverTestTags.upNextCard(episode.showId),
                             onClick = { onEpisodeClick(episode) },
                             onLongClick = { onEpisodeLongClick(episode) },
                         )

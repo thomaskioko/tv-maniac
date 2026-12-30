@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.click
@@ -120,6 +121,16 @@ class ContinueTrackingWatchedRowTest {
             composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertDoesNotExist()
         }
         actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should show a spinner on a disabled button given a save has no pending mark`() {
+        state = state.copy(updatingEpisodeIds = persistentSetOf(EPISODE_ID))
+        showSection()
+
+        composeTestRule.onNodeWithTag(ShowDetailsTestTags.continueTrackingMarkWatchedButton(EPISODE_ID)).assertIsNotEnabled()
+        composeTestRule.onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate), useUnmergedTree = true)
+            .assertCountEquals(1)
     }
 
     private fun showSection() {

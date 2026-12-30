@@ -27,6 +27,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.components.CompactEpisodeCard
+import com.thomaskioko.tvmaniac.compose.components.EpisodeRowMenuItem
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
@@ -40,6 +42,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 
 @Composable
 internal fun ContinueTrackingSection(
@@ -94,13 +97,28 @@ internal fun ContinueTrackingSection(
                         items = episodes,
                         key = { _, episode -> episode.episodeId },
                     ) { _, episode ->
-                        ContinueTrackingCard(
-                            episode = episode,
+                        val menuItems = episode.menuItems.map { model ->
+                            EpisodeRowMenuItem(model.item.name, model.label, model.isDestructive, model.startsGroup) {
+                                onMenuItemClick(episode, model.item)
+                            }
+                        }.toImmutableList()
+
+                        CompactEpisodeCard(
+                            episodeId = episode.episodeId,
+                            episodeNumber = episode.episodeNumberFormatted,
+                            episodeTitle = episode.episodeTitle,
+                            imageUrl = episode.imageUrl,
+                            isWatched = episode.isWatched,
+                            hasAired = episode.hasAired,
+                            daysUntilAir = episode.daysUntilAir,
+                            watchedLabel = episode.watchedLabel,
+                            menuItems = menuItems,
+                            testTag = ShowDetailsTestTags.continueTrackingCard(episode.episodeId),
+                            markWatchedTestTag = ShowDetailsTestTags.continueTrackingMarkWatchedButton(episode.episodeId),
                             onClick = { onEpisodeClick(episode) },
                             onMarkWatched = { onMarkWatched(episode) },
                             onMarkWatchedLongPress = onMarkWatchedLongPress?.let { { it(episode) } },
-                            onMenuItemClick = { onMenuItemClick(episode, it) },
-                            isUpdating = episode.episodeId in updatingEpisodeIds,
+                            isUpdating = episode.episodeId in updatingEpisodeIds && !episode.isMarkPending,
                         )
                     }
                 }
