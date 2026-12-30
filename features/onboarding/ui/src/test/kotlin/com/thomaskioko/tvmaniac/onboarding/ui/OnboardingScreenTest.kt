@@ -217,10 +217,10 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun `should keep the main button in one place given each page`() {
+    fun `should keep the next button in one place given each page`() {
         showScreen()
 
-        val bottoms = mainButtons.map { (pageState, tag) ->
+        val bottoms = nextButtons.map { (pageState, tag) ->
             state = pageState
             composeTestRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.bottom
         }
@@ -229,10 +229,10 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun `should keep the main button in one place given a page that is taller than the screen`() {
+    fun `should keep the next button in one place given a page that is taller than the screen`() {
         showScreen(height = 640.dp)
 
-        val bottoms = mainButtons.map { (pageState, tag) ->
+        val bottoms = nextButtons.map { (pageState, tag) ->
             state = pageState
             composeTestRule.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot.bottom
         }
@@ -420,13 +420,14 @@ class OnboardingScreenTest {
         actions.shouldContainExactly(OnboardingMessageShown(message.id))
     }
 
-    private val mainButtons = listOf(
+    private val nextButtons = listOf(
         welcomeState to OnboardingTestTags.GET_STARTED_BUTTON_TEST_TAG,
         themeState to OnboardingTestTags.THEME_CONTINUE_BUTTON_TEST_TAG,
         notificationsState to OnboardingTestTags.ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG,
         privacyState to OnboardingTestTags.PRIVACY_CONTINUE_BUTTON_TEST_TAG,
-        signInState to OnboardingTestTags.providerButton("SIMKL"),
     )
+
+    private val mainButtons = nextButtons + (signInState to OnboardingTestTags.providerButton("SIMKL"))
 
     private val spinner = hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)
 
