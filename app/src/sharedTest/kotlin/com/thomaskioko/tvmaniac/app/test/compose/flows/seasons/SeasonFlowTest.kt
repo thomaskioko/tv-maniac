@@ -13,6 +13,8 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
     private val pilotEpisodeTraktId = 73640L
     private val secondEpisodeTraktId = 73641L
     private val thirdEpisodeTraktId = 73484L
+    private val sixthEpisodeTraktId = 73487L
+    private val lastEpisodeTraktId = 73488L
     private val seasonTwoFirstEpisodeTraktId = 73489L
     private val ratedScoreValue = 8
 
@@ -334,6 +336,58 @@ internal class SeasonFlowTest : BaseAppFlowTest() {
             .clickBackButton()
 
         assertFirstSeasonIsUnwatched()
+    }
+
+    @Test
+    fun givenSkippedEpisode_whenShowDetailsOpens_thenContinueTrackingStartsAtTheEpisodeAfterTheLastWatched() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+        trackShow()
+
+        showDetailsRobot
+            .clickSeasonChip(seasonNumber = 1L)
+            .assertSeasonDetailsDisplayed()
+
+        seasonDetailsRobot
+            .scrollToMarkWatchedButton(secondEpisodeTraktId)
+            .clickMarkWatched(secondEpisodeTraktId)
+            .assertMarkPreviousEpisodesDialogDisplayed()
+            .clickMarkPreviousEpisodesDismiss()
+            .assertMarkUnwatchedDisplayed(secondEpisodeTraktId)
+            .clickBackButton()
+
+        showDetailsRobot
+            .assertContinueTrackingSectionDisplayed()
+            .assertContinueTrackingCardAtStart(thirdEpisodeTraktId)
+    }
+
+    @Test
+    fun givenLastEpisodeOfSeason_whenMarkedWatched_thenContinueTrackingStartsAtTheNextSeason() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+        trackShow()
+
+        showDetailsRobot
+            .clickSeasonChip(seasonNumber = 1L)
+            .assertSeasonDetailsDisplayed()
+
+        seasonDetailsRobot
+            .scrollToMarkWatchedButton(sixthEpisodeTraktId)
+            .clickMarkWatched(sixthEpisodeTraktId)
+            .assertMarkPreviousEpisodesDialogDisplayed()
+            .clickMarkPreviousEpisodesConfirm()
+            .assertMarkUnwatchedDisplayed(sixthEpisodeTraktId)
+            .clickBackButton()
+
+        showDetailsRobot
+            .clickContinueTrackingMarkWatched(lastEpisodeTraktId)
+            .assertContinueTrackingCardAtStart(seasonTwoFirstEpisodeTraktId)
     }
 
     @Test

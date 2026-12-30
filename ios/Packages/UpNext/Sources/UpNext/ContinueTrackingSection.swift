@@ -5,6 +5,7 @@ import SwiftUI
 
 public struct ContinueTrackingSection: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let title: String
     private let episodes: [SwiftContinueTrackingEpisode]
@@ -51,7 +52,7 @@ public struct ContinueTrackingSection: View {
 
                 ScrollViewReader { proxy in
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: theme.spacing.small) {
+                        HStack(spacing: theme.spacing.xSmall) {
                             ForEach(episodes) { episode in
                                 ContinueTrackingCard(
                                     episode: episode,
@@ -68,21 +69,18 @@ public struct ContinueTrackingSection: View {
                                 .id(episode.id)
                             }
                         }
-                        .padding(.horizontal, theme.spacing.medium)
                     }
-                    .task(id: scrollIndex) {
-                        if scrollIndex >= 0, scrollIndex < episodes.count {
-                            let targetId = episodes[scrollIndex].id
+                    .contentMargins(.horizontal, theme.spacing.medium, for: .scrollContent)
+                    .task(id: nextEpisodeId) {
+                        guard let nextEpisodeId else { return }
 
-                            // Small delay for initial appearance
-                            try? await Task.sleep(for: .milliseconds(100))
+                        try? await Task.sleep(for: .milliseconds(100))
 
-                            guard !Task.isCancelled else { return }
+                        guard !Task.isCancelled else { return }
 
-                            await MainActor.run {
-                                withAnimation(.easeInOut(duration: 0.3)) {
-                                    proxy.scrollTo(targetId, anchor: .center)
-                                }
+                        await MainActor.run {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+                                proxy.scrollTo(nextEpisodeId, anchor: .leading)
                             }
                         }
                     }
@@ -90,6 +88,10 @@ public struct ContinueTrackingSection: View {
             }
             .padding(.vertical, theme.spacing.medium)
         }
+    }
+
+    private var nextEpisodeId: SwiftContinueTrackingEpisode.ID? {
+        episodes.indices.contains(scrollIndex) ? episodes[scrollIndex].id : nil
     }
 }
 
