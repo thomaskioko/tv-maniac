@@ -1,11 +1,18 @@
 package com.thomaskioko.tvmaniac.presenter.root
 
 import app.cash.turbine.test
+import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.decompose.router.stack.ChildStack
+import com.arkivanov.essenty.backhandler.BackCallback
+import com.arkivanov.essenty.backhandler.BackDispatcher
+import com.arkivanov.essenty.instancekeeper.InstanceKeeper
+import com.arkivanov.essenty.instancekeeper.InstanceKeeperDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.statekeeper.StateKeeper
+import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.thomaskioko.root.model.AppUiState
 import com.thomaskioko.root.model.NotificationPermissionState
 import com.thomaskioko.tvmaniac.accountmanager.api.AccountAuthState
@@ -1179,6 +1186,182 @@ abstract class DefaultRootPresenterTest {
         root.notificationPermissionState.value.requestPermission shouldBe true
     }
 
+    @Test
+    fun `should clear a stored notification rationale given onboarding shows`() = runTest(testDispatcher) {
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+        preferences.setShowNotificationRationale(true)
+        val root = createRoot()
+        advanceUntilIdle()
+        root.onboardingSlot.value.child.shouldNotBeNull()
+        root.notificationPermissionState.value.showRationale shouldBe false
+
+        preferences.setNotificationPermissionAsked(true)
+        preferences.setOnboardingCompleted(true)
+        advanceUntilIdle()
+
+        root.notificationPermissionState.value.showRationale shouldBe false
+    }
+
+    @Test
+    fun `should hold a deep link given the launch check has not ended`() = runTest(testDispatcher) {
+        accountManager.setStoredLoginsRead(false)
+        val root = createRoot()
+        root.onDeepLink(DeepLink.DebugMenu)
+        advanceUntilIdle()
+
+        accountManager.setStoredLoginsRead(true)
+        advanceUntilIdle()
+        root.onboardingSlot.value.child.shouldNotBeNull()
+        rootNavigator.navigatedRoutes.shouldBeEmpty()
+
+        preferences.setOnboardingCompleted(true)
+        advanceUntilIdle()
+
+        rootNavigator.navigatedRoutes shouldContainExactly listOf(DebugRoute)
+    }
+
+    @Test
+    fun `should open a held deep link given the launch check ends without onboarding`() = runTest(testDispatcher) {
+        preferences.setOnboardingCompleted(true)
+        accountManager.setStoredLoginsRead(false)
+        val root = createRoot()
+        root.onDeepLink(DeepLink.DebugMenu)
+        advanceUntilIdle()
+        rootNavigator.navigatedRoutes.shouldBeEmpty()
+
+        accountManager.setStoredLoginsRead(true)
+        advanceUntilIdle()
+
+        rootNavigator.navigatedRoutes shouldContainExactly listOf(DebugRoute)
+    }
+
+    @Test
+    fun `should keep the held deep link given the device rotates`() = runTest(testDispatcher) {
+        val instanceKeeper = InstanceKeeperDispatcher()
+        val beforeRotation = LifecycleRegistry()
+        val root = createRoot(componentContext = rootContext(beforeRotation, instanceKeeper = instanceKeeper))
+        advanceUntilIdle()
+        root.onDeepLink(DeepLink.DebugMenu)
+        beforeRotation.destroy()
+
+        createRoot(componentContext = rootContext(instanceKeeper = instanceKeeper))
+        advanceUntilIdle()
+        preferences.setOnboardingCompleted(true)
+        advanceUntilIdle()
+
+        rootNavigator.navigatedRoutes shouldContainExactly listOf(DebugRoute)
+    }
+
+    @Test
+    fun `should show onboarding again before the launch check given the activity is recreated`() = runTest(testDispatcher) {
+        val stateKeeper = StateKeeperDispatcher()
+        val beforeRotation = LifecycleRegistry()
+        createRoot(componentContext = rootContext(beforeRotation, stateKeeper = stateKeeper))
+        advanceUntilIdle()
+        val saved = stateKeeper.save()
+        beforeRotation.destroy()
+        accountManager.setStoredLoginsRead(false)
+
+        val restored = createRoot(componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)))
+        advanceUntilIdle()
+
+        restored.onboardingSlot.value.child.shouldNotBeNull()
+    }
+
+    @Test
+    fun `should close a restored onboarding given the flag is off now`() = runTest(testDispatcher) {
+        val stateKeeper = StateKeeperDispatcher()
+        val beforeRestart = LifecycleRegistry()
+        createRoot(componentContext = rootContext(beforeRestart, stateKeeper = stateKeeper))
+        advanceUntilIdle()
+        val saved = stateKeeper.save()
+        beforeRestart.destroy()
+        onboardingFlag.value = false
+
+        val restored = createRoot(componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)))
+        advanceUntilIdle()
+
+        restored.onboardingSlot.value.child.shouldBeNull()
+    }
+
+    @Test
+    fun `should give back to onboarding before the home tabs`() = runTest(testDispatcher) {
+        val backDispatcher = BackDispatcher()
+        val handledBy = mutableListOf<String>()
+        createRoot(
+            componentContext = rootContext(backDispatcher = backDispatcher),
+            homeTabsFactory = HomeTabsFactory { context ->
+                context.backHandler.register(BackCallback { handledBy.add("home") })
+                object : HomeTabs {
+                    override fun onMyShowsClicked() = Unit
+                }
+            },
+            onboardingFactory = OnboardingFactory { context ->
+                context.backHandler.register(BackCallback { handledBy.add("onboarding") })
+                object : Onboarding {}
+            },
+        )
+        advanceUntilIdle()
+
+        backDispatcher.back()
+
+        handledBy shouldContainExactly listOf("onboarding")
+    }
+
+    @Test
+    fun `should close onboarding given the stored notification rationale cannot be cleared`() = runTest(testDispatcher) {
+        val failures = mutableListOf<Throwable>()
+        CoroutineCrashUtil.setUncaughtException { failures.add(it) }
+        try {
+            val root = createRoot(
+                datastoreRepository = object : DatastoreRepository by preferences {
+                    override suspend fun setShowNotificationRationale(show: Boolean): Unit = throw IllegalStateException("storage is full")
+                },
+            )
+            advanceUntilIdle()
+            root.onboardingSlot.value.child.shouldNotBeNull()
+
+            preferences.setOnboardingCompleted(true)
+            advanceUntilIdle()
+
+            root.onboardingSlot.value.child.shouldBeNull()
+            failures.map { it.message } shouldContainExactly listOf("storage is full")
+        } finally {
+            CoroutineCrashUtil.setUncaughtException { it.printStackTrace() }
+        }
+    }
+
+    @Test
+    fun `should not show onboarding given the flag turns on before the device rotates`() = runTest(testDispatcher) {
+        onboardingFlag.value = false
+        val instanceKeeper = InstanceKeeperDispatcher()
+        val beforeRotation = LifecycleRegistry()
+        createRoot(componentContext = rootContext(beforeRotation, instanceKeeper = instanceKeeper))
+        advanceUntilIdle()
+        onboardingFlag.value = true
+        beforeRotation.destroy()
+
+        val root = createRoot(componentContext = rootContext(instanceKeeper = instanceKeeper))
+        advanceUntilIdle()
+
+        root.onboardingSlot.value.child.shouldBeNull()
+    }
+
+    private fun rootContext(
+        lifecycle: LifecycleRegistry = LifecycleRegistry(),
+        stateKeeper: StateKeeper = StateKeeperDispatcher(),
+        instanceKeeper: InstanceKeeper = InstanceKeeperDispatcher(),
+        backDispatcher: BackDispatcher = BackDispatcher(),
+    ): ComponentContext {
+        lifecycle.resume()
+        return DefaultComponentContext(
+            lifecycle = lifecycle,
+            stateKeeper = stateKeeper,
+            instanceKeeper = instanceKeeper,
+            backHandler = backDispatcher,
+        )
+    }
+
     private fun TestScope.assertRationaleShowsAfterDelay(root: RootPresenter) {
         advanceTimeBy(499.milliseconds)
         runCurrent()
@@ -1189,18 +1372,24 @@ abstract class DefaultRootPresenterTest {
         root.notificationPermissionState.value.showRationale shouldBe true
     }
 
-    private fun createRoot(flag: FeatureFlag<Boolean> = onboardingFlag): RootPresenter {
+    private fun createRoot(
+        flag: FeatureFlag<Boolean> = onboardingFlag,
+        componentContext: ComponentContext = DefaultComponentContext(lifecycle = lifecycle),
+        homeTabsFactory: HomeTabsFactory = HomeTabsFactory {
+            object : HomeTabs {
+                override fun onMyShowsClicked() = Unit
+            }
+        },
+        onboardingFactory: OnboardingFactory = OnboardingFactory { object : Onboarding {} },
+        datastoreRepository: DatastoreRepository = preferences,
+    ): RootPresenter {
         val userRepository = FakeUserRepository()
         return DefaultRootPresenter(
-            componentContext = DefaultComponentContext(lifecycle = lifecycle),
+            componentContext = componentContext,
             navigator = rootNavigator,
             navDestinations = emptySet(),
-            homeTabsFactory = HomeTabsFactory {
-                object : HomeTabs {
-                    override fun onMyShowsClicked() = Unit
-                }
-            },
-            onboardingFactory = OnboardingFactory { object : Onboarding {} },
+            homeTabsFactory = homeTabsFactory,
+            onboardingFactory = onboardingFactory,
             onboardingFlag = flag,
             notificationRationale = DefaultNotificationRationale(preferences),
             accountManager = accountManager,
@@ -1220,7 +1409,7 @@ abstract class DefaultRootPresenterTest {
             resolveEpisodeIdInteractor = ResolveEpisodeIdInteractor(FakeEpisodeRepository()),
             deepLinkParser = deepLinkParser,
             logger = FakeLogger(),
-            datastoreRepository = preferences,
+            datastoreRepository = datastoreRepository,
             syncObserver = FakeSyncObserver(),
             localizer = FakeLocalizer(),
             errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.toString() },

@@ -22,8 +22,10 @@ kmp_module(
         "dev_zacsweers_metro_runtime",
         "io_github_thomaskioko_gradle_plugins_codegen_annotations",
         "org_jetbrains_kotlinx_kotlinx_collections_immutable",
+        "org_jetbrains_kotlinx_kotlinx_serialization_core",
     ],
     metro = True,
+    serialization = True,
     ksp = [
         "@maven//tools:io_github_thomaskioko_gradle_plugins_codegen_processor",
     ],

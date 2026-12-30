@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 
 @ChildPresenter(scope = OnboardingScope::class, parentScope = ActivityScope::class)
 @Inject
@@ -44,7 +45,10 @@ public class OnboardingPresenter internal constructor(
 
     private val coroutineScope = coroutineScope()
 
-    private val _state = MutableStateFlow(OnboardingState(privacyPolicyUrl = PRIVACY_POLICY_URL))
+    private val saved = stateKeeper.consume(SAVED_ONBOARDING_KEY, SavedOnboarding.serializer())
+    private var arePrivacyChoicesRead = saved?.arePrivacyChoicesRead == true
+
+    private val _state = MutableStateFlow(saved.toState())
     public val state: StateFlow<OnboardingState> = _state.asStateFlow()
 
     public val stateValue: Value<OnboardingState> = state.asValue(coroutineScope)
@@ -53,6 +57,7 @@ public class OnboardingPresenter internal constructor(
 
     init {
         backHandler.register(backCallback)
+        stateKeeper.register(SAVED_ONBOARDING_KEY, SavedOnboarding.serializer()) { _state.value.toSaved(arePrivacyChoicesRead) }
         observeBackAvailability()
         decidePages()
         observeTheme()
@@ -78,11 +83,13 @@ public class OnboardingPresenter internal constructor(
 
     private fun decidePages() {
         coroutineScope.launch {
-            readPrivacyChoices()
+            if (!arePrivacyChoicesRead) readPrivacyChoices()
             accountManager.awaitStoredLogins()
             val isSignedIn = accountManager.isConnected.first()
             val pages = if (isSignedIn) OnboardingPage.entries - OnboardingPage.SIGN_IN else OnboardingPage.entries
             _state.update { it.copy(pages = pages.toImmutableList()) }
+            if (_state.value.isRequestingPermission) awaitPermissionAnswer()
+            if (_state.value.currentPage !in pages) completeOnboarding()
             if (!isSignedIn) {
                 accountManager.isConnected.first { it }
                 completeOnboarding()
@@ -110,6 +117,7 @@ public class OnboardingPresenter internal constructor(
         val crashReportsEnabled = datastoreRepository.observeCrashReportingEnabled().first()
         val usageSharingEnabled = datastoreRepository.observeUsageSharingEnabled().first()
         _state.update { it.copy(crashReportsEnabled = crashReportsEnabled, usageSharingEnabled = usageSharingEnabled) }
+        arePrivacyChoicesRead = true
     }
 
     private fun storePrivacyChoices() {
@@ -127,6 +135,12 @@ public class OnboardingPresenter internal constructor(
         _state.update { it.copy(isRequestingPermission = true) }
         coroutineScope.launch {
             datastoreRepository.setRequestNotificationPermission(true)
+            awaitPermissionAnswer()
+        }
+    }
+
+    private fun awaitPermissionAnswer() {
+        coroutineScope.launch {
             datastoreRepository.observeRequestNotificationPermission().first { isRequested -> !isRequested }
             _state.update { it.copy(isRequestingPermission = false) }
             openPageAfter(OnboardingPage.NOTIFICATIONS)
@@ -202,6 +216,36 @@ public class OnboardingPresenter internal constructor(
         coroutineScope.launch { datastoreRepository.setOnboardingCompleted(true) }
     }
 }
+
+private const val SAVED_ONBOARDING_KEY = "SavedOnboarding"
+
+@Serializable
+private data class SavedOnboarding(
+    val currentPage: OnboardingPage,
+    val arePrivacyChoicesRead: Boolean,
+    val crashReportsEnabled: Boolean,
+    val usageSharingEnabled: Boolean,
+    val isRequestingPermission: Boolean,
+)
+
+private fun SavedOnboarding?.toState(): OnboardingState {
+    val state = OnboardingState(privacyPolicyUrl = PRIVACY_POLICY_URL)
+    if (this == null) return state
+    return state.copy(
+        currentPage = currentPage,
+        crashReportsEnabled = crashReportsEnabled,
+        usageSharingEnabled = usageSharingEnabled,
+        isRequestingPermission = isRequestingPermission,
+    )
+}
+
+private fun OnboardingState.toSaved(arePrivacyChoicesRead: Boolean): SavedOnboarding = SavedOnboarding(
+    currentPage = currentPage,
+    arePrivacyChoicesRead = arePrivacyChoicesRead,
+    crashReportsEnabled = crashReportsEnabled,
+    usageSharingEnabled = usageSharingEnabled,
+    isRequestingPermission = isRequestingPermission,
+)
 
 private fun AppTheme.toOnboardingTheme(): OnboardingTheme? = when (this) {
     AppTheme.SYSTEM_THEME -> OnboardingTheme.SYSTEM

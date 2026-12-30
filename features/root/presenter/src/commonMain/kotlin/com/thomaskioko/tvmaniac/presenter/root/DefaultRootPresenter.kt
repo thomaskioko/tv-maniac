@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.presenter.root
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.value.Value
+import com.arkivanov.essenty.instancekeeper.getOrCreateSimple
 import com.thomaskioko.root.model.AppUiState
 import com.thomaskioko.root.model.NotificationPermissionState
 import com.thomaskioko.root.nav.NotificationRationale
@@ -70,6 +71,7 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.AppRoot
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -124,7 +126,8 @@ public class DefaultRootPresenter internal constructor(
     private val uiState = MutableStateFlow(RootUiState())
     private val connectivityBanner = MutableStateFlow(ConnectivityBannerState.Hidden)
     private val launchCheckEnded = MutableStateFlow(false)
-    private var pendingDeepLink: DeepLink? = null
+    private val flagAtLaunch = instanceKeeper.getOrCreateSimple(key = "onboardingFlagAtLaunch") { MutableStateFlow<Boolean?>(null) }
+    private val heldDeepLink = instanceKeeper.getOrCreateSimple(key = "heldDeepLink") { MutableStateFlow<DeepLink?>(null) }
 
     init {
         coroutineScope.launch {
@@ -229,8 +232,13 @@ public class DefaultRootPresenter internal constructor(
         childFactory = onboardingFactory::create,
     )
 
+    private val isHomeVisible: Flow<Boolean> =
+        kotlinx.coroutines.flow.combine(launchCheckEnded, onboardingChildSlot.value.asFlow()) { checkEnded, slot ->
+            checkEnded && slot.child == null
+        }
+
     override val onboardingSlot: StateFlow<ChildSlot<*, Onboarding>> =
-        onboardingChildSlot.value.asStateFlow(componentContext.componentCoroutineScope())
+        onboardingChildSlot.value.asStateFlow(coroutineScope)
 
     override val onboardingSlotValue: Value<ChildSlot<*, Onboarding>> =
         onboardingSlot.asValue(coroutineScope)
@@ -239,11 +247,9 @@ public class DefaultRootPresenter internal constructor(
         coroutineScope.launch { showOnboardingUntilCompleted() }
 
         coroutineScope.launch {
-            kotlinx.coroutines.flow.combine(
-                accountManager.isConnected,
-                launchCheckEnded,
-                onboardingChildSlot.value.asFlow(),
-            ) { isConnected, checkEnded, slot -> isConnected && checkEnded && slot.child == null }
+            kotlinx.coroutines.flow.combine(accountManager.isConnected, isHomeVisible) { isConnected, isHomeVisible ->
+                isConnected && isHomeVisible
+            }
                 .debounce(500.milliseconds)
                 .distinctUntilChanged()
                 .filter { it }
@@ -253,17 +259,30 @@ public class DefaultRootPresenter internal constructor(
     }
 
     private suspend fun showOnboardingUntilCompleted() {
+        var shouldShow = false
         try {
-            if (!onboardingFlag.observe().first()) return
-            accountManager.awaitStoredLogins()
-            if (datastoreRepository.getOnboardingCompleted()) return
-            onboardingChildSlot.show()
+            shouldShow = shouldShowOnboarding()
+            if (shouldShow) coroutineScope.launch { datastoreRepository.setShowNotificationRationale(false) }.join()
         } finally {
+            if (shouldShow) onboardingChildSlot.show() else onboardingChildSlot.dismiss()
             launchCheckEnded.value = true
         }
-        datastoreRepository.observeOnboardingCompleted().first { it }
-        onboardingChildSlot.dismiss()
-        pendingDeepLink?.let(::onDeepLink)
+        if (shouldShow) {
+            datastoreRepository.observeOnboardingCompleted().first { it }
+            onboardingChildSlot.dismiss()
+        }
+        heldDeepLink.value?.let { destination ->
+            heldDeepLink.value = null
+            onDeepLink(destination)
+        }
+    }
+
+    private suspend fun shouldShowOnboarding(): Boolean {
+        val isEnabled = flagAtLaunch.value ?: onboardingFlag.observe().first()
+        flagAtLaunch.value = isEnabled
+        if (!isEnabled) return false
+        accountManager.awaitStoredLogins()
+        return !datastoreRepository.getOnboardingCompleted()
     }
 
     override val appUiState: StateFlow<AppUiState> =
@@ -301,9 +320,10 @@ public class DefaultRootPresenter internal constructor(
         kotlinx.coroutines.flow.combine(
             datastoreRepository.observeShowNotificationRationale(),
             datastoreRepository.observeRequestNotificationPermission(),
-        ) { showRationale, requestPermission ->
+            isHomeVisible,
+        ) { showRationale, requestPermission, canShowRationale ->
             NotificationPermissionState(
-                showRationale = showRationale,
+                showRationale = showRationale && canShowRationale,
                 requestPermission = requestPermission,
             )
         }
@@ -398,8 +418,8 @@ public class DefaultRootPresenter internal constructor(
     }
 
     override fun onDeepLink(destination: DeepLink) {
-        if (onboardingChildSlot.value.value.child != null) {
-            pendingDeepLink = destination
+        if (!launchCheckEnded.value || onboardingChildSlot.value.value.child != null) {
+            heldDeepLink.value = destination
             return
         }
         when (destination) {
