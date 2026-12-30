@@ -95,7 +95,6 @@ import SwiftUI
             selectedTheme: OnboardingPreviewTheme = .system,
             showUsageSharing: Bool = false,
             isRequestingPermission: Bool = false,
-            providers: [SwiftAuthProvider] = providers,
             signingInProviderId: String? = nil,
             message: OnboardingScreenMessage? = nil
         ) -> OnboardingScreen<OnboardingPreviewTheme>.State {
