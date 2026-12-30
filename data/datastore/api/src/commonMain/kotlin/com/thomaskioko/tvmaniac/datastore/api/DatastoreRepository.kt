@@ -361,6 +361,41 @@ public interface DatastoreRepository {
     public fun observeCrashReportingEnabled(): Flow<Boolean>
 
     /**
+     * Saves the user's choice to share app usage data. The app collects no usage data yet.
+     *
+     * @param enabled Whether the user agreed to share app usage data.
+     */
+    public suspend fun setUsageSharingEnabled(enabled: Boolean)
+
+    /**
+     * Observes the user's choice to share app usage data.
+     *
+     * @return A Flow of Boolean, true if the user agreed, false otherwise. Defaults to false.
+     */
+    public fun observeUsageSharingEnabled(): Flow<Boolean>
+
+    /**
+     * Saves whether the user has finished onboarding. Onboarding shows until this is true.
+     *
+     * @param completed Whether onboarding is finished.
+     */
+    public suspend fun setOnboardingCompleted(completed: Boolean)
+
+    /**
+     * Observes whether the user has finished onboarding.
+     *
+     * @return A Flow of Boolean, true if onboarding is finished, false otherwise. Defaults to false.
+     */
+    public fun observeOnboardingCompleted(): Flow<Boolean>
+
+    /**
+     * Gets whether the user has finished onboarding.
+     *
+     * @return Boolean, true if onboarding is finished, false otherwise. Defaults to false.
+     */
+    public suspend fun getOnboardingCompleted(): Boolean
+
+    /**
      * Saves whether the hidden debug menu has been unlocked.
      *
      * @param enabled Whether the debug menu is unlocked.

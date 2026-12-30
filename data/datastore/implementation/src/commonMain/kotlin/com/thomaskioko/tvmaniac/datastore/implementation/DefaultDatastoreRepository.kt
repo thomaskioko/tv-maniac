@@ -335,6 +335,31 @@ public class DefaultDatastoreRepository(
             preferences[KEY_CRASH_REPORTING_ENABLED] ?: true
         }
 
+    override suspend fun setUsageSharingEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[KEY_USAGE_SHARING_ENABLED] = enabled
+        }
+    }
+
+    override fun observeUsageSharingEnabled(): Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[KEY_USAGE_SHARING_ENABLED] ?: false
+        }
+
+    override suspend fun setOnboardingCompleted(completed: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[KEY_ONBOARDING_COMPLETED] = completed
+        }
+    }
+
+    override fun observeOnboardingCompleted(): Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[KEY_ONBOARDING_COMPLETED] ?: false
+        }
+
+    override suspend fun getOnboardingCompleted(): Boolean =
+        dataStore.data.first()[KEY_ONBOARDING_COMPLETED] ?: false
+
     override suspend fun setDebugMenuEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[KEY_DEBUG_MENU_ENABLED] = enabled
@@ -551,6 +576,8 @@ public class DefaultDatastoreRepository(
         public val KEY_LAST_UPNEXT_SYNC_TIMESTAMP: Preferences.Key<Long> = longPreferencesKey("last_upnext_sync_timestamp")
         public val KEY_GENRE_SHOW_CATEGORY: Preferences.Key<String> = stringPreferencesKey("genre_show_category")
         public val KEY_CRASH_REPORTING_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("crash_reporting_enabled")
+        public val KEY_USAGE_SHARING_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("usage_sharing_enabled")
+        public val KEY_ONBOARDING_COMPLETED: Preferences.Key<Boolean> = booleanPreferencesKey("onboarding_completed")
         public val KEY_LAST_TOKEN_REFRESH_TIMESTAMP: Preferences.Key<Long> = longPreferencesKey("last_token_refresh_timestamp")
         public val KEY_DEBUG_MENU_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("debug_menu_enabled")
         public val KEY_ACCOUNT_TYPE: Preferences.Key<String> = stringPreferencesKey("account_type")

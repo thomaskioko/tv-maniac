@@ -188,6 +188,8 @@ public class FakeDatastoreRepository : DatastoreRepository {
     private val lastUpNextSyncTimestampFlow: MutableStateFlow<Long?> = MutableStateFlow(null)
     private val lastTokenRefreshTimestampFlow: MutableStateFlow<Long?> = MutableStateFlow(null)
     private val crashReportingEnabledFlow = MutableStateFlow(true)
+    private val usageSharingEnabledFlow = MutableStateFlow(false)
+    private val onboardingCompletedFlow = MutableStateFlow(false)
     private val debugMenuEnabledFlow = MutableStateFlow(false)
     private val accountTypeFlow: MutableStateFlow<String?> = MutableStateFlow(null)
     private val hapticFeedbackEnabledFlow = MutableStateFlow(true)
@@ -240,6 +242,20 @@ public class FakeDatastoreRepository : DatastoreRepository {
     }
 
     override fun observeCrashReportingEnabled(): Flow<Boolean> = crashReportingEnabledFlow.asStateFlow()
+
+    override suspend fun setUsageSharingEnabled(enabled: Boolean) {
+        usageSharingEnabledFlow.value = enabled
+    }
+
+    override fun observeUsageSharingEnabled(): Flow<Boolean> = usageSharingEnabledFlow.asStateFlow()
+
+    override suspend fun setOnboardingCompleted(completed: Boolean) {
+        onboardingCompletedFlow.value = completed
+    }
+
+    override fun observeOnboardingCompleted(): Flow<Boolean> = onboardingCompletedFlow.asStateFlow()
+
+    override suspend fun getOnboardingCompleted(): Boolean = onboardingCompletedFlow.value
 
     override suspend fun setDebugMenuEnabled(enabled: Boolean) {
         debugMenuEnabledFlow.value = enabled
