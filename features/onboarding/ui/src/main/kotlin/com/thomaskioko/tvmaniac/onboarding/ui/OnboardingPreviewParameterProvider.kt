@@ -1,12 +1,12 @@
 package com.thomaskioko.tvmaniac.onboarding.ui
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingAuthProvider
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingState
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingSyncProvider
-import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingTheme
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
@@ -15,6 +15,7 @@ internal class OnboardingPreviewParameterProvider : PreviewParameterProvider<Onb
         get() = sequenceOf(
             welcomeState,
             themeState,
+            lockedThemeState,
             notificationsState,
             requestingPermissionState,
             privacyState,
@@ -33,7 +34,13 @@ internal val welcomeState = OnboardingState(
     providers = persistentListOf(traktProvider, simklProvider),
 )
 
-internal val themeState = welcomeState.copy(currentPage = OnboardingPage.THEME, theme = OnboardingTheme.DARK)
+internal val themeState = welcomeState.copy(
+    currentPage = OnboardingPage.THEME,
+    themes = Theme.entries.sortedBy { it.displayOrder }.toImmutableList(),
+    theme = Theme.DARK_THEME,
+)
+
+internal val lockedThemeState = welcomeState.copy(currentPage = OnboardingPage.THEME)
 
 internal val notificationsState = welcomeState.copy(currentPage = OnboardingPage.NOTIFICATIONS)
 

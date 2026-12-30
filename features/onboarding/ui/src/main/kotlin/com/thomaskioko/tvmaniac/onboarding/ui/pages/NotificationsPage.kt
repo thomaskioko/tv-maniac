@@ -1,7 +1,7 @@
 package com.thomaskioko.tvmaniac.onboarding.ui.pages
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,7 +54,7 @@ internal fun NotificationsPage(
         },
     ) {
         PageHeader(
-            icon = Icons.Filled.Notifications,
+            icon = Icons.Outlined.NotificationsActive,
             title = stringResource(MR.strings.notification_rationale_title),
             description = stringResource(MR.strings.notification_rationale_message),
         )

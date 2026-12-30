@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,7 +38,8 @@ import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingMessageShown
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPage
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingPresenter
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingState
-import com.thomaskioko.tvmaniac.onboarding.ui.components.StepDots
+import com.thomaskioko.tvmaniac.onboarding.ui.components.StepProgress
+import com.thomaskioko.tvmaniac.onboarding.ui.components.animatedColorScheme
 import com.thomaskioko.tvmaniac.onboarding.ui.pages.NotificationsPage
 import com.thomaskioko.tvmaniac.onboarding.ui.pages.PrivacyPage
 import com.thomaskioko.tvmaniac.onboarding.ui.pages.SignInPage
@@ -68,45 +70,51 @@ internal fun OnboardingScreen(
     modifier: Modifier = Modifier,
 ) {
     val reduceMotion = rememberReduceMotionEnabled()
+    val washAlpha by animateFloatAsState(
+        targetValue = if (state.currentPage == OnboardingPage.THEME) THEME_PAGE_WASH_ALPHA else WASH_ALPHA,
+        label = "WashAlpha",
+    )
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .background(
-                Brush.verticalGradient(
-                    0f to MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
-                    0.6f to Color.Transparent,
-                ),
-            )
-            .testTag(OnboardingTestTags.SCREEN_TEST_TAG),
-    ) {
-        Column(modifier = Modifier.systemBarsPadding()) {
-            StepDots(pages = state.pages, currentPage = state.currentPage)
+    MaterialTheme(colorScheme = animatedColorScheme(reduceMotion)) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .background(
+                    Brush.verticalGradient(
+                        0f to MaterialTheme.colorScheme.secondary.copy(alpha = washAlpha),
+                        0.6f to Color.Transparent,
+                    ),
+                )
+                .testTag(OnboardingTestTags.SCREEN_TEST_TAG),
+        ) {
+            Column(modifier = Modifier.systemBarsPadding()) {
+                StepProgress(pages = state.pages, currentPage = state.currentPage)
 
-            AnimatedContent(
-                targetState = state.currentPage,
-                modifier = Modifier.weight(1f),
-                transitionSpec = { pageTransition(reduceMotion) },
-                label = "OnboardingPage",
-            ) { page ->
-                val isLeaving = page != state.currentPage
-                Box(
-                    modifier = Modifier
-                        .then(if (isLeaving) Modifier.clearAndSetSemantics {} else Modifier)
-                        .blockInput(isBlocked = isLeaving || transition.currentState != EnterExitState.Visible),
-                ) {
-                    OnboardingPageContent(page = page, state = state, onAction = onAction)
+                AnimatedContent(
+                    targetState = state.currentPage,
+                    modifier = Modifier.weight(1f),
+                    transitionSpec = { pageTransition(reduceMotion) },
+                    label = "OnboardingPage",
+                ) { page ->
+                    val isLeaving = page != state.currentPage
+                    Box(
+                        modifier = Modifier
+                            .then(if (isLeaving) Modifier.clearAndSetSemantics {} else Modifier)
+                            .blockInput(isBlocked = isLeaving || transition.currentState != EnterExitState.Visible),
+                    ) {
+                        OnboardingPageContent(page = page, state = state, onAction = onAction)
+                    }
                 }
             }
-        }
 
-        if (state.currentPage == OnboardingPage.SIGN_IN) {
-            TvManiacSnackBarHost(
-                message = state.message?.message,
-                messageId = state.message?.id,
-                onDismiss = { state.message?.let { onAction(OnboardingMessageShown(it.id)) } },
-            )
+            if (state.currentPage == OnboardingPage.SIGN_IN) {
+                TvManiacSnackBarHost(
+                    message = state.message?.message,
+                    messageId = state.message?.id,
+                    onDismiss = { state.message?.let { onAction(OnboardingMessageShown(it.id)) } },
+                )
+            }
         }
     }
 }
@@ -119,7 +127,7 @@ private fun OnboardingPageContent(
 ) {
     when (page) {
         OnboardingPage.WELCOME -> WelcomePage(onAction = onAction)
-        OnboardingPage.THEME -> ThemePage(theme = state.theme, onAction = onAction)
+        OnboardingPage.THEME -> ThemePage(themes = state.themes, theme = state.theme, onAction = onAction)
         OnboardingPage.NOTIFICATIONS -> NotificationsPage(
             isRequestingPermission = state.isRequestingPermission,
             onAction = onAction,
@@ -152,6 +160,8 @@ private fun Modifier.blockInput(isBlocked: Boolean): Modifier = this
     }
 
 private const val PAGE_SLIDE_MILLIS = 300
+private const val WASH_ALPHA = 0.12f
+private const val THEME_PAGE_WASH_ALPHA = 0.4f
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)

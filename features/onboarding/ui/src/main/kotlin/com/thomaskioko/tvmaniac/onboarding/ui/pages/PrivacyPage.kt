@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.core.net.toUri
 import com.thomaskioko.tvmaniac.compose.components.SwitchRow
@@ -59,6 +58,11 @@ internal fun PrivacyPage(
     PageLayout(
         modifier = modifier.testTag(OnboardingTestTags.PRIVACY_PAGE_TEST_TAG),
         mainButton = {
+            Text(
+                text = stringResource(MR.strings.onboarding_privacy_footer),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             MainButton(
                 text = stringResource(MR.strings.btn_onboarding_continue),
                 onClick = { onAction(OnboardingPrivacyContinueClicked) },
@@ -73,16 +77,10 @@ internal fun PrivacyPage(
             ) {
                 Text(text = stringResource(MR.strings.label_settings_privacy_policy))
             }
-            Text(
-                text = stringResource(MR.strings.onboarding_privacy_footer),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
         },
     ) {
         PageHeader(
-            icon = Icons.Filled.Favorite,
+            icon = Icons.Outlined.PrivacyTip,
             title = stringResource(MR.strings.onboarding_privacy_title),
             description = stringResource(MR.strings.onboarding_privacy_description),
         )

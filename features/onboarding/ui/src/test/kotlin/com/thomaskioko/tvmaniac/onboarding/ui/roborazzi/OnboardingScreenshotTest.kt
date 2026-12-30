@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.Density
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.onboarding.presenter.OnboardingState
 import com.thomaskioko.tvmaniac.onboarding.ui.OnboardingScreen
+import com.thomaskioko.tvmaniac.onboarding.ui.lockedThemeState
 import com.thomaskioko.tvmaniac.onboarding.ui.notificationsState
 import com.thomaskioko.tvmaniac.onboarding.ui.privacyState
 import com.thomaskioko.tvmaniac.onboarding.ui.requestingPermissionState
@@ -40,6 +41,9 @@ class OnboardingScreenshotTest {
 
     @Test
     fun onboardingThemePage() = capture("OnboardingThemePage", themeState)
+
+    @Test
+    fun onboardingThemePageLocked() = capture("OnboardingThemePageLocked", lockedThemeState)
 
     @Test
     fun onboardingNotificationsPage() = capture("OnboardingNotificationsPage", notificationsState)

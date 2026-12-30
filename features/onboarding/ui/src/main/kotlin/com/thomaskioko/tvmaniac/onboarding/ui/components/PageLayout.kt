@@ -1,7 +1,6 @@
 package com.thomaskioko.tvmaniac.onboarding.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -12,14 +11,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,7 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.FilledTextButton
@@ -39,7 +36,6 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 internal fun PageLayout(
     mainButton: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
-    isContentCentered: Boolean = true,
     belowMainButton: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -49,12 +45,10 @@ internal fun PageLayout(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = TvManiacSpacing.large)
             .padding(bottom = TvManiacSpacing.medium),
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(modifier = Modifier.weight(1f))
         content()
         Spacer(modifier = Modifier.height(TvManiacSpacing.large))
-        if (isContentCentered) Spacer(modifier = Modifier.weight(1f))
 
         Column(
             verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
@@ -77,40 +71,28 @@ internal fun PageHeader(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    Column(modifier = modifier.fillMaxWidth()) {
         if (icon != null) {
-            Surface(
-                modifier = Modifier.size(80.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(40.dp),
-                        tint = MaterialTheme.colorScheme.secondary,
-                    )
-                }
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(48.dp),
+                tint = MaterialTheme.colorScheme.secondary,
+            )
             Spacer(modifier = Modifier.height(TvManiacSpacing.medium))
         }
         Text(
             text = title,
             modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(TvManiacSpacing.small))
         Text(
             text = description,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
         )
     }
 }
@@ -145,6 +127,6 @@ private val BelowMainButtonMinHeight = TvManiacSpacing.xxxLarge + TvManiacSpacin
 @Composable
 private fun PageLayoutPreview() {
     PageLayout(mainButton = { MainButton(text = "Continue", onClick = {}) }) {
-        PageHeader(title = "Title", description = "A short description.", icon = Icons.Filled.Notifications)
+        PageHeader(title = "Title", description = "A short description.", icon = Icons.Outlined.NotificationsActive)
     }
 }

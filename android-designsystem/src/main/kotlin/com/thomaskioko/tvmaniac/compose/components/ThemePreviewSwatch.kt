@@ -1,4 +1,4 @@
-package com.thomaskioko.tvmaniac.settings.ui
+package com.thomaskioko.tvmaniac.compose.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -22,9 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,33 +30,24 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
-import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
-import com.thomaskioko.tvmaniac.compose.theme.AmberColorScheme
-import com.thomaskioko.tvmaniac.compose.theme.AquaColorScheme
-import com.thomaskioko.tvmaniac.compose.theme.AutumnColorScheme
-import com.thomaskioko.tvmaniac.compose.theme.CrimsonColorScheme
 import com.thomaskioko.tvmaniac.compose.theme.DarkColorScheme
 import com.thomaskioko.tvmaniac.compose.theme.LightColorScheme
-import com.thomaskioko.tvmaniac.compose.theme.SnowColorScheme
-import com.thomaskioko.tvmaniac.compose.theme.TerminalColorScheme
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
-import com.thomaskioko.tvmaniac.settings.presenter.ThemeModel
-import com.thomaskioko.tvmaniac.testtags.settings.SettingsTestTags
+import com.thomaskioko.tvmaniac.compose.theme.toColorScheme
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 
 @Composable
-internal fun ThemePreviewSwatch(
-    theme: ThemeModel,
+public fun ThemePreviewSwatch(
+    theme: Theme,
     displayName: String,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = theme.getPreviewColors()
+    val colors = if (theme == Theme.SYSTEM_THEME) MaterialTheme.colorScheme else theme.toColorScheme(isSystemInDarkTheme = false)
 
     Column(
         modifier = modifier
-            .testTag(SettingsTestTags.themeSwatch(theme.name))
             .clip(MaterialTheme.shapes.medium)
             .selectable(
                 selected = isSelected,
@@ -76,7 +65,7 @@ internal fun ThemePreviewSwatch(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
-                if (theme == ThemeModel.SYSTEM) {
+                if (theme == Theme.SYSTEM_THEME) {
                     SystemThemeSwatch(
                         isSelected = isSelected,
                         modifier = Modifier.size(56.dp),
@@ -100,7 +89,7 @@ internal fun ThemePreviewSwatch(
                             modifier = Modifier
                                 .size(24.dp)
                                 .clip(CircleShape)
-                                .background(colors.accent),
+                                .background(colors.secondary),
                         )
                     }
                 }
@@ -112,10 +101,10 @@ internal fun ThemePreviewSwatch(
                             .size(20.dp)
                             .clip(CircleShape)
                             .background(
-                                color = if (theme == ThemeModel.SYSTEM) {
+                                color = if (theme == Theme.SYSTEM_THEME) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
-                                    colors.accent
+                                    colors.secondary
                                 },
                             ),
                         contentAlignment = Alignment.Center,
@@ -123,10 +112,10 @@ internal fun ThemePreviewSwatch(
                         Icon(
                             imageVector = Icons.Filled.Check,
                             contentDescription = null,
-                            tint = if (theme == ThemeModel.SYSTEM) {
+                            tint = if (theme == Theme.SYSTEM_THEME) {
                                 MaterialTheme.colorScheme.onPrimary
                             } else {
-                                colors.onAccent
+                                colors.onSecondary
                             },
                             modifier = Modifier.size(14.dp),
                         )
@@ -205,90 +194,16 @@ private fun SystemThemeSwatch(
     }
 }
 
-internal data class ThemePreviewColors(
-    val background: Color,
-    val accent: Color,
-    val onAccent: Color,
-)
-
-@Composable
-private fun ThemeModel.getPreviewColors(): ThemePreviewColors {
-    return when (this) {
-        ThemeModel.SYSTEM -> ThemePreviewColors(
-            background = MaterialTheme.colorScheme.background,
-            accent = MaterialTheme.colorScheme.secondary,
-            onAccent = MaterialTheme.colorScheme.onSecondary,
-        )
-        ThemeModel.LIGHT -> ThemePreviewColors(
-            background = LightColorScheme.background,
-            accent = LightColorScheme.secondary,
-            onAccent = LightColorScheme.onSecondary,
-        )
-        ThemeModel.DARK -> ThemePreviewColors(
-            background = DarkColorScheme.background,
-            accent = DarkColorScheme.secondary,
-            onAccent = DarkColorScheme.onSecondary,
-        )
-        ThemeModel.TERMINAL -> ThemePreviewColors(
-            background = TerminalColorScheme.background,
-            accent = TerminalColorScheme.secondary,
-            onAccent = TerminalColorScheme.onSecondary,
-        )
-        ThemeModel.AUTUMN -> ThemePreviewColors(
-            background = AutumnColorScheme.background,
-            accent = AutumnColorScheme.secondary,
-            onAccent = AutumnColorScheme.onSecondary,
-        )
-        ThemeModel.AQUA -> ThemePreviewColors(
-            background = AquaColorScheme.background,
-            accent = AquaColorScheme.secondary,
-            onAccent = AquaColorScheme.onSecondary,
-        )
-        ThemeModel.AMBER -> ThemePreviewColors(
-            background = AmberColorScheme.background,
-            accent = AmberColorScheme.secondary,
-            onAccent = AmberColorScheme.onSecondary,
-        )
-        ThemeModel.SNOW -> ThemePreviewColors(
-            background = SnowColorScheme.background,
-            accent = SnowColorScheme.secondary,
-            onAccent = SnowColorScheme.onSecondary,
-        )
-        ThemeModel.CRIMSON -> ThemePreviewColors(
-            background = CrimsonColorScheme.background,
-            accent = CrimsonColorScheme.secondary,
-            onAccent = CrimsonColorScheme.onSecondary,
-        )
-    }
-}
-
 private data class ThemeSwatchPreviewState(
-    val theme: ThemeModel,
+    val theme: Theme,
     val isSelected: Boolean,
 )
 
 private class ThemeSwatchPreviewProvider : PreviewParameterProvider<ThemeSwatchPreviewState> {
     override val values: Sequence<ThemeSwatchPreviewState>
-        get() = sequenceOf(
-            ThemeSwatchPreviewState(ThemeModel.SYSTEM, isSelected = false),
-            ThemeSwatchPreviewState(ThemeModel.SYSTEM, isSelected = true),
-            ThemeSwatchPreviewState(ThemeModel.LIGHT, isSelected = false),
-            ThemeSwatchPreviewState(ThemeModel.LIGHT, isSelected = true),
-            ThemeSwatchPreviewState(ThemeModel.DARK, isSelected = false),
-            ThemeSwatchPreviewState(ThemeModel.DARK, isSelected = true),
-            ThemeSwatchPreviewState(ThemeModel.TERMINAL, isSelected = false),
-            ThemeSwatchPreviewState(ThemeModel.TERMINAL, isSelected = true),
-            ThemeSwatchPreviewState(ThemeModel.AUTUMN, isSelected = false),
-            ThemeSwatchPreviewState(ThemeModel.AUTUMN, isSelected = true),
-            ThemeSwatchPreviewState(ThemeModel.AQUA, isSelected = false),
-            ThemeSwatchPreviewState(ThemeModel.AQUA, isSelected = true),
-            ThemeSwatchPreviewState(ThemeModel.AMBER, isSelected = false),
-            ThemeSwatchPreviewState(ThemeModel.AMBER, isSelected = true),
-            ThemeSwatchPreviewState(ThemeModel.SNOW, isSelected = false),
-            ThemeSwatchPreviewState(ThemeModel.SNOW, isSelected = true),
-            ThemeSwatchPreviewState(ThemeModel.CRIMSON, isSelected = false),
-            ThemeSwatchPreviewState(ThemeModel.CRIMSON, isSelected = true),
-        )
+        get() = Theme.entries.asSequence().flatMap { theme ->
+            sequenceOf(ThemeSwatchPreviewState(theme, isSelected = false), ThemeSwatchPreviewState(theme, isSelected = true))
+        }
 }
 
 @ThemePreviews
@@ -299,8 +214,7 @@ private fun ThemePreviewSwatchPreview(
 ) {
     ThemePreviewSwatch(
         theme = themeState.theme,
-        displayName = themeState.theme.name.replace("_", " ").lowercase()
-            .replaceFirstChar { it.uppercase() },
+        displayName = themeState.theme.name,
         isSelected = themeState.isSelected,
         onClick = {},
     )
