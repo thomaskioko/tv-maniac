@@ -14,8 +14,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,6 +36,8 @@ import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.day_label
+import com.thomaskioko.tvmaniac.i18n.resolve
+import com.thomaskioko.tvmaniac.i18n.title_go_to_episode
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.testtags.episodetracking.EpisodeActionsTestTags
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
@@ -45,6 +49,7 @@ internal fun ContinueTrackingCard(
     onMarkWatched: () -> Unit,
     onMenuItemClick: (EpisodeMenuItem) -> Unit,
     modifier: Modifier = Modifier,
+    onClick: () -> Unit = {},
     onMarkWatchedLongPress: (() -> Unit)? = null,
     isUpdating: Boolean = false,
 ) {
@@ -52,7 +57,9 @@ internal fun ContinueTrackingCard(
         EpisodeRowMenuItem(model.item.name, model.label, model.isDestructive, model.startsGroup) { onMenuItemClick(model.item) }
     }.toImmutableList()
 
-    EpisodeRowMenu(episodeId = episode.episodeId, items = menuItems) { gestures, openMenu ->
+    val tapLabel = MR.strings.title_go_to_episode.resolve(LocalContext.current)
+
+    EpisodeRowMenu(episodeId = episode.episodeId, items = menuItems, onClick = onClick) { gestures, openMenu ->
         WatchedRowOverlay(
             watchedLabel = episode.watchedLabel,
             shape = MaterialTheme.shapes.medium,
@@ -71,6 +78,7 @@ internal fun ContinueTrackingCard(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
+                        .semantics { onClick(label = tapLabel, action = null) }
                         .then(gestures)
                         .testTag(ShowDetailsTestTags.continueTrackingCard(episode.episodeId)),
                     verticalAlignment = Alignment.CenterVertically,
@@ -79,6 +87,7 @@ internal fun ContinueTrackingCard(
                         imageUrl = episode.imageUrl,
                         imageWidth = 100.dp,
                         blurContent = LocalBlurUnwatchedEnabled.current && !episode.isWatched,
+                        onClick = onClick,
                         onLongClick = openMenu,
                     )
 

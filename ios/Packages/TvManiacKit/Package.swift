@@ -35,6 +35,10 @@ let package = Package(
                 .product(name: "FirebaseRemoteConfig", package: "firebase-ios-sdk"),
             ]
         ),
+        .testTarget(
+            name: "TvManiacKitMappingTests",
+            dependencies: ["TvManiacKit"]
+        ),
     ],
     swiftLanguageModes: [.v5]
 )

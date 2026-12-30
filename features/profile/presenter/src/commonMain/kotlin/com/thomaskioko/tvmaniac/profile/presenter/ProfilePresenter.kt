@@ -32,6 +32,8 @@ import com.thomaskioko.tvmaniac.domain.user.UpdateUserProfileData
 import com.thomaskioko.tvmaniac.domain.user.authProviderOptions
 import com.thomaskioko.tvmaniac.domain.user.model.UserProfile
 import com.thomaskioko.tvmaniac.domain.user.toUiMessage
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
+import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
 import com.thomaskioko.tvmaniac.favorites.api.FavoriteShow
 import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
@@ -45,6 +47,7 @@ import com.thomaskioko.tvmaniac.lists.nav.ListsRoute
 import com.thomaskioko.tvmaniac.lists.nav.model.ListDetailParam
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.profile.nav.ProfileRoot
+import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.EpisodeClicked
 import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.ListClicked
 import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.LoginClicked
 import com.thomaskioko.tvmaniac.profile.presenter.ProfileAction.MessageShown
@@ -229,6 +232,10 @@ public class ProfilePresenter internal constructor(
                 syncFavorites(forceRefresh = true)
             }
             is ShowClicked -> navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
+            is EpisodeClicked -> navigator.navigateTo(
+                action.episodeId?.let { EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = it)) }
+                    ?: ShowDetailsRoute(ShowDetailsParam(showId = action.showId)),
+            )
             is MessageShown -> {
                 clearMessage(action.id)
                 coroutineScope.launch { accountManager.setAuthError(null) }
@@ -397,6 +404,7 @@ private fun RecentlyWatchedEpisode.toRecentItem(): ProfileRecentItem = ProfileRe
     title = showTitle,
     posterUrl = posterPath,
     episodeLabel = "S${seasonNumber}E$episodeNumber",
+    episodeId = episodeId,
 )
 
 private fun UserProfile.toPresentation(statsExpected: Boolean): ProfileInfo =

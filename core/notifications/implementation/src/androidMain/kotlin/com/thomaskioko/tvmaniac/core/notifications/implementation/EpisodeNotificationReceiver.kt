@@ -46,22 +46,7 @@ public class EpisodeNotificationReceiver : BroadcastReceiver() {
     }
 
     private fun showNotification(context: Context, notification: EpisodeNotification) {
-        val contentIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(AppNotificationManager.EXTRA_FROM_NOTIFICATION, true)
-            putExtra(AppNotificationManager.EXTRA_SHOW_ID, notification.showId)
-            putExtra(AppNotificationManager.EXTRA_SEASON_ID, notification.seasonId)
-            putExtra(AppNotificationManager.EXTRA_SEASON_NUMBER, notification.seasonNumber)
-        }
-
-        val pendingContentIntent = contentIntent?.let {
-            PendingIntent.getActivity(
-                context,
-                notification.showId.toInt(),
-                it,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-        }
+        val pendingContentIntent = notification.buildContentIntent(context)
 
         val iconResId = AndroidNotificationManager.iconProvider?.smallIconResId
             ?: android.R.drawable.ic_popup_reminder
@@ -103,6 +88,17 @@ public class EpisodeNotificationReceiver : BroadcastReceiver() {
 
 private const val PENDING_INTENT_FLAGS =
     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+
+internal fun EpisodeNotification.buildContentIntent(context: Context): PendingIntent? {
+    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        putExtra(AppNotificationManager.EXTRA_FROM_NOTIFICATION, true)
+        putExtra(AppNotificationManager.EXTRA_SHOW_ID, showId)
+        putExtra(AppNotificationManager.EXTRA_SEASON_NUMBER, seasonNumber)
+        putExtra(AppNotificationManager.EXTRA_EPISODE_NUMBER, episodeNumber)
+    } ?: return null
+    return PendingIntent.getActivity(context, id.toInt(), intent, PENDING_INTENT_FLAGS)
+}
 
 internal fun EpisodeNotification.buildPendingIntent(context: Context): PendingIntent {
     val intent = EpisodeNotificationReceiver.buildIntent(context, id)

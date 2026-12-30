@@ -31,6 +31,12 @@ public struct ProfileTab: View {
             },
             onRetryLists: { presenter.dispatch(action: ProfileActionRefreshProfile()) },
             onShowClicked: { showId in presenter.dispatch(action: ProfileActionShowClicked(showId: showId)) },
+            onRecentEpisodeClicked: { item in
+                presenter.dispatch(action: ProfileActionEpisodeClicked(
+                    showId: item.showId,
+                    episodeId: item.episodeId.map { KotlinLong(value: $0) }
+                ))
+            },
             onRetryProgress: { presenter.dispatch(action: ProfileActionRefreshProfile()) },
             onViewStatistics: { presenter.dispatch(action: ProfileActionStatisticsClicked()) }
         )
@@ -208,7 +214,8 @@ private extension SectionState {
                     showId: item.showId,
                     title: item.title,
                     posterUrl: item.posterUrl,
-                    episodeLabel: item.episodeLabel
+                    episodeLabel: item.episodeLabel,
+                    episodeId: item.episodeId?.int64Value
                 )
             }
             return .content(items)

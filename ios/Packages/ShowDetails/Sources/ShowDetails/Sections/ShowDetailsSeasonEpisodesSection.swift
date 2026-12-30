@@ -25,6 +25,10 @@ struct ShowDetailsSeasonEpisodesSection: View {
             scrollIndex: Int(state.continueTrackingScrollIndex),
             dayLabelFormat: { count in String(.day_label, quantity: count) },
             tbdLabel: String(.label_tbd),
+            openHint: String(.title_go_to_episode),
+            onOpen: { episode in
+                presenter.dispatch(action: ContinueTrackingEpisodeClicked(episodeId: episode.episodeId))
+            },
             onMarkWatched: { episode in
                 if episode.isWatched {
                     presenter.dispatch(action: ShowDetailsMarkEpisodeUnwatched(
@@ -50,7 +54,8 @@ struct ShowDetailsSeasonEpisodesSection: View {
             },
             updatingEpisodeIds: Set(Array(state.updatingEpisodeIds).map(\.int64Value)),
             episodeMenuItems: menuItems,
-            watchedRowTag: { EpisodeActionsTestTags.shared.watchedRow(episodeId: $0) }
+            watchedRowTag: { EpisodeActionsTestTags.shared.watchedRow(episodeId: $0) },
+            watchedButtonTag: { ShowDetailsTestTags.shared.continueTrackingMarkWatchedButton(episodeId: $0) }
         )
         SeasonProgressSection(
             title: String(.title_season_details),

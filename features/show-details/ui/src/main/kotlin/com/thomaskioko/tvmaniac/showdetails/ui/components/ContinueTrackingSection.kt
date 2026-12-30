@@ -44,6 +44,7 @@ import kotlinx.collections.immutable.persistentSetOf
 internal fun ContinueTrackingSection(
     episodes: ImmutableList<ContinueTrackingEpisodeModel>,
     scrollIndex: Int,
+    onEpisodeClick: (ContinueTrackingEpisodeModel) -> Unit,
     onMarkWatched: (ContinueTrackingEpisodeModel) -> Unit,
     onMenuItemClick: (ContinueTrackingEpisodeModel, EpisodeMenuItem) -> Unit,
     modifier: Modifier = Modifier,
@@ -94,6 +95,7 @@ internal fun ContinueTrackingSection(
                     ) { _, episode ->
                         ContinueTrackingCard(
                             episode = episode,
+                            onClick = { onEpisodeClick(episode) },
                             onMarkWatched = { onMarkWatched(episode) },
                             onMarkWatchedLongPress = onMarkWatchedLongPress?.let { { it(episode) } },
                             onMenuItemClick = { onMenuItemClick(episode, it) },
@@ -153,6 +155,7 @@ private fun ContinueTrackingSectionPreview() {
             ),
         ),
         scrollIndex = 1,
+        onEpisodeClick = {},
         onMarkWatched = {},
         onMenuItemClick = { _, _ -> },
     )

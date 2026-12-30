@@ -46,7 +46,7 @@ internal fun ContinueWatchingUpNextListItem(
     item: UpNextEpisodeItem,
     premiereLabel: String,
     newLabel: String,
-    onItemClicked: (Long, Long) -> Unit,
+    onItemClicked: () -> Unit,
     onShowTitleClicked: (Long) -> Unit,
     onMarkWatched: () -> Unit,
     onMenuItemClick: (EpisodeMenuItem) -> Unit,
@@ -62,7 +62,7 @@ internal fun ContinueWatchingUpNextListItem(
         episodeId = item.episodeId,
         items = menuItems,
         modifier = modifier,
-        onClick = { onItemClicked(item.showId, item.episodeId) },
+        onClick = onItemClicked,
     ) { gestures, openMenu ->
         WatchedRowOverlay(
             watchedLabel = item.watchedLabel,
@@ -86,6 +86,7 @@ internal fun ContinueWatchingUpNextListItem(
                     PosterCard(
                         imageUrl = item.stillImage ?: item.showPoster,
                         blurContent = LocalBlurUnwatchedEnabled.current,
+                        onClick = onItemClicked,
                         onLongClick = openMenu,
                         modifier = Modifier
                             .width(100.dp)
@@ -186,7 +187,7 @@ private fun ContinueWatchingUpNextListItemPreview() {
         ),
         premiereLabel = "PREMIERE",
         newLabel = "NEW",
-        onItemClicked = { _, _ -> },
+        onItemClicked = {},
         onShowTitleClicked = {},
         onMarkWatched = {},
         onMenuItemClick = {},

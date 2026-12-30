@@ -85,8 +85,8 @@ internal class CalendarFlowTest : BaseAppFlowTest() {
             .assertCalendarScreenDisplayed()
             .clickEpisodeCard(showId = 1396L)
 
-        episodeSheetRobot
-            .assertEpisodeSheetDisplayed()
+        episodeDetailsRobot
+            .assertEpisodeDetailsDisplayed()
             .assertTitleDisplayed("Pilot")
     }
 

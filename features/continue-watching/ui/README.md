@@ -150,6 +150,10 @@ graph TB
     :features:continue-watching:presenter[presenter]:::multiplatform
     :features:continue-watching:ui[ui]:::android-library
   end
+  subgraph :features:episode-details
+    direction TB
+    :features:episode-details:nav[nav]:::multiplatform
+  end
   subgraph :features:episode-tracking
     direction TB
     :features:episode-tracking:nav[nav]:::multiplatform
@@ -286,6 +290,7 @@ graph TB
   :features:continue-watching:presenter --> :domain:continue-watching
   :features:continue-watching:presenter --> :domain:episode
   :features:continue-watching:presenter --> :domain:followedshows
+  :features:continue-watching:presenter -.-> :features:episode-details:nav
   :features:continue-watching:presenter --> :features:episode-tracking:nav
   :features:continue-watching:presenter --> :features:my-shows:nav
   :features:continue-watching:presenter -.-> :features:season-details:nav
@@ -302,6 +307,7 @@ graph TB
   :features:continue-watching:ui -.-> :i18n:generator
   :features:continue-watching:ui --> :navigation:api
   :features:continue-watching:ui --> :navigation:ui
+  :features:episode-details:nav --> :navigation:api
   :features:episode-tracking:nav --> :core:view
   :features:episode-tracking:nav --> :navigation:api
   :features:home:nav --> :navigation:api

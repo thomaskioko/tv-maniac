@@ -62,9 +62,9 @@ internal class ProgressRobot(composeUi: ComposeUiTest) : BaseRobot<ProgressRobot
         click(UpNextTestTags.watchedButton(traktId))
     }
 
-    fun clickUpNextEpisodeRow(traktId: Long): SeasonDetailsRobot {
+    fun clickUpNextEpisodeRow(traktId: Long): EpisodeDetailsRobot {
         click(UpNextTestTags.episodeRow(traktId))
-        return SeasonDetailsRobot(composeUi)
+        return EpisodeDetailsRobot(composeUi)
     }
 
     fun clickCalendarTab() = apply {

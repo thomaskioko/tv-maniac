@@ -132,6 +132,59 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should return the episode id given the recently watched episode is saved`() = runTest {
+        watchedEpisodeDao.markAsWatched(TEST_SHOW_ID, 102L, SEASON_1_NUMBER, 2L, includeSpecials = false)
+
+        watchedEpisodeDao.observeRecentlyWatched(limit = 10).test {
+            awaitItem().single().episodeId shouldBe 102L
+        }
+    }
+
+    @Test
+    fun `should return no episode id given the recently watched episode is not saved`() = runTest {
+        watchedEpisodeDao.markAsWatched(TEST_SHOW_ID, 88888L, SEASON_1_NUMBER, 99L, includeSpecials = false)
+
+        watchedEpisodeDao.observeRecentlyWatched(limit = 10).test {
+            val item = awaitItem().single()
+            item.episodeNumber shouldBe 99L
+            item.episodeId shouldBe null
+        }
+    }
+
+    @Test
+    fun `should return no episode id given only another season and another show have that episode number`() = runTest {
+        addShowWithoutGenres(NEW_SHOW_TMDB_ID)
+        val otherShowId = showIdForTraktId(NEW_SHOW_TMDB_ID)
+        database.seasonsQueries.upsert(
+            id = Id(NEW_SEASON_ID),
+            show_id = otherShowId,
+            season_number = UNSAVED_SEASON_NUMBER,
+            title = "Season 3",
+            overview = "Third season",
+            episode_count = 1L,
+            image_url = null,
+        )
+        database.episodesQueries.upsert(
+            id = Id(NEW_EPISODE_ID),
+            season_id = Id(NEW_SEASON_ID),
+            show_id = otherShowId,
+            title = "Episode 1",
+            overview = "Episode 1 overview",
+            episode_number = 1L,
+            runtime = 45L,
+            image_url = null,
+            ratings = 8.0,
+            vote_count = 10L,
+            first_aired = null,
+        )
+        watchedEpisodeDao.markAsWatched(TEST_SHOW_ID, 88888L, UNSAVED_SEASON_NUMBER, 1L, includeSpecials = false)
+
+        watchedEpisodeDao.observeRecentlyWatched(limit = 10).test {
+            awaitItem().single().episodeId shouldBe null
+        }
+    }
+
+    @Test
     fun `should keep the latest episode per show even when an earlier episode is watched more recently`() = runTest {
         fakeDateTimeProvider.setCurrentTimeMillis(1_000L)
         watchedEpisodeDao.markAsWatched(TEST_SHOW_ID, 102L, SEASON_1_NUMBER, 2L, includeSpecials = false)
@@ -1782,6 +1835,15 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
         database.tvShowQueries.updateRuntime(runtime = runtime, tmdbId = Id<TmdbId>(TEST_SHOW_ID))
     }
 
+    @Test
+    fun `should return the episode id given the watch arrived before the episode was saved`() = runTest {
+        markWatchedRow(episodeNumber = 2L, watchedAt = 1_000L)
+
+        watchedEpisodeDao.observeRecentlyWatched(limit = 10).test {
+            awaitItem().single().episodeId shouldBe 102L
+        }
+    }
+
     private fun markWatchedRow(
         episodeNumber: Long,
         watchedAt: Long,
@@ -2045,6 +2107,7 @@ internal class DefaultWatchedEpisodeDaoTest : BaseDatabaseTest() {
         private const val NEW_SHOW_TMDB_ID = 9_001L
         private const val NEW_SEASON_ID = 9_002L
         private const val NEW_EPISODE_ID = 9_003L
+        private const val UNSAVED_SEASON_NUMBER = 3L
         private const val EPISODE_RUNTIME_MILLIS = 45L * 60_000L
     }
 }

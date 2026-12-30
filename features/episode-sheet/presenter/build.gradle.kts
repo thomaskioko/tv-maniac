@@ -45,6 +45,7 @@ kotlin {
                 implementation(projects.data.rewatch.testing)
                 implementation(projects.core.util.testing)
                 implementation(projects.data.subscription.testing)
+                implementation(libs.kotlinx.serialization.json)
             }
         }
     }

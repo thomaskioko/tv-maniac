@@ -23,6 +23,7 @@ import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItemModel
 import com.thomaskioko.tvmaniac.presentation.upnext.MarkWatchedLongPressed
 import com.thomaskioko.tvmaniac.presentation.upnext.OpenShow
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextAction
+import com.thomaskioko.tvmaniac.presentation.upnext.UpNextEpisodeClicked
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextState
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextEpisodeUiModel
 import com.thomaskioko.tvmaniac.testtags.episodetracking.EpisodeActionsTestTags
@@ -87,6 +88,15 @@ class UpNextRowMenuTest {
 
         composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertIsDisplayed()
         actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should open the episode given the row is tapped`() {
+        showScreen()
+
+        row().performClick()
+
+        actions.shouldContainExactly(UpNextEpisodeClicked(EPISODE_ID))
     }
 
     @Test

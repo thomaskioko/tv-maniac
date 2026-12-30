@@ -37,6 +37,7 @@ kotlin {
                 implementation(projects.features.lists.nav)
                 implementation(projects.features.settings.nav)
                 implementation(projects.features.statistics.nav)
+                implementation(projects.features.episodeDetails.nav)
                 implementation(projects.features.showDetails.nav)
             }
         }

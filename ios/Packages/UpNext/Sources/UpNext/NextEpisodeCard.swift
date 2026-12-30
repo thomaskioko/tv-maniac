@@ -5,10 +5,12 @@ import SwiftUI
 
 public struct NextEpisodeCard: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.hapticFeedbackEnabled) private var hapticFeedbackEnabled
 
     private let episode: SwiftNextEpisode
     private let onEpisodeClick: () -> Void
-    private let menuItems: [EpisodeRowMenuItem]
+    private let longPressLabel: String
+    private let onEpisodeLongPress: () -> Void
 
     private var scaledImageWidth: CGFloat {
         DimensionConstants.imageWidth * ImageDimens.landscapeWidthScale
@@ -21,11 +23,13 @@ public struct NextEpisodeCard: View {
     public init(
         episode: SwiftNextEpisode,
         onEpisodeClick: @escaping () -> Void,
-        menuItems: [EpisodeRowMenuItem] = []
+        longPressLabel: String,
+        onEpisodeLongPress: @escaping () -> Void
     ) {
         self.episode = episode
         self.onEpisodeClick = onEpisodeClick
-        self.menuItems = menuItems
+        self.longPressLabel = longPressLabel
+        self.onEpisodeLongPress = onEpisodeLongPress
     }
 
     public var body: some View {
@@ -33,7 +37,11 @@ public struct NextEpisodeCard: View {
             .onTapGesture {
                 onEpisodeClick()
             }
-            .episodeRowMenu(menuItems) { card }
+            .onLongPressGesture {
+                Haptics.impact(isEnabled: hapticFeedbackEnabled, style: .medium)
+                onEpisodeLongPress()
+            }
+            .accessibilityAction(named: Text(longPressLabel), onEpisodeLongPress)
     }
 
     private var card: some View {
@@ -122,7 +130,9 @@ private enum DimensionConstants {
                 overview: "Daryl washes ashore in France and struggles to piece together how he got there and why.",
                 badge: .new
             ),
-            onEpisodeClick: {}
+            onEpisodeClick: {},
+            longPressLabel: "More",
+            onEpisodeLongPress: {}
         )
         .padding()
     }
