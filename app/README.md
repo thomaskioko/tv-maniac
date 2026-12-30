@@ -1403,6 +1403,7 @@ graph TB
   :features:calendar:presenter -.-> :features:episode-details:nav
   :features:calendar:presenter --> :features:episode-tracking:nav
   :features:calendar:presenter --> :features:progress:nav
+  :features:calendar:presenter -.-> :features:show-details:nav
   :features:calendar:presenter --> :i18n:api
   :features:calendar:presenter --> :i18n:generator
   :features:calendar:presenter --> :navigation:api

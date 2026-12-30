@@ -73,6 +73,10 @@ graph TB
     direction TB
     :features:progress:nav[nav]:::multiplatform
   end
+  subgraph :features:show-details
+    direction TB
+    :features:show-details:nav[nav]:::multiplatform
+  end
   subgraph :i18n
     direction TB
     :i18n:api[api]:::multiplatform
@@ -110,6 +114,7 @@ graph TB
   :features:calendar:presenter -.-> :features:episode-details:nav
   :features:calendar:presenter --> :features:episode-tracking:nav
   :features:calendar:presenter --> :features:progress:nav
+  :features:calendar:presenter -.-> :features:show-details:nav
   :features:calendar:presenter --> :i18n:api
   :features:calendar:presenter --> :i18n:generator
   :features:calendar:presenter --> :navigation:api
@@ -128,6 +133,7 @@ graph TB
   :features:episode-tracking:nav --> :navigation:api
   :features:home:nav --> :navigation:api
   :features:progress:nav --> :navigation:api
+  :features:show-details:nav --> :navigation:api
   :i18n:api --> :i18n:generator
   :navigation:ui --> :core:base
   :navigation:ui --> :navigation:api
