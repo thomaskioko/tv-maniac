@@ -721,7 +721,7 @@
     <string name="label_picker_images">Images</string>
     <string name="label_episode_number">Épisode %d</string>
     <string name="onboarding_headline">Ne manquez aucune série</string>
-    <string name="onboarding_description">TvManiac est votre outil personnel de suivi de séries. Suivez chaque épisode et voyez ce qui arrive ensuite.</string>
+    <string name="onboarding_description">TvManiac est votre outil personnel de suivi de séries. Ne perdez le fil d\'aucun épisode.</string>
     <string name="cd_onboarding_next">Suivant</string>
     <string name="onboarding_theme_title">Choisissez votre thème</string>
     <string name="onboarding_theme_description">Personnalisez le style de votre application, à votre image.</string>
