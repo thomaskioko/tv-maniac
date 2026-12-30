@@ -49,6 +49,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
@@ -185,6 +186,14 @@ class WhatsNewScreenTest {
         composeTestRule.onNodeWithTag(WhatsNewTestTags.SCREEN_TEST_TAG)
             .assertWidthIsEqualTo(411.dp)
             .assertHeightIsAtLeast(891.dp)
+    }
+
+    @Test
+    fun `should name the window after the screen given the screen is open`() {
+        showDialog()
+        composeTestRule.waitForIdle()
+
+        shadowOf(ShadowDialog.getLatestDialog().window).title shouldBe "What's New"
     }
 
     @Test

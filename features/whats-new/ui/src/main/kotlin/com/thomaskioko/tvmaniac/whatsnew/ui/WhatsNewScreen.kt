@@ -91,7 +91,7 @@ internal fun WhatsNewDialog(
         ),
     ) {
         CompositionLocalProvider(LocalDensity provides appDensity) {
-            MatchSystemBarsToScreen()
+            MatchWindowToScreen(title = state.title)
 
             WhatsNewScreen(
                 state = state,
@@ -104,12 +104,13 @@ internal fun WhatsNewDialog(
 
 @Composable
 @Suppress("DEPRECATION")
-private fun MatchSystemBarsToScreen() {
+private fun MatchWindowToScreen(title: String) {
     val view = LocalView.current
     val window = (view.parent as? DialogWindowProvider)?.window ?: return
     val isLightScreen = MaterialTheme.colorScheme.background.luminance() > 0.5f
 
     SideEffect {
+        window.setTitle(title)
         window.statusBarColor = Color.Transparent.toArgb()
         window.navigationBarColor = Color.Transparent.toArgb()
         WindowCompat.getInsetsController(window, view).apply {
