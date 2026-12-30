@@ -20,19 +20,19 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 5
         steps:
-            # Unchanged baselines produce no artifact. Never reuse one from a previous attempt.
+            # Unchanged files produce no artifact. Never reuse one from a previous attempt.
             -   uses: actions/download-artifact@v8
                 with:
                     github-token: ${{ github.token }}
                     run-id: ${{ github.event.workflow_run.id }}
-                    pattern: renovate-baselines-${{ github.event.workflow_run.run_attempt }}
+                    pattern: renovate-*-${{ github.event.workflow_run.run_attempt }}
                     merge-multiple: true
                     path: ${{ runner.temp }}/renovate-baselines
 
-            -   name: Check for a baseline update
+            -   name: Check for updated baselines or locks
                 id: baselines
                 run: |
-                    if [[ -d "$RUNNER_TEMP/renovate-baselines/app" || -d "$RUNNER_TEMP/renovate-baselines/ios-framework" ]]; then
+                    if [[ -d "$RUNNER_TEMP/renovate-baselines" && -n "$(ls -A "$RUNNER_TEMP/renovate-baselines")" ]]; then
                         echo "changed=true" >> "$GITHUB_OUTPUT"
                     fi
 
@@ -43,7 +43,7 @@ jobs:
                     token: ${{ secrets.GH_COMMIT_PAT }}
                     sparse-checkout: scripts/ci
 
-            -   name: Commit baselines for the current Renovate PR
+            -   name: Commit the baselines and locks for the current Renovate PR
                 if: steps.baselines.outputs.changed == 'true'
                 env:
                     GH_TOKEN: ${{ github.token }}

@@ -25,11 +25,12 @@ git init -q --bare -b main "$temp/remote"
 git init -q -b main "$temp/source"
 cd "$temp/source"
 git remote add origin "$temp/remote"
-mkdir -p app/dependencies ios-framework/dependencies scripts/ci
+mkdir -p app/dependencies ios-framework/dependencies scripts/ci bazel/android/app
+echo old | tee MODULE.bazel.lock > bazel/android/app/maven_lock.json
 echo 'org:android:1' > "$android"
 echo 'org:ios:1' > "$ios"
 echo main > scripts/ci/marker
-git add "$android" "$ios" scripts/ci/marker
+git add "$android" "$ios" scripts/ci/marker MODULE.bazel.lock bazel
 git -c user.name=test -c user.email=test@example.org commit -qm main
 git push -q origin main
 git switch -qc "$HEAD_REF"
@@ -39,6 +40,7 @@ git push -q origin "$HEAD_REF"
 HEAD_SHA=$(git rev-parse HEAD)
 export HEAD_SHA
 cp -R app ios-framework "$temp"
+source_root=$(cd "$scripts/../.." && pwd)
 git clone -q --sparse --depth=1 "file://$temp/remote" "$temp/publisher"
 cd "$temp/publisher"
 git sparse-checkout set scripts/ci
@@ -79,10 +81,39 @@ updated=$(head_sha)
 [[ "$(git diff --name-only "$HEAD_SHA" "$updated")" == "$ios" ]]
 [[ "$(git show "$updated:$ios")" == org:ios:2 ]]
 
+# A Bazel update has no baselines. Its module lock still has to reach the branch.
+HEAD_SHA=$updated
+mkdir -p "$temp/hold" "$temp/bazel/android/app"
+mv "$temp/app" "$temp/ios-framework" "$temp/hold"
+cp "$source_root/MODULE.bazel.lock" "$temp"
+publish
+updated=$(head_sha)
+[[ "$(git diff --name-only "$HEAD_SHA" "$updated")" == MODULE.bazel.lock ]]
+HEAD_SHA=$updated
+mv "$temp/hold/app" "$temp/hold/ios-framework" "$temp"
+
+# A library update puts a baseline and the Android lock in one commit.
+lock=bazel/android/app/maven_lock.json
+echo 'org:android:3' > "$temp/$android"
+echo '[]' > "$temp/$lock"
+if publish; then echo "Accepted an empty Android lock" >&2; exit 1; fi
+cp "$source_root/$lock" "$temp/$lock"
+echo '{}' > "$temp/MODULE.bazel.lock"
+if publish; then echo "Accepted an invalid module lock" >&2; exit 1; fi
+rm "$temp/MODULE.bazel.lock"
+ln -s "$source_root/MODULE.bazel.lock" "$temp/MODULE.bazel.lock"
+if publish; then echo "Accepted a linked module lock" >&2; exit 1; fi
+rm "$temp/MODULE.bazel.lock"
+[[ "$(head_sha)" == "$HEAD_SHA" ]]
+publish
+updated=$(head_sha)
+[[ "$(git rev-parse "$updated^")" == "$HEAD_SHA" ]]
+[[ "$(git diff --name-only "$HEAD_SHA" "$updated")" == "$android"$'\n'"$lock" ]]
+
 # Delete the branch after the last head check. A normal push would recreate it.
 HEAD_SHA=$updated
 git --git-dir="$temp/remote" update-ref refs/heads/backup "$HEAD_SHA"
-echo 'org:android:3' > "$temp/$android"
+echo 'org:android:4' > "$temp/$android"
 export REAL_GIT
 REAL_GIT=$(command -v git)
 cat > "$temp/git" <<'EOF'
@@ -102,4 +133,4 @@ publish || status=$?
 rm "$temp/denied"
 publish
 [[ -z "$(git ls-remote origin "refs/heads/$HEAD_REF")" ]]
-echo "Renovate baseline checks passed for Android, iOS, unchanged, malformed, closed, stale and deleted branches"
+echo "Renovate baseline checks passed for Android, iOS, the Bazel locks, unchanged, malformed, closed, stale and deleted branches"
