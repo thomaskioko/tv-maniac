@@ -725,7 +725,7 @@
     <string name="label_onboarding_crash_reports">Rapports de plantage</string>
     <string name="onboarding_crash_reports_description">Les rapports aident à trouver et corriger les plantages. Ils sont envoyés à Firebase Crashlytics et Sentry.</string>
     <string name="label_onboarding_usage_sharing">Utilisation de l\'application</string>
-    <string name="onboarding_usage_sharing_description">TvManiac ne collecte aucune donnée d\'utilisation à ce jour. Votre choix s\'appliquera si cela change.</string>
+    <string name="onboarding_usage_sharing_description">Partagez les fonctionnalités que vous utilisez pour nous aider à savoir quoi améliorer.</string>
     <string name="onboarding_privacy_footer">Vous pourrez modifier les rapports de plantage dans les paramètres, section Confidentialité.</string>
     <string name="onboarding_sign_in_title">Synchronisez vos séries</string>
     <string name="onboarding_sign_in_description">Connectez-vous pour synchroniser vos séries et votre historique, ou continuez sans compte.</string>

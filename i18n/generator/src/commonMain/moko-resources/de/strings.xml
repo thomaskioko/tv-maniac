@@ -727,7 +727,7 @@
     <string name="label_onboarding_crash_reports">Absturzberichte</string>
     <string name="onboarding_crash_reports_description">Berichte helfen, Abstürze zu finden und zu beheben. Sie gehen an Firebase Crashlytics und Sentry.</string>
     <string name="label_onboarding_usage_sharing">App-Nutzung</string>
-    <string name="onboarding_usage_sharing_description">TvManiac erfasst derzeit keine Nutzungsdaten. Ihre Wahl gilt, falls sich das ändert.</string>
+    <string name="onboarding_usage_sharing_description">Teilen Sie, welche Funktionen Sie nutzen, damit wir wissen, was wir verbessern können.</string>
     <string name="onboarding_privacy_footer">Absturzberichte können Sie später in den Einstellungen unter Datenschutz ändern.</string>
     <string name="onboarding_sign_in_title">Synchronisieren Sie Ihre Serien</string>
     <string name="onboarding_sign_in_description">Melden Sie sich an, um Ihre Serien und Ihren Verlauf zu synchronisieren, oder fahren Sie ohne Konto fort.</string>

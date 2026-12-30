@@ -361,7 +361,7 @@ public interface DatastoreRepository {
     public fun observeCrashReportingEnabled(): Flow<Boolean>
 
     /**
-     * Saves the user's choice to share app usage data. The app collects no usage data yet.
+     * Saves the user's choice to share app usage data.
      *
      * @param enabled Whether the user agreed to share app usage data.
      */
@@ -375,7 +375,7 @@ public interface DatastoreRepository {
     public fun observeUsageSharingEnabled(): Flow<Boolean>
 
     /**
-     * Saves whether the user has finished onboarding. Onboarding shows until this is true.
+     * Saves whether the user has finished onboarding.
      *
      * @param completed Whether onboarding is finished.
      */
