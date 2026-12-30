@@ -165,9 +165,7 @@ public struct EpisodeDetailsScreen: View {
                     Text(state.showName)
                         .textStyle(theme.typography.titleMedium)
                         .foregroundStyle(.appOnSurface)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.5)
-                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
 
                     Image(systemName: "chevron.right")
                         .textStyle(theme.typography.labelMedium)
