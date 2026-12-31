@@ -100,6 +100,7 @@ The UI tests `import TvManiacTestTags` and use its constants, so they read the s
 | `TVMANIAC_CLEAR_STATE` | Set to `1` to delete the database, the preferences, the feature flag overrides and the SwiftUI settings at launch, as [UI Tests](#ui-tests) describes. The keychain keeps saved credentials. |
 | `TVMANIAC_CAROUSEL_AUTOSCROLL` | Set to turn the featured carousel's autoscroll back on. Under `TVMANIAC_STUB_SCENARIO` the carousel holds still, so that tests can assert which show is on screen. |
 | `TVMANIAC_DISABLE_ANIMATIONS` | Set to `1` to turn off UIKit animations and the SwiftUI animations of the root view. `launchTvManiac` sets it. The tests of the featured carousel and the test that replaces the cast list with the person sheet set it to `0`, because they check movement. |
+| `TVMANIAC_WHATS_NEW` | Takes the place of the What's New highlights of the build, one `Title \| Sentence` for each line. Without it the app shows the highlights of the build, and a test build has none. |
 
 XCUITest runs in a separate process from the app, so the launch environment is the only channel between them.
 
