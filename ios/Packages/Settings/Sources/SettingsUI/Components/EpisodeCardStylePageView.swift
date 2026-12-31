@@ -120,6 +120,7 @@ struct EpisodeCardStylePageView: View {
                 isSelected: option.id == item.selectedOptionId,
                 action: option.onSelect
             )
+            .geometryGroup()
             .accessibilityAddTraits(option.id == item.selectedOptionId ? .isSelected : [])
             .testTag(tags.episodeCardStyleChip(option.id))
         }
