@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,7 +34,9 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.settings.presenter.SettingsActions
 import com.thomaskioko.tvmaniac.settings.presenter.SettingsState
 import com.thomaskioko.tvmaniac.settings.presenter.VersionClicked
+import com.thomaskioko.tvmaniac.settings.presenter.WhatsNewClicked
 import com.thomaskioko.tvmaniac.settings.ui.SettingsGroup
+import com.thomaskioko.tvmaniac.settings.ui.SettingsGroupDivider
 import com.thomaskioko.tvmaniac.settings.ui.SettingsNavigationRow
 import com.thomaskioko.tvmaniac.settings.ui.infoState
 import com.thomaskioko.tvmaniac.settings.ui.openInCustomTab
@@ -98,6 +101,15 @@ internal fun InfoPage(
         Spacer(modifier = Modifier.height(TvManiacSpacing.large))
 
         SettingsGroup {
+            if (state.whatsNewAvailable) {
+                SettingsNavigationRow(
+                    icon = Icons.AutoMirrored.Filled.FormatListBulleted,
+                    title = state.labels.whatsNewTitle,
+                    onClick = { onAction(WhatsNewClicked) },
+                    modifier = Modifier.testTag(SettingsTestTags.INFO_WHATS_NEW_ROW_TEST_TAG),
+                )
+                SettingsGroupDivider()
+            }
             SettingsNavigationRow(
                 icon = Icons.Filled.Code,
                 title = state.labels.sourceCode,

@@ -20,7 +20,7 @@ internal class WhatsNewInteractorTest {
     private val datastoreRepository = FakeDatastoreRepository()
 
     @Test
-    fun `should not show the sheet and save the highlights of the build given nothing is saved`() = runTest {
+    fun `should not show What's New and save the highlights of the build given nothing is saved`() = runTest {
         val interactor = createInteractor(CAST, SHORTCUTS)
 
         interactor.shouldShow() shouldBe false
@@ -38,7 +38,7 @@ internal class WhatsNewInteractorTest {
     }
 
     @Test
-    fun `should not show the sheet and save nothing given every highlight is seen`() = runTest {
+    fun `should not show What's New and save nothing given every highlight is seen`() = runTest {
         datastoreRepository.setSeenHighlights(setOf(CAST, SHORTCUTS))
         val readOnlyRepository = object : DatastoreRepository by datastoreRepository {
             override suspend fun saveSeenHighlights(highlights: Set<String>) = error("Saved $highlights")
@@ -49,7 +49,7 @@ internal class WhatsNewInteractorTest {
     }
 
     @Test
-    fun `should show the sheet and save nothing given the build has an unseen highlight`() = runTest {
+    fun `should show What's New and save nothing given the build has an unseen highlight`() = runTest {
         datastoreRepository.setSeenHighlights(emptySet())
         val interactor = createInteractor(CAST)
 

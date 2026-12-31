@@ -171,7 +171,7 @@ abstract class DefaultRootPresenterTest {
         }
 
     @Test
-    fun `should save the highlights of the build and open no sheet given the first start`() = runTest(testDispatcher) {
+    fun `should save the highlights of the build and open nothing given the first start`() = runTest(testDispatcher) {
         val cast = "Meet the cast | Tap a person to see their other shows."
         val shortcuts = "Episode shortcuts | Hold an episode to see what you can do."
 

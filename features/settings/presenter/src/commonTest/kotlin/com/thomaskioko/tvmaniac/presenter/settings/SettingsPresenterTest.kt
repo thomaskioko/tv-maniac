@@ -978,7 +978,7 @@ class SettingsPresenterTest {
     }
 
     @Test
-    fun `should open the sheet with every highlight given the Info row is tapped`() = runTest {
+    fun `should open What's New with every highlight given the Info row is tapped`() = runTest {
         presenter.dispatch(WhatsNewClicked)
 
         navigator.lastActivatedOverlay shouldBe WhatsNewRoute(unseenOnly = false)

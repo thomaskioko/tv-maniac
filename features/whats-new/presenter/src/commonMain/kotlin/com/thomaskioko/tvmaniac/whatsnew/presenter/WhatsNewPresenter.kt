@@ -46,6 +46,7 @@ public class WhatsNewPresenter internal constructor(
         title = localizer.getString(StringResourceKey.LabelWhatsNewTitle),
         version = localizer.getString(StringResourceKey.SettingsAboutVersion, appMetadata.versionName),
         continueLabel = localizer.getString(StringResourceKey.ButtonWhatsNewContinue),
+        closeLabel = localizer.getString(StringResourceKey.CdDismiss),
     )
 
     public val state: StateFlow<WhatsNewState> = flow {

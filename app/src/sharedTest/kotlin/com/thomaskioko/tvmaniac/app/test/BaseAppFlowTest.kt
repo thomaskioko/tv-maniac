@@ -40,6 +40,7 @@ import com.thomaskioko.tvmaniac.app.test.compose.robot.ShowListRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.StatisticsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.UpNextRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.WatchDateSelectionRobot
+import com.thomaskioko.tvmaniac.app.test.compose.robot.WhatsNewRobot
 import com.thomaskioko.tvmaniac.app.test.compose.stubs.Scenarios
 import com.thomaskioko.tvmaniac.datastore.implementation.DefaultDatastoreRepository
 import com.thomaskioko.tvmaniac.testing.integration.HttpScenarios
@@ -150,6 +151,7 @@ internal class AppFlowScope(
     val watchDateSelectionRobot: WatchDateSelectionRobot by lazy { WatchDateSelectionRobot(composeUi) }
     val upNextRobot: UpNextRobot by lazy { UpNextRobot(composeUi) }
     val moreShowsRobot: MoreShowsRobot by lazy { MoreShowsRobot(composeUi) }
+    val whatsNewRobot: WhatsNewRobot by lazy { WhatsNewRobot(composeUi) }
 
     val scenarios: Scenarios by lazy {
         Scenarios(

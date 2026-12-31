@@ -17,7 +17,9 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
     private val personName = "Jared Harris"
 
     @Test
-    fun givenUnauthenticatedUser_whenNavigatesAllScreens_thenChangesAppearanceAndNotifications() = runAppFlowTest {
+    fun givenUnauthenticatedUser_whenNavigatesAllScreens_thenChangesAppearanceAndNotifications() = runAppFlowTest(
+        beforeLaunch = { fakeWhatsNewConfig.setHighlights("Meet the cast | Tap a person to see their other shows.") },
+    ) {
         scenarios.stubUnauthenticatedJourney()
 
         // Verify public content on Discover
@@ -151,6 +153,17 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
             .assertQuickRateEnabled()
             .clickQuickRateToggle()
             .assertQuickRateDisabled()
+
+        settingsRobot
+            .clickBackButton()
+            .openInfoPage()
+            .clickWhatsNewRow()
+
+        whatsNewRobot
+            .assertScreenDisplayed()
+            .assertHighlight(index = 0, title = "Meet the cast")
+            .clickContinue()
+            .assertScreenDoesNotExist()
 
         // Follow show locally
         settingsRobot

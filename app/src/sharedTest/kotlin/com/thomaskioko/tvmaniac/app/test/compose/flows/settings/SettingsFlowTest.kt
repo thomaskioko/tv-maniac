@@ -544,4 +544,60 @@ internal class SettingsFlowTest : BaseAppFlowTest() {
             .clickBackupRestoreDeviceOnly()
             .assertBackupRestoreConfirmDoesNotExist()
     }
+
+    @Test
+    fun givenHighlights_whenWhatsNewRowClicked_thenScreenOpensAndOpensAgain() = runAppFlowTest(
+        beforeLaunch = {
+            fakeWhatsNewConfig.setHighlights(
+                "Meet the cast | Tap a person to see their other shows.\n" +
+                    "Episode shortcuts | Hold an episode to see what you can do.",
+            )
+        },
+    ) {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertDiscoverScreenDisplayed()
+
+        scenarios.stubUsersMeUnauthorized()
+
+        homeRobot
+            .clickProfileTab()
+            .assertTabSelected(HomeTestTags.PROFILE_TAB)
+
+        profileRobot
+            .assertSignInButtonDisplayed()
+            .clickSettingsButton()
+
+        settingsRobot
+            .assertSettingsScreenDisplayed()
+            .openInfoPage()
+            .clickWhatsNewRow()
+
+        whatsNewRobot
+            .assertScreenDisplayed()
+            .assertHighlight(index = 0, title = "Meet the cast")
+            .assertHighlight(index = 1, title = "Episode shortcuts")
+            .clickContinue()
+            .assertScreenDoesNotExist()
+
+        settingsRobot
+            .clickWhatsNewRow()
+
+        whatsNewRobot
+            .assertScreenDisplayed()
+            .clickClose()
+            .assertScreenDoesNotExist()
+
+        settingsRobot
+            .clickWhatsNewRow()
+
+        whatsNewRobot
+            .assertScreenDisplayed()
+            .pressBackOnDialog()
+            .assertScreenDoesNotExist()
+
+        settingsRobot
+            .assertDisplayed(SettingsTestTags.INFO_WHATS_NEW_ROW_TEST_TAG)
+    }
 }

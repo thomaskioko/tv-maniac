@@ -514,6 +514,7 @@ graph TB
     direction TB
     :features:whats-new:nav[nav]:::multiplatform
     :features:whats-new:presenter[presenter]:::multiplatform
+    :features:whats-new:ui[ui]:::android-library
   end
   subgraph :features:widget
     direction TB
@@ -794,6 +795,7 @@ graph TB
   :app -.-> :features:watchdate-selection:ui
   :app -.-> :features:whats-new:nav
   :app -.-> :features:whats-new:presenter
+  :app -.-> :features:whats-new:ui
   :app -.-> :features:widget:implementation
   :app -.-> :i18n:api
   :app -.-> :i18n:generator
@@ -2120,6 +2122,12 @@ graph TB
   :features:whats-new:presenter --> :i18n:api
   :features:whats-new:presenter -.-> :i18n:generator
   :features:whats-new:presenter --> :navigation:api
+  :features:whats-new:ui -.-> :android-designsystem
+  :features:whats-new:ui --> :core:base
+  :features:whats-new:ui -.-> :core:test-tags
+  :features:whats-new:ui --> :features:whats-new:presenter
+  :features:whats-new:ui --> :navigation:api
+  :features:whats-new:ui --> :navigation:ui
   :features:widget:implementation -.-> :android-designsystem
   :features:widget:implementation --> :core:base
   :features:widget:implementation --> :core:deeplink:api

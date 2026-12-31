@@ -204,6 +204,11 @@ internal class SettingsRobot(composeUi: ComposeUiTest) : BaseRobot<SettingsRobot
         click(SettingsTestTags.ABOUT_INFO_ROW_TEST_TAG)
     }
 
+    fun clickWhatsNewRow() = apply {
+        scrollTo(SettingsTestTags.INFO_WHATS_NEW_ROW_TEST_TAG)
+        click(SettingsTestTags.INFO_WHATS_NEW_ROW_TEST_TAG)
+    }
+
     fun openLicensesPage() = apply {
         scrollToListTag(SettingsTestTags.LIST_TEST_TAG, SettingsTestTags.ABOUT_LICENSES_ROW_TEST_TAG)
         click(SettingsTestTags.ABOUT_LICENSES_ROW_TEST_TAG)

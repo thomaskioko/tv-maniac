@@ -43,6 +43,13 @@ public fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A
     }
 }
 
+public fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.captureTablet(
+    name: String,
+    content: @Composable () -> Unit,
+) {
+    captureMultiTheme(name = name, deviceSpec = RobolectricDeviceQualifiers.MediumTablet, content = content)
+}
+
 /** Takes two screenshots combining light/dark themes. */
 internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.captureMultiTheme(
     name: String,
