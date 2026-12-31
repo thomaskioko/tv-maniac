@@ -21,6 +21,14 @@ class PosterEpisodeCardTest: SnapshotTestCase {
     }
 
     @MainActor
+    func test_PosterEpisodeCard_Tbd() {
+        card(hasAired: false)
+            .padding()
+            .appPreview()
+            .assertSnapshot(testName: "PosterEpisodeCard_Tbd")
+    }
+
+    @MainActor
     func test_shouldShowTheDaysInPlaceOfTheRuntimeGivenTheEpisodeHasNotAired() throws {
         let label = try label(of: card(hasAired: false, daysUntilAir: 7))
 

@@ -14,6 +14,7 @@ public struct MarkWatchedButton: View {
     private let testTag: String?
     private let onToggle: () -> Void
     private let onLongPress: (() -> Void)?
+    private let longPressLabel: String
     private var isOutlined = false
 
     public init(
@@ -25,7 +26,8 @@ public struct MarkWatchedButton: View {
         isUpdating: Bool,
         testTag: String? = nil,
         onToggle: @escaping () -> Void,
-        onLongPress: (() -> Void)? = nil
+        onLongPress: (() -> Void)? = nil,
+        longPressLabel: String = ""
     ) {
         self.size = size
         self.tapTargetSize = tapTargetSize
@@ -36,6 +38,7 @@ public struct MarkWatchedButton: View {
         self.testTag = testTag
         self.onToggle = onToggle
         self.onLongPress = onLongPress
+        self.longPressLabel = longPressLabel
     }
 
     public var body: some View {
@@ -55,11 +58,20 @@ public struct MarkWatchedButton: View {
         .onTapGesture {}
         .highPriorityGesture(
             LongPressGesture().onEnded { _ in
-                guard let onLongPress else { return }
+                guard let longPress else { return }
                 Haptics.impact(isEnabled: hapticFeedbackEnabled, style: .medium)
-                onLongPress()
+                longPress()
             }
         )
+        .accessibilityActions {
+            if let longPress, !longPressLabel.isEmpty {
+                Button(longPressLabel, action: longPress)
+            }
+        }
+    }
+
+    private var longPress: (() -> Void)? {
+        isUpdating ? nil : onLongPress
     }
 
     func outlined() -> MarkWatchedButton {
@@ -72,6 +84,7 @@ public struct MarkWatchedButton: View {
         ZStack {
             ring
                 .frame(width: size, height: size)
+                .opacity(isOutlined && isUpdating ? 0 : 1)
             if isUpdating {
                 ProgressView()
                     .progressViewStyle(.circular)
@@ -88,7 +101,7 @@ public struct MarkWatchedButton: View {
     private var ring: some View {
         if isOutlined, !isWatched {
             Circle()
-                .strokeBorder(.appOnScrim, lineWidth: isUpdating ? 0 : 2)
+                .strokeBorder(.appOnScrim, lineWidth: 2)
         } else {
             Circle()
                 .fill(isWatched ? .appSuccess : .appGrey)

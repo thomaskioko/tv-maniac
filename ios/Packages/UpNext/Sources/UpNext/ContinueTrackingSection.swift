@@ -223,6 +223,8 @@ public struct ContinueTrackingSection: View {
             menuItems: episodeMenuItems(episode.episodeId),
             testTag: cardTag(episode.episodeId),
             markWatchedTestTag: watchedButtonTag(episode.episodeId),
+            markWatchedLabel: episode.isWatched ? markUnwatchedLabel : markWatchedLabel,
+            markWatchedLongPressLabel: markWatchedLongPressLabel,
             watchedRowTag: watchedRowTag(episode.episodeId),
             onClick: { onOpen(episode) },
             onMarkWatched: { onMarkWatched(episode) },

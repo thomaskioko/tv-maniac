@@ -49,19 +49,21 @@ final class ContinueTrackingSectionScrollTest: XCTestCase {
     func test_shouldKeepTheNextEpisodeAtTheMarginGivenTheCardStyleChanges() async throws {
         ImageDimens.updatePosterStyle(posterScale: 1, landscapeScale: 1.2, cornerRadius: 0)
         defer { ImageDimens.updatePosterStyle(posterScale: 1, landscapeScale: 1, cornerRadius: 0) }
-        let row = RowModel(episodes: season(1), scrollIndex: 2)
-        let window = show(row)
-        let scrollView = try XCTUnwrap(window.firstScrollView)
-        try await assertCardAtMargin(2, in: scrollView)
+        for reducesMotion in [true, false] {
+            let row = RowModel(episodes: season(1), scrollIndex: 2)
+            let window = show(row, reducesMotion: reducesMotion)
+            let scrollView = try XCTUnwrap(window.firstScrollView)
+            try await assertCardAtMargin(2, in: scrollView)
 
-        for (style, step) in [(SwiftEpisodeCardStyle.compact, cardStep), (.poster, posterStep), (.detailed, cardStep)] {
-            scrollView.contentOffset.x += 2 * cardStep
+            for (style, step) in [(SwiftEpisodeCardStyle.compact, cardStep), (.poster, posterStep), (.detailed, cardStep)] {
+                scrollView.contentOffset.x += 2 * cardStep
 
-            row.cardStyle = style
+                row.cardStyle = style
 
-            try await assertCardAtMargin(2, in: scrollView, step: step)
+                try await assertCardAtMargin(2, in: scrollView, step: step)
+            }
+            window.isHidden = true
         }
-        window.isHidden = true
     }
 
     func test_shouldGiveNoTouchToTheRowWhileItSlides() async throws {
@@ -80,6 +82,25 @@ final class ContinueTrackingSectionScrollTest: XCTestCase {
         try await Task.sleep(for: .milliseconds(200))
 
         XCTAssertTrue(reachesRow(scrollView, in: window), "A touch does not reach the row after the slide.")
+        window.isHidden = true
+    }
+
+    func test_shouldGiveTouchToTheRowAgainGivenItLeftTheScreenWhileItSlid() async throws {
+        let row = RowModel(episodes: season(1), scrollIndex: 1)
+        let window = show(row, reducesMotion: false)
+        let scrollView = try XCTUnwrap(window.firstScrollView)
+        try await assertCardAtMargin(1, in: scrollView)
+        row.update(episodes: season(1), scrollIndex: 2)
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(reachesRow(scrollView, in: window), "The row never slid.")
+
+        row.update(episodes: [], scrollIndex: 0)
+        try await Task.sleep(for: .milliseconds(200))
+        row.update(episodes: season(1), scrollIndex: 2)
+        try await Task.sleep(for: .milliseconds(200))
+
+        let shownAgain = try XCTUnwrap(window.firstScrollView)
+        XCTAssertTrue(reachesRow(shownAgain, in: window), "A touch does not reach the row that came back.")
         window.isHidden = true
     }
 

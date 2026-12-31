@@ -92,8 +92,12 @@ public struct DetailedEpisodeCard: View {
         self.onMenuClick = onMenuClick
     }
 
+    var imageAddress: URL? {
+        ImageConfiguration.transformURL(imageUrl ?? "", imageType: .smallBackdrop)
+    }
+
     public var body: some View {
-        LazyImage(url: ImageConfiguration.transformURL(imageUrl ?? "", imageType: .backdrop)) { state in
+        LazyImage(url: imageAddress) { state in
             DetailedEpisodeCardContent(card: self, image: state.image)
         }
         .processors([.resize(size: DimensionConstants.imageSize, unit: .points)])
@@ -181,6 +185,7 @@ struct DetailedEpisodeCardContent: View {
         VStack(alignment: .leading, spacing: 0) {
             still
             details
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, theme.spacing.medium)
                 .padding(.top, theme.spacing.small)
             Spacer(minLength: theme.spacing.xSmall)
@@ -421,16 +426,12 @@ struct DetailedEpisodeCardContent: View {
                 isUpdating: card.isUpdating,
                 testTag: card.markWatchedTestTag,
                 onToggle: card.onMarkWatched,
-                onLongPress: card.onMarkWatchedLongPress
+                onLongPress: card.onMarkWatchedLongPress,
+                longPressLabel: card.markWatchedLongPressLabel
             )
             .outlined()
             .dynamicTypeSize(...DynamicTypeSize.large)
             .accessibilityLabel(card.markWatchedLabel)
-            .accessibilityActions {
-                if let onLongPress = card.onMarkWatchedLongPress {
-                    Button(card.markWatchedLongPressLabel, action: onLongPress)
-                }
-            }
         } else {
             countdown.hidden()
         }
@@ -438,19 +439,21 @@ struct DetailedEpisodeCardContent: View {
 
     private var menuButton: some View {
         Group {
-            if card.menuItems.isEmpty {
-                Button {
-                    card.onMenuClick?()
-                } label: {
-                    ellipsis
-                }
-            } else {
+            if !card.menuItems.isEmpty {
                 Menu {
                     EpisodeRowMenuButtons(items: card.menuItems)
                 } label: {
                     ellipsis
                 }
                 .menuOrder(.fixed)
+            } else if let onMenuClick = card.onMenuClick {
+                Button(action: onMenuClick) {
+                    ellipsis
+                }
+            } else {
+                ellipsis
+                    .accessibilityAddTraits(.isButton)
+                    .disabled(true)
             }
         }
         .buttonStyle(.plain)

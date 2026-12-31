@@ -53,6 +53,13 @@ final class DetailedEpisodeCardTest: SnapshotTestCase {
         try assertCard(card(), named: "DetailedEpisodeCard_HideSpoilers", hidesSpoilers: true)
     }
 
+    func test_DetailedEpisodeCard_Saving() {
+        DetailedEpisodeCardContent(card: card(isWatched: true, badge: "Watched", isUpdating: true), image: nil)
+            .fixedSize(horizontal: false, vertical: true)
+            .appPreview()
+            .assertSnapshot(layout: .sizeThatFits, testName: "DetailedEpisodeCard_Saving")
+    }
+
     func test_shouldBlurTheImageOfAnUnwatchedCardAndKeepItsOverviewGivenSpoilersAreHidden() throws {
         let shown = try render(card())
         let hidden = try render(card(), hidesSpoilers: true)
@@ -120,7 +127,7 @@ final class DetailedEpisodeCardTest: SnapshotTestCase {
         XCTAssertEqual(taps.all, ["mark"])
     }
 
-    func test_shouldAskForTheWatchDateGivenTheCheckButtonIsHeld() throws {
+    func test_shouldAskForTheWatchDateGivenTheVoiceOverActionOfTheCheckButton() throws {
         let taps = Taps()
 
         try withNodes(of: card(taps: taps).appPreview()) { nodes in
@@ -160,7 +167,7 @@ final class DetailedEpisodeCardTest: SnapshotTestCase {
         XCTAssertEqual(taps.all, ["menu"])
     }
 
-    func test_shouldAskForMoreGivenTheCardIsHeld() throws {
+    func test_shouldAskForMoreGivenTheVoiceOverActionOfTheCard() throws {
         let taps = Taps()
 
         try withNodes(of: card(taps: taps).appPreview()) { nodes in
@@ -170,6 +177,51 @@ final class DetailedEpisodeCardTest: SnapshotTestCase {
         XCTAssertEqual(taps.all, ["more"])
     }
 
+    func test_shouldNotOfferTheWatchDateActionGivenTheCheckIsSaving() throws {
+        let actions = try withNodes(of: card(isWatched: true, isUpdating: true).appPreview()) { nodes in
+            try node("check", in: nodes).accessibilityCustomActions?.map(\.name) ?? []
+        }
+
+        XCTAssertFalse(actions.contains("Custom watch date"))
+    }
+
+    func test_shouldDrawOnlyTheSpinnerGivenTheCheckIsSaving() throws {
+        let watched = try render(card(isWatched: true, badge: nil, isUpdating: true), hasImage: false)
+        let unwatched = try render(card(badge: nil, isUpdating: true), hasImage: false)
+        let check = CGRect(x: 48, y: watched.size.height * watched.scale - 180, width: 132, height: 132)
+
+        XCTAssertLessThanOrEqual(try largestDifference(of: watched, and: unwatched, in: check), renderNoise)
+    }
+
+    func test_shouldDisableTheMenuButtonGivenNoMenuAndNoMoreAction() throws {
+        let traits = try withNodes(of: card(hasMoreAction: false).appPreview()) { nodes in
+            try node("menu", in: nodes).accessibilityTraits
+        }
+
+        XCTAssertTrue(traits.contains(.notEnabled))
+    }
+
+    func test_shouldShowTheEpisodeNumberAtFullSizeGivenNoBadgeAndNoDate() throws {
+        let dated = try render(card(badge: nil), hasImage: false, textSize: .accessibility3)
+        let bare = try render(card(badge: nil, airDate: nil), hasImage: false, textSize: .accessibility3)
+
+        XCTAssertLessThanOrEqual(try largestDifference(of: dated, and: bare, in: numberArea), renderNoise)
+    }
+
+    func test_shouldAskForAnImageNoWiderThanTheCardNeeds() {
+        let saved = UserDefaults.standard.string(forKey: "image.quality")
+        defer { UserDefaults.standard.set(saved, forKey: "image.quality") }
+
+        for (quality, width) in [("AUTO", "w780"), ("HIGH", "w780"), ("MEDIUM", "w780"), ("LOW", "w300")] {
+            UserDefaults.standard.set(quality, forKey: "image.quality")
+
+            let address = card(imageUrl: "https://image.tmdb.org/t/p/original/still.jpg").imageAddress
+
+            XCTAssertEqual(address?.absoluteString, "https://image.tmdb.org/t/p/\(width)/still.jpg", quality)
+        }
+    }
+
+    private let numberArea = CGRect(x: 48, y: 540, width: 804, height: 84)
     private let imageArea = CGRect(x: 60, y: 60, width: 780, height: 240)
     private let textArea = CGRect(x: 0, y: 660, width: 900, height: 165)
     private let renderNoise = 2
@@ -245,15 +297,6 @@ final class DetailedEpisodeCardTest: SnapshotTestCase {
         return pixels
     }
 
-    private func perform(_ name: String, on node: NSObject) throws {
-        let action = try XCTUnwrap(node.accessibilityCustomActions?.first { $0.name == name }, "No \(name) action.")
-        if let handler = action.actionHandler {
-            _ = handler(action)
-        } else {
-            _ = (action.target as? NSObject)?.perform(action.selector, with: action)
-        }
-    }
-
     private func episodeElement(in nodes: [NSObject]) throws -> NSObject {
         try XCTUnwrap(
             nodes.first { $0.accessibilityTraits.contains(.button) && $0.accessibilityLabel?.contains("Solitude") == true },
@@ -277,10 +320,12 @@ final class DetailedEpisodeCardTest: SnapshotTestCase {
         runtime: String? = "54m",
         rating: Double? = 7.5,
         isUpdating: Bool = false,
+        imageUrl: String? = nil,
+        hasMoreAction: Bool = true,
         taps: Taps = Taps()
     ) -> DetailedEpisodeCard {
         DetailedEpisodeCard(
-            imageUrl: nil,
+            imageUrl: imageUrl,
             episodeNumber: "S01 | E05",
             episodeTitle: episodeTitle,
             overview: overview,
@@ -305,7 +350,7 @@ final class DetailedEpisodeCardTest: SnapshotTestCase {
             onMarkWatched: { taps.all.append("mark") },
             onMarkWatchedLongPress: { taps.all.append("hold") },
             onLongClick: { taps.all.append("more") },
-            onMenuClick: { taps.all.append("menu") }
+            onMenuClick: hasMoreAction ? { taps.all.append("menu") } : nil
         )
     }
 }

@@ -17,6 +17,8 @@ public struct CompactEpisodeCard: View {
     private let menuItems: [EpisodeRowMenuItem]
     private let testTag: String?
     private let markWatchedTestTag: String?
+    private let markWatchedLabel: String
+    private let markWatchedLongPressLabel: String
     private let watchedRowTag: String?
     private let onClick: () -> Void
     private let onMarkWatched: () -> Void
@@ -38,6 +40,8 @@ public struct CompactEpisodeCard: View {
         menuItems: [EpisodeRowMenuItem] = [],
         testTag: String? = nil,
         markWatchedTestTag: String? = nil,
+        markWatchedLabel: String = "",
+        markWatchedLongPressLabel: String = "",
         watchedRowTag: String? = nil,
         onClick: @escaping () -> Void,
         onMarkWatched: @escaping () -> Void,
@@ -58,6 +62,8 @@ public struct CompactEpisodeCard: View {
         self.menuItems = menuItems
         self.testTag = testTag
         self.markWatchedTestTag = markWatchedTestTag
+        self.markWatchedLabel = markWatchedLabel
+        self.markWatchedLongPressLabel = markWatchedLongPressLabel
         self.watchedRowTag = watchedRowTag
         self.onClick = onClick
         self.onMarkWatched = onMarkWatched
@@ -130,8 +136,10 @@ public struct CompactEpisodeCard: View {
                 isUpdating: isUpdating,
                 testTag: markWatchedTestTag,
                 onToggle: onMarkWatched,
-                onLongPress: onMarkWatchedLongPress
+                onLongPress: onMarkWatchedLongPress,
+                longPressLabel: markWatchedLongPressLabel
             )
+            .accessibilityLabel(markWatchedLabel)
         } else {
             EpisodeAirCountdown(
                 daysUntilAir: daysUntilAir,

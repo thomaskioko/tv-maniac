@@ -105,6 +105,19 @@ final class CompactEpisodeCardTest: SnapshotTestCase {
         XCTAssertFalse(shown.hasCheck)
     }
 
+    func test_shouldNameTheCheckAndAskForTheWatchDateFromVoiceOver() throws {
+        var holds = 0
+
+        let label = try withNodes(of: card(isWatched: false, onLongPress: { holds += 1 }).appPreview()) { nodes in
+            let check = try XCTUnwrap(nodes.first { identifier(of: $0) == "check" }, "The check is not in the accessibility tree.")
+            try perform("Custom watch date", on: check)
+            return check.accessibilityLabel
+        }
+
+        XCTAssertEqual(label, "Mark watched")
+        XCTAssertEqual(holds, 1)
+    }
+
     private let episodeImage = CGRect(x: 0, y: 0, width: 100, height: 120)
     private let checkButton = CGRect(x: 230, y: 30, width: 60, height: 60)
     private let episodeText = CGRect(x: 110, y: 0, width: 190, height: 120)
@@ -132,7 +145,8 @@ final class CompactEpisodeCardTest: SnapshotTestCase {
         isWatched: Bool,
         isUpdating: Bool = false,
         watchedLabel: String? = nil,
-        showName: String? = nil
+        showName: String? = nil,
+        onLongPress: (() -> Void)? = nil
     ) -> CompactEpisodeCard {
         CompactEpisodeCard(
             episodeNumber: "S06 | E01",
@@ -145,8 +159,11 @@ final class CompactEpisodeCardTest: SnapshotTestCase {
             dayLabelFormat: { _ in "days" },
             tbdLabel: "TBD",
             markWatchedTestTag: "check",
+            markWatchedLabel: "Mark watched",
+            markWatchedLongPressLabel: "Custom watch date",
             onClick: {},
             onMarkWatched: {},
+            onMarkWatchedLongPress: onLongPress,
             isUpdating: isUpdating,
             showName: showName
         )

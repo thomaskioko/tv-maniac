@@ -25,6 +25,15 @@ public extension XCTestCase {
         return node.responds(to: identifier) ? node.value(forKey: "accessibilityIdentifier") as? String : nil
     }
 
+    func perform(_ name: String, on node: NSObject) throws {
+        let action = try XCTUnwrap(node.accessibilityCustomActions?.first { $0.name == name }, "No \(name) action.")
+        if let handler = action.actionHandler {
+            _ = handler(action)
+        } else {
+            _ = (action.target as? NSObject)?.perform(action.selector, with: action)
+        }
+    }
+
     private func nodes(_ root: NSObject) -> [NSObject] {
         let children = (root.accessibilityElements as? [NSObject]) ?? (root as? UIView)?.subviews ?? []
         return [root] + children.flatMap(nodes)
