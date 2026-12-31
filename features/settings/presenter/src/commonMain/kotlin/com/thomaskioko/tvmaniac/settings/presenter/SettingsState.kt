@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.domain.user.PRIVACY_POLICY_URL
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsAuthProvider
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsBackupInterval
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsDiscoverSection
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsEpisodeCardStyle
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterCornerStyle
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterWidth
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsSyncProvider
@@ -58,6 +59,7 @@ public data class SettingsState(
     val posterWidth: SettingsPosterWidth = SettingsPosterWidth.STANDARD,
     val landscapeWidth: SettingsPosterWidth = SettingsPosterWidth.STANDARD,
     val posterCornerStyle: SettingsPosterCornerStyle = SettingsPosterCornerStyle.SHARP,
+    val episodeCardStyle: SettingsEpisodeCardStyle = SettingsEpisodeCardStyle.DETAILED,
     val widgetTheme: ThemeModel? = null,
     val isLoading: Boolean = true,
     val isUpdating: Boolean = false,

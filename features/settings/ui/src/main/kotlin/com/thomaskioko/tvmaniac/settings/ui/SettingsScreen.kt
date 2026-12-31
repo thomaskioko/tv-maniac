@@ -173,6 +173,7 @@ internal fun SettingsScreen(
                             state = state,
                             onAction = onAction,
                         )
+                        SettingsPage.EPISODE_CARD_STYLE -> Unit
                         SettingsPage.BEHAVIOR -> BehaviorPage(state = state, onAction = onAction)
                         SettingsPage.NOTIFICATIONS -> NotificationsPage(
                             state = state,
