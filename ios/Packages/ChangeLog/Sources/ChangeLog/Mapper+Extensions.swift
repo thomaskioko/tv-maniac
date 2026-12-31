@@ -1,7 +1,7 @@
 import ChangeLogUI
 import TvManiac
 
-extension ChangeLogState {
+public extension ChangeLogState {
     func toSwift() -> ChangeLogScreen.State {
         ChangeLogScreen.State(
             title: title,

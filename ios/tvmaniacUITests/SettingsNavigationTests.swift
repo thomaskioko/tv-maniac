@@ -129,5 +129,27 @@ final class SettingsNavigationTests: XCTestCase {
                 .waitToAppear(timeout: UITestTimeouts.screen),
             "Back did not return to the about page."
         )
+
+        app.openSettingsPage(SettingsTestTags.shared.INFO_CHANGE_LOG_ROW_TEST_TAG)
+        app.awaitScreen(ChangeLogTestTags.shared.SCREEN_TEST_TAG)
+        XCTAssertTrue(latest.waitToStopMoving(timeout: UITestTimeouts.screen), "The change log never stood still.")
+
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let middle = app.frame.height / 2
+        origin.withOffset(CGVector(dx: 1, dy: middle)).press(
+            forDuration: 0.05,
+            thenDragTo: origin.withOffset(CGVector(dx: app.frame.width * 0.9, dy: middle)),
+            withVelocity: .slow,
+            thenHoldForDuration: 0.3
+        )
+        XCTAssertTrue(
+            latest.waitToDisappear(timeout: UITestTimeouts.screen),
+            "Swiping from the leading edge did not close the change log."
+        )
+        XCTAssertTrue(
+            app.element(SettingsTestTags.shared.INFO_VERSION_TEXT_TEST_TAG)
+                .waitToAppear(timeout: UITestTimeouts.screen),
+            "Swiping back did not return to the about page."
+        )
     }
 }

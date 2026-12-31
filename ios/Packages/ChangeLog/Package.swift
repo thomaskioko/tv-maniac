@@ -47,6 +47,14 @@ let package = Package(
             ],
             exclude: ["__Snapshots__"]
         ),
+        .testTarget(
+            name: "ChangeLogMappingTests",
+            dependencies: [
+                "ChangeLog",
+                "ChangeLogUI",
+                "TvManiacKit",
+            ]
+        ),
     ],
     swiftLanguageModes: [.v5]
 )

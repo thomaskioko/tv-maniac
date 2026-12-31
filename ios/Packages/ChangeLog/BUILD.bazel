@@ -39,3 +39,16 @@ swift_package_test(
     ],
     visibility = ["//visibility:public"],
 )
+
+swift_package_test(
+    name = "ChangeLogMappingTests",
+    package = "ChangeLog",
+    srcs = glob(["Tests/ChangeLogMappingTests/**/*.swift"]),
+    deps = [
+        ":ChangeLog",
+        ":ChangeLogUI",
+        "//ios/Packages/TvManiacKit",
+        "//ios:TvManiac",
+    ],
+    visibility = ["//visibility:public"],
+)

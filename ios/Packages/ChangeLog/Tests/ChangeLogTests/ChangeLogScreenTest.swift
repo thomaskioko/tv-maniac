@@ -32,6 +32,12 @@ class ChangeLogScreenTest: SnapshotTestCase {
             .assertSnapshot(layout: .fixed(width: 375, height: 2600), testName: "ChangeLogScreen_GermanAccessibilitySize")
     }
 
+    func test_ChangeLogScreen_FrenchAccessibilitySize() {
+        screen(ChangeLogFixtures.french)
+            .environment(\.dynamicTypeSize, .accessibility5)
+            .assertSnapshot(layout: .fixed(width: 375, height: 960), testName: "ChangeLogScreen_FrenchAccessibilitySize")
+    }
+
     private func screen(_ state: ChangeLogScreen.State) -> some View {
         NavigationStack {
             ChangeLogScreen(state: state)

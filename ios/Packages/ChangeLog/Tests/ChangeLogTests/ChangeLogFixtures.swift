@@ -57,6 +57,19 @@ enum ChangeLogFixtures {
         ]
     )
 
+    static let french = ChangeLogScreen.State(
+        title: "Journal des modifications",
+        backLabel: "Retour",
+        releases: [
+            .init(id: 0, version: "0.2.0", date: "30/12/2026", latestLabel: "Dernière version", changes: [
+                .init(id: 0, kind: .new, kindLabel: "Nouveau", title: "Acteurs", subtitle: "Voir leurs séries."),
+            ]),
+            .init(id: 1, version: "0.1.2", date: "14/11/2026", changes: [
+                .init(id: 0, kind: .fixed, kindLabel: "Corrigé", title: "Comptes", subtitle: "Plus de blocage."),
+            ]),
+        ]
+    )
+
     private static let latest = ChangeLogScreen.Release(
         id: 0,
         version: "0.2.0",
