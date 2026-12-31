@@ -43,8 +43,9 @@ such as a local build, has no highlights and no change log.
 
 - Scheduled builds use the commits since the last successful dev build on that
   branch. If nothing changed, the workflow skips the changelog and build.
-- Manual dev builds, first runs and betas use changes since the last version tag.
-- Tagged builds list the changes for that tag.
+- Manual dev builds, first runs and betas use changes since the last public release.
+- Tagged builds list the changes since the public release before them. The tag of a
+  beta does not count as a release.
 
 If no entry matches `cliff.toml`, the notes identify the commit or release tag.
 

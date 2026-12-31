@@ -232,7 +232,7 @@ Examples: `feat(discover): add trending carousel`, `fix(auth): handle token refr
 
 Release commits (prefixed with `release:`) are automatically excluded.
 
-The **Generate Changelog** job uploads a [changelog artifact](../docs/ci-builds.md#weekly-beta-and-release-downloads) for weekly, beta and tagged builds. To preview the beta notes locally, run the following commands from the repository root.
+The **Generate Changelog** job uploads a [changelog artifact](../docs/ci-builds.md#weekly-beta-and-release-downloads) for weekly, beta and tagged builds. The notes of a beta and of a release list all changes since the last public release, so they repeat the changes of the betas between them. To preview the beta notes locally, run the following commands from the repository root.
 
 ```bash
 git cliff --unreleased --strip header | ruby scripts/ci/write-release-notes.rb "Beta $(git rev-parse --short HEAD)"
@@ -263,7 +263,7 @@ A `fix` commit can have a line too, for a fix that viewers notice. It shows in t
 CI checks the format and the word limits on each pull request. To see the lines of the next beta and its change log, run the following commands from the repository root. Delete both files afterwards, because the next local build puts them in the app.
 
 ```bash
-git cliff --unreleased --context --tag-pattern '^v[0-9]+\.[0-9]+\.[0-9]+$' | ruby scripts/ci/write-whats-new.rb
+git cliff --unreleased --context | ruby scripts/ci/write-whats-new.rb
 cat build/release-notes/whats-new.txt
 cat build/release-notes/change-log.txt
 ```
