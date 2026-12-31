@@ -4,6 +4,7 @@ import SwiftUI
 
 public struct WhatsNewScreen: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let state: State
     private let tags: Tags
@@ -27,6 +28,11 @@ public struct WhatsNewScreen: View {
                     ForEach(state.highlights) { highlight in
                         highlightRow(highlight)
                     }
+
+                    if dynamicTypeSize.isAccessibilitySize {
+                        settingsHint
+                            .frame(maxWidth: .infinity)
+                    }
                 }
                 .padding(.horizontal, theme.spacing.large)
             }
@@ -43,6 +49,7 @@ public struct WhatsNewScreen: View {
         Button(action: onDismiss) {
             Image(systemName: "xmark")
                 .foregroundStyle(theme.colors.onSurface)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .frame(width: DimensionConstants.closeTargetSize, height: DimensionConstants.closeTargetSize)
                 .contentShape(Rectangle())
         }
@@ -70,7 +77,11 @@ public struct WhatsNewScreen: View {
     }
 
     private func highlightRow(_ highlight: Highlight) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: theme.spacing.medium) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: theme.spacing.xxSmall))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: theme.spacing.medium))
+
+        return layout {
             Image(systemName: "list.bullet")
                 .textStyle(theme.typography.titleLarge)
                 .foregroundStyle(theme.colors.accent)
@@ -100,17 +111,24 @@ public struct WhatsNewScreen: View {
             .buttonStyle(AppPrimaryButtonStyle())
             .testTag(tags.continueButton)
 
-            if !state.settingsHint.isEmpty {
-                Text(state.settingsHint)
-                    .textStyle(theme.typography.bodySmall)
-                    .foregroundStyle(theme.colors.onSurfaceVariant)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+            if !dynamicTypeSize.isAccessibilitySize {
+                settingsHint
             }
         }
         .padding(.horizontal, theme.spacing.large)
         .padding(.top, theme.spacing.large)
         .padding(.bottom, theme.spacing.medium)
+    }
+
+    @ViewBuilder
+    private var settingsHint: some View {
+        if !state.settingsHint.isEmpty {
+            Text(state.settingsHint)
+                .textStyle(theme.typography.bodySmall)
+                .foregroundStyle(theme.colors.onSurfaceVariant)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
