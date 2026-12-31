@@ -136,7 +136,8 @@ public class DefaultRootPresenter internal constructor(
     private val appBuild = "${appMetadata.versionName}+${appMetadata.versionCode}"
     private val checkSavedByThisBuild =
         stateKeeper.consume(WHATS_NEW_CHECK_KEY, SavedWhatsNewCheck.serializer())?.takeIf { it.build == appBuild }
-    private val isWhatsNewCheckOver = MutableStateFlow(checkSavedByThisBuild?.isOver == true)
+    private var hasOpenedWhatsNew = checkSavedByThisBuild?.hasOpened == true
+    private val whatsNewCheck = instanceKeeper.getOrCreateSimple(key = "whatsNewCheck") { WhatsNewCheck() }
     private val heldDeepLink = instanceKeeper.getOrCreateSimple(key = "heldDeepLink") { MutableStateFlow<DeepLink?>(null) }
 
     init {
@@ -279,26 +280,29 @@ public class DefaultRootPresenter internal constructor(
         }
 
         stateKeeper.register(WHATS_NEW_CHECK_KEY, SavedWhatsNewCheck.serializer()) {
-            SavedWhatsNewCheck(build = appBuild, isOver = isWhatsNewCheckOver.value)
+            SavedWhatsNewCheck(build = appBuild, hasOpened = hasOpenedWhatsNew)
         }
 
-        if (!isWhatsNewCheckOver.value) {
+        if (!hasOpenedWhatsNew) {
             coroutineScope.launch { openWhatsNewAfterUpdate() }
         }
     }
 
     private suspend fun openWhatsNewAfterUpdate() {
-        if (!whatsNewInteractor.shouldShow()) return
         accountManager.awaitStoredLogins()
         delay(WHATS_NEW_DELAY)
+        if (!whatsNewInteractor.shouldShow()) return
         val isNotificationPromptUp = datastoreRepository.observeShowNotificationRationale().first() ||
             datastoreRepository.observeRequestNotificationPermission().first()
         val canShowWhatsNew = !isNotificationPromptUp &&
-            !isWhatsNewCheckOver.value &&
+            !whatsNewCheck.isOver &&
             onboardingChildSlot.value.value.child == null &&
             sheetSlotRouter.value.child == null
-        isWhatsNewCheckOver.value = true
-        if (canShowWhatsNew) navigator.navigateTo(WhatsNewRoute(unseenOnly = true))
+        whatsNewCheck.isOver = true
+        if (canShowWhatsNew) {
+            hasOpenedWhatsNew = true
+            navigator.navigateTo(WhatsNewRoute(unseenOnly = true))
+        }
     }
 
     private fun observeShouldShowOnboarding(): Flow<Boolean> =
@@ -428,8 +432,8 @@ public class DefaultRootPresenter internal constructor(
 
     override fun onRationaleAccepted() {
         coroutineScope.launch {
-            datastoreRepository.setShowNotificationRationale(false)
             datastoreRepository.setRequestNotificationPermission(true)
+            datastoreRepository.setShowNotificationRationale(false)
         }
     }
 
@@ -456,7 +460,7 @@ public class DefaultRootPresenter internal constructor(
     }
 
     override fun onDeepLink(destination: DeepLink) {
-        isWhatsNewCheckOver.value = true
+        whatsNewCheck.isOver = true
         episodeLinkJob?.cancel()
         if (!launchCheckEnded.value || onboardingChildSlot.value.value.child != null) {
             heldDeepLink.value = destination
@@ -557,6 +561,8 @@ public class DefaultRootPresenter internal constructor(
     }
 }
 
+private class WhatsNewCheck(var isOver: Boolean = false)
+
 private data class RootUiState(
     val accountLimitErrorOccurred: Boolean = false,
     val accountLimitBannerDismissed: Boolean = false,
@@ -565,7 +571,7 @@ private data class RootUiState(
 @Serializable
 private data class SavedWhatsNewCheck(
     val build: String,
-    val isOver: Boolean,
+    val hasOpened: Boolean,
 )
 
 private fun AppTheme.toTheme(): Theme = Theme.valueOf(name)
