@@ -102,6 +102,12 @@
     <string name="settings_poster_corner_classic">Classic</string>
     <string name="settings_poster_corner_rounded">Rounded</string>
     <string name="settings_poster_corner_pill">Pill</string>
+    <string name="settings_episode_card_style_title">Episode cards</string>
+    <string name="settings_episode_card_style_description">Choose how the next episode looks</string>
+    <string name="settings_episode_card_style_sections">Shown on show details and Discover</string>
+    <string name="settings_episode_card_style_sample_title">A New Beginning</string>
+    <string name="settings_episode_card_style_sample_overview">An old friend returns with news that changes everything.</string>
+    <string name="cd_episode_card_style_preview">Preview of the chosen episode card</string>
     <string name="settings_widget_title">Widget appearance</string>
     <string name="settings_widget_description">Choose the theme for your home screen widgets</string>
     <string name="settings_widget_theme_label">Theme</string>
@@ -572,6 +578,7 @@
     <string name="label_layout_list">List</string>
     <string name="label_layout_compact">Compact</string>
     <string name="label_layout_detailed">Detailed</string>
+    <string name="label_layout_poster">Poster</string>
     <string name="label_layouts_locked_title">Compact and Detailed are Premium layouts</string>
     <string name="label_layouts_locked_message">Upgrade to Premium to use these layouts.</string>
 

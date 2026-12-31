@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.domain.settings
 
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.datastore.api.DiscoverSection
+import com.thomaskioko.tvmaniac.datastore.api.EpisodeCardStyle
 import com.thomaskioko.tvmaniac.datastore.api.PosterCornerStyle
 import com.thomaskioko.tvmaniac.datastore.api.PosterWidth
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
@@ -122,6 +123,19 @@ internal class ObserveLayoutPreferencesInteractorTest {
             preferences.landscapeWidth shouldBe PosterWidth.STANDARD
             preferences.posterCornerStyle shouldBe PosterCornerStyle.SHARP
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should emit the saved episode card style given the preference changes`() = runTest {
+        interactor(Unit)
+
+        interactor.flow.test {
+            awaitItem().episodeCardStyle shouldBe EpisodeCardStyle.DETAILED
+
+            datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.POSTER)
+
+            awaitItem().episodeCardStyle shouldBe EpisodeCardStyle.POSTER
         }
     }
 

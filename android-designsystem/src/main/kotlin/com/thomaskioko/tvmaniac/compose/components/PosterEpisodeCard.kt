@@ -85,6 +85,8 @@ public fun PosterEpisodeCard(
                 )
                 .testTag(testTag),
         ) {
+            if (imageUrl.isNullOrEmpty()) PosterPlaceholder()
+
             AsyncImageComposable(
                 model = imageUrl,
                 contentDescription = null,

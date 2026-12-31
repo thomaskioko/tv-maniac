@@ -33,6 +33,7 @@ import com.thomaskioko.tvmaniac.datastore.api.AppTheme
 import com.thomaskioko.tvmaniac.datastore.api.AutoBackupInterval
 import com.thomaskioko.tvmaniac.datastore.api.BackupFileName
 import com.thomaskioko.tvmaniac.datastore.api.DiscoverSection
+import com.thomaskioko.tvmaniac.datastore.api.EpisodeCardStyle
 import com.thomaskioko.tvmaniac.datastore.api.PosterCornerStyle
 import com.thomaskioko.tvmaniac.datastore.api.PosterWidth
 import com.thomaskioko.tvmaniac.datastore.api.SeasonSortOrder
@@ -84,6 +85,8 @@ import com.thomaskioko.tvmaniac.settings.presenter.CustomWatchDateToggled
 import com.thomaskioko.tvmaniac.settings.presenter.DiscoverSectionToggled
 import com.thomaskioko.tvmaniac.settings.presenter.DismissLogoutDialog
 import com.thomaskioko.tvmaniac.settings.presenter.DismissSwitchDialog
+import com.thomaskioko.tvmaniac.settings.presenter.EpisodeCardStyleLabels
+import com.thomaskioko.tvmaniac.settings.presenter.EpisodeCardStyleSelected
 import com.thomaskioko.tvmaniac.settings.presenter.EpisodeNotificationsToggled
 import com.thomaskioko.tvmaniac.settings.presenter.FontSizeChanged
 import com.thomaskioko.tvmaniac.settings.presenter.HapticFeedbackToggled
@@ -108,6 +111,7 @@ import com.thomaskioko.tvmaniac.settings.presenter.WhatsNewClicked
 import com.thomaskioko.tvmaniac.settings.presenter.WidgetThemeSelected
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsBackupInterval
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsDiscoverSection
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsEpisodeCardStyle
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterCornerStyle
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterWidth
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsSyncProvider
@@ -365,6 +369,108 @@ class SettingsPresenterTest {
             datastoreRepository.observePosterWidth().first() shouldBe PosterWidth.LARGE
             datastoreRepository.observeLandscapeWidth().first() shouldBe PosterWidth.COMPACT
             datastoreRepository.observePosterCornerStyle().first() shouldBe PosterCornerStyle.PILL
+        }
+    }
+
+    @Test
+    fun `should show the detailed episode card style given none was chosen`() = runTest {
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            expectMostRecentItem().episodeCardStyle shouldBe SettingsEpisodeCardStyle.DETAILED
+        }
+    }
+
+    @Test
+    fun `should save and show the episode card style given one is chosen`() = runTest {
+        presenter.state.test {
+            awaitItem()
+
+            presenter.dispatch(EpisodeCardStyleSelected(SettingsEpisodeCardStyle.COMPACT))
+            testScheduler.advanceUntilIdle()
+
+            expectMostRecentItem().episodeCardStyle shouldBe SettingsEpisodeCardStyle.COMPACT
+            datastoreRepository.observeEpisodeCardStyle().first() shouldBe EpisodeCardStyle.COMPACT
+        }
+    }
+
+    @Test
+    fun `should show the new episode card style given another screen saves it`() = runTest {
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+            expectMostRecentItem().episodeCardStyle shouldBe SettingsEpisodeCardStyle.DETAILED
+
+            datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.POSTER)
+            testScheduler.advanceUntilIdle()
+
+            expectMostRecentItem().episodeCardStyle shouldBe SettingsEpisodeCardStyle.POSTER
+        }
+    }
+
+    @Test
+    fun `should open the episode cards page on the saved style given another screen saved it before`() = runTest {
+        datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.POSTER)
+
+        presenter.state.test {
+            presenter.dispatch(OpenSettingsPage(SettingsPage.EPISODE_CARD_STYLE))
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.currentPage shouldBe SettingsPage.EPISODE_CARD_STYLE
+            state.episodeCardStyle shouldBe SettingsEpisodeCardStyle.POSTER
+        }
+    }
+
+    @Test
+    fun `should save the episode card style given the person has no premium`() = runTest {
+        SubscriptionFeature.entries.forEach { subscriptionManager.setAccess(it, false) }
+        testScheduler.advanceUntilIdle()
+
+        presenter.dispatch(EpisodeCardStyleSelected(SettingsEpisodeCardStyle.POSTER))
+        testScheduler.advanceUntilIdle()
+
+        datastoreRepository.observeEpisodeCardStyle().first() shouldBe EpisodeCardStyle.POSTER
+    }
+
+    @Test
+    fun `should return to the layout page given back is clicked on the episode cards page`() = runTest {
+        presenter.state.test {
+            awaitItem()
+
+            presenter.dispatch(OpenSettingsPage(SettingsPage.EPISODE_CARD_STYLE))
+            testScheduler.advanceUntilIdle()
+            expectMostRecentItem().currentPage shouldBe SettingsPage.EPISODE_CARD_STYLE
+
+            presenter.dispatch(BackClicked)
+            testScheduler.advanceUntilIdle()
+            expectMostRecentItem().currentPage shouldBe SettingsPage.LAYOUT
+        }
+    }
+
+    @Test
+    fun `should show the texts of the episode cards page given it is open`() = runTest {
+        presenter.state.test {
+            awaitItem()
+
+            presenter.dispatch(OpenSettingsPage(SettingsPage.EPISODE_CARD_STYLE))
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.currentPageTitle shouldBe localizer.getString(StringResourceKey.SettingsEpisodeCardStyleTitle)
+            state.labels.episodeCardStyle shouldBe EpisodeCardStyleLabels(
+                title = localizer.getString(StringResourceKey.SettingsEpisodeCardStyleTitle),
+                subtitle = localizer.getString(StringResourceKey.SettingsEpisodeCardStyleDescription),
+                sections = localizer.getString(StringResourceKey.SettingsEpisodeCardStyleSections),
+                livePreview = localizer.getString(StringResourceKey.SettingsPosterLivePreview),
+                previewDescription = localizer.getString(StringResourceKey.CdEpisodeCardStylePreview),
+                styleDetailed = localizer.getString(StringResourceKey.LabelLayoutDetailed),
+                styleCompact = localizer.getString(StringResourceKey.LabelLayoutCompact),
+                stylePoster = localizer.getString(StringResourceKey.LabelLayoutPoster),
+                sampleEpisodeNumber = "S01 | E04",
+                sampleEpisodeTitle = localizer.getString(StringResourceKey.SettingsEpisodeCardStyleSampleTitle),
+                sampleOverview = localizer.getString(StringResourceKey.SettingsEpisodeCardStyleSampleOverview),
+                sampleRuntime = "45m",
+            )
         }
     }
 
