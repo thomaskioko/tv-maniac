@@ -437,6 +437,28 @@ internal class DefaultBackupRepositoryRestoreTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should restore the What's New choice given the file has one`() = runTest(testDispatcher) {
+        datastoreRepository.saveWhatsNewEnabled(false)
+        val source = fileWith(BackupJson.encode(repository.createBackup()))
+        datastoreRepository.saveWhatsNewEnabled(true)
+
+        repository.restoreBackup(source)
+
+        datastoreRepository.observeWhatsNewEnabled().first() shouldBe false
+    }
+
+    @Test
+    fun `should keep the What's New choice given the file has none`() = runTest(testDispatcher) {
+        datastoreRepository.saveWhatsNewEnabled(false)
+        val source = fileWith(
+            """{"version": 1, "createdAt": "now", "appVersion": "1.0", "shows": [], "preferences": {}}""",
+        )
+
+        repository.restoreBackup(source).shouldBeInstanceOf<RestoreResult.Restored>()
+        datastoreRepository.observeWhatsNewEnabled().first() shouldBe false
+    }
+
+    @Test
     fun `should import given the file has an unknown field`() = runTest(testDispatcher) {
         val source = fileWith(
             """{"version": 1, "createdAt": "now", "appVersion": "1.0", "lists": [], "shows": []}""",

@@ -202,4 +202,16 @@ internal class DatastoreRepositoryTest {
 
         repository.observeSeenHighlights().first() shouldBe setOf("Meet the cast | Tap a person to see their other shows.")
     }
+
+    @Test
+    fun `should emit enabled What's New given nothing has been saved`() = runTest {
+        repository.observeWhatsNewEnabled().first() shouldBe true
+    }
+
+    @Test
+    fun `should emit disabled What's New given false is saved`() = runTest {
+        repository.saveWhatsNewEnabled(false)
+
+        repository.observeWhatsNewEnabled().first() shouldBe false
+    }
 }

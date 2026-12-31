@@ -31,9 +31,10 @@ public class ObserveSettingsPreferencesInteractor(
             datastoreRepository.observeLayoutPreferences(),
             datastoreRepository.observeWidgetTheme(),
             datastoreRepository.observeCustomWatchDateEnabled(),
+            datastoreRepository.observeWhatsNewEnabled(),
         ) { imageQuality, theme, openTrailersInYoutube, includeSpecials, backgroundSyncEnabled,
             lastSyncTimestamp, episodeNotificationsEnabled, crashReportingEnabled, debugMenuEnabled,
-            quickRateEnabled, multiplePlaysEnabled, layout, widgetTheme, customWatchDateEnabled,
+            quickRateEnabled, multiplePlaysEnabled, layout, widgetTheme, customWatchDateEnabled, whatsNewEnabled,
             ->
             val lastSyncDate = lastSyncTimestamp?.let { dateTimeProvider.epochToDisplayDateTime(it) }
             SettingsPreferences(
@@ -52,6 +53,7 @@ public class ObserveSettingsPreferencesInteractor(
                 layout = layout,
                 widgetTheme = widgetTheme?.let { Theme.valueOf(it.name) },
                 customWatchDateEnabled = customWatchDateEnabled,
+                whatsNewEnabled = whatsNewEnabled,
             )
         }
     }
@@ -73,4 +75,5 @@ public data class SettingsPreferences(
     val layout: LayoutPreferences,
     val widgetTheme: Theme?,
     val customWatchDateEnabled: Boolean,
+    val whatsNewEnabled: Boolean,
 )

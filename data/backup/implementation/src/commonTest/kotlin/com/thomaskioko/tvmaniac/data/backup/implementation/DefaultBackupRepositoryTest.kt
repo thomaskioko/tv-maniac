@@ -263,6 +263,20 @@ internal class DefaultBackupRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should include the What's New choice given it is switched off`() = runTest(testDispatcher) {
+        datastoreRepository.saveWhatsNewEnabled(false)
+
+        repository.createBackup().preferences.whatsNewEnabled shouldBe false
+    }
+
+    @Test
+    fun `should omit the seen highlights given the viewer has seen some`() = runTest(testDispatcher) {
+        datastoreRepository.setSeenHighlights(setOf("Meet the cast | Tap a person to see their other shows."))
+
+        BackupJson.encode(repository.createBackup()) shouldNotContain "Meet the cast"
+    }
+
+    @Test
     fun `should round trip given a backup is encoded and decoded`() = runTest(testDispatcher) {
         followShow()
         watchEpisode(season = 2, episode = 5)

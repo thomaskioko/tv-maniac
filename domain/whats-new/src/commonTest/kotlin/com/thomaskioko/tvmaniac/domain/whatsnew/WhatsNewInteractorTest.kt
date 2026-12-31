@@ -40,9 +40,6 @@ internal class WhatsNewInteractorTest {
     @Test
     fun `should not show What's New and save nothing given every highlight is seen`() = runTest {
         datastoreRepository.setSeenHighlights(setOf(CAST, SHORTCUTS))
-        val readOnlyRepository = object : DatastoreRepository by datastoreRepository {
-            override suspend fun saveSeenHighlights(highlights: Set<String>) = error("Saved $highlights")
-        }
         val interactor = createInteractor(CAST, repository = readOnlyRepository)
 
         interactor.shouldShow() shouldBe false
@@ -51,11 +48,21 @@ internal class WhatsNewInteractorTest {
     @Test
     fun `should show What's New and save nothing given the build has an unseen highlight`() = runTest {
         datastoreRepository.setSeenHighlights(emptySet())
-        val interactor = createInteractor(CAST)
+        val interactor = createInteractor(CAST, repository = readOnlyRepository)
 
         interactor.shouldShow() shouldBe true
+    }
 
-        savedHighlights() shouldBe emptySet()
+    @Test
+    fun `should not show an unseen highlight given the switch is off and then on again`() = runTest {
+        datastoreRepository.setSeenHighlights(emptySet())
+        datastoreRepository.saveWhatsNewEnabled(false)
+        val interactor = createInteractor(CAST)
+
+        interactor.shouldShow() shouldBe false
+        datastoreRepository.saveWhatsNewEnabled(true)
+
+        interactor.shouldShow() shouldBe false
     }
 
     @Test
@@ -118,6 +125,10 @@ internal class WhatsNewInteractorTest {
     @Test
     fun `should report highlights given the build has a line`() = runTest {
         createInteractor(CAST).hasHighlights shouldBe true
+    }
+
+    private val readOnlyRepository = object : DatastoreRepository by datastoreRepository {
+        override suspend fun saveSeenHighlights(highlights: Set<String>) = error("Saved $highlights")
     }
 
     private suspend fun savedHighlights(): Set<String>? = datastoreRepository.observeSeenHighlights().first()
