@@ -44,11 +44,25 @@ internal class ShowMetadataTest {
         composeTestRule.onNodeWithText("8.5").assertIsDisplayed()
     }
 
-    private fun setContent(language: String?, rating: Double?) {
+    @Test
+    fun `should have no divider around an empty year given no language and no rating`() {
+        setContent(language = null, rating = null, year = "")
+
+        composeTestRule.onNodeWithText(" Returning ").assertIsDisplayed()
+    }
+
+    @Test
+    fun `should have one divider before the language given an empty year`() {
+        setContent(language = "en", rating = null, year = "")
+
+        composeTestRule.onNodeWithText(" Returning   •  en").assertIsDisplayed()
+    }
+
+    private fun setContent(language: String?, rating: Double?, year: String = "2022") {
         composeTestRule.setContent {
             TvManiacTheme {
                 ShowMetadata(
-                    releaseYear = "2022",
+                    releaseYear = year,
                     status = "Returning",
                     language = language,
                     communityRating = rating,

@@ -165,7 +165,7 @@ internal fun ShowDetailsScaffold(
     ) { contentPadding ->
         val showInlineError = !hostState.isRefreshing && isHeaderEmpty && hostState.message != null
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val logoBottom = GlassHeaderDefaults.imageHeight(maxWidth) * GlassHeaderDefaults.LogoBottom
+            val logoBottom = GlassHeaderDefaults.logoBottom(maxWidth)
 
             LazyColumn(
                 modifier = Modifier

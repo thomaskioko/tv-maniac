@@ -91,7 +91,7 @@ private fun HeaderContent(
     onAction: (ShowDetailsHeaderAction) -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val logoBottom = GlassHeaderDefaults.imageHeight(maxWidth) * GlassHeaderDefaults.LogoBottom
+        val logoBottom = GlassHeaderDefaults.logoBottom(maxWidth)
 
         GlassHeader(
             imageUrl = state.headerImageUrl,
@@ -212,23 +212,18 @@ internal fun ShowMetadata(
                 .toSpanStyle()
                 .copy(color = colorScheme.onSurface)
 
-            if (!status.isNullOrBlank()) {
-                withStyle(statusStyle) {
-                    append(" ")
-                    append(status)
-                    append(" ")
-                }
-                append(divider)
+            val parts = listOfNotNull(
+                status?.takeIf { it.isNotBlank() }?.let { " $it " to statusStyle },
+                releaseYear.takeIf { it.isNotBlank() }?.let { it to tagStyle },
+                language?.takeIf { it.isNotBlank() }?.let { it to tagStyle },
+            )
+
+            parts.forEachIndexed { index, (part, style) ->
+                if (index > 0) append(divider)
+                withStyle(style) { append(part) }
             }
 
-            withStyle(tagStyle) { append(releaseYear) }
-
-            language?.let { lang ->
-                append(divider)
-                withStyle(tagStyle) { append(lang) }
-            }
-
-            if (communityRating != null) append(divider)
+            if (communityRating != null && parts.isNotEmpty()) append(divider)
         }
     }
 
