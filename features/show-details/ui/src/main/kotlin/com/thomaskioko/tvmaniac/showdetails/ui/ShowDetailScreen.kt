@@ -1,6 +1,6 @@
 package com.thomaskioko.tvmaniac.showdetails.ui
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.thomaskioko.tvmaniac.compose.components.EmptyStateView
+import com.thomaskioko.tvmaniac.compose.components.GlassHeaderDefaults
 import com.thomaskioko.tvmaniac.compose.components.RefreshCollapsableTopAppBar
 import com.thomaskioko.tvmaniac.compose.components.SnackBarStyle
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
@@ -163,7 +164,9 @@ internal fun ShowDetailsScaffold(
         containerColor = MaterialTheme.colorScheme.background,
     ) { contentPadding ->
         val showInlineError = !hostState.isRefreshing && isHeaderEmpty && hostState.message != null
-        Box(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val logoBottom = GlassHeaderDefaults.imageHeight(maxWidth) * GlassHeaderDefaults.LogoBottom
+
             LazyColumn(
                 modifier = Modifier
                     .testTag(ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG)
@@ -218,6 +221,7 @@ internal fun ShowDetailsScaffold(
                 },
                 onNavIconClicked = { onHostAction(ShowDetailsBackClicked) },
                 onActionIconClicked = { onHostAction(ShowDetailsReload) },
+                firstItemPassHeight = logoBottom,
             )
 
             TvManiacSnackBarHost(

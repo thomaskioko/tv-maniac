@@ -1,9 +1,10 @@
 package com.thomaskioko.tvmaniac.showdetails.ui.section
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,11 +34,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -49,10 +47,12 @@ import com.thomaskioko.tvmaniac.compose.components.ExpandingText
 import com.thomaskioko.tvmaniac.compose.components.FilledIconOnlyButton
 import com.thomaskioko.tvmaniac.compose.components.FilledTextButton
 import com.thomaskioko.tvmaniac.compose.components.FilledVerticalIconButton
+import com.thomaskioko.tvmaniac.compose.components.GlassHeader
+import com.thomaskioko.tvmaniac.compose.components.GlassHeaderDefaults
 import com.thomaskioko.tvmaniac.compose.components.KenBurnsViewImage
+import com.thomaskioko.tvmaniac.compose.components.ShowLogo
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
-import com.thomaskioko.tvmaniac.compose.extensions.backgroundGradient
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.i18n.MR
@@ -90,25 +90,41 @@ private fun HeaderContent(
     state: ShowDetailsHeaderState,
     onAction: (ShowDetailsHeaderAction) -> Unit,
 ) {
-    val density = LocalDensity.current
-    val containerHeight = with(density) {
-        LocalWindowInfo.current.containerSize.height.toDp()
-    }
-    val headerHeight = containerHeight / 1.5f
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val logoBottom = GlassHeaderDefaults.imageHeight(maxWidth) * GlassHeaderDefaults.LogoBottom
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(headerHeight),
-    ) {
-        KenBurnsViewImage(
-            imageUrl = state.backdropImageUrl,
-            modifier = Modifier
-                .fillMaxSize()
-                .clipToBounds(),
-        )
+        GlassHeader(
+            imageUrl = state.headerImageUrl,
+            image = {
+                KenBurnsViewImage(
+                    imageUrl = state.headerImageUrl,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clipToBounds(),
+                )
+            },
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(logoBottom),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    ShowLogo(
+                        title = state.title,
+                        logoUrl = state.logoImageUrl,
+                        modifier = Modifier.testTag(ShowDetailsTestTags.SHOW_DETAILS_TITLE_TEST_TAG),
+                    )
+                }
 
-        ShowBody(state = state, onAction = onAction)
+                ShowBody(
+                    state = state,
+                    onAction = onAction,
+                    modifier = Modifier.padding(horizontal = TvManiacSpacing.medium),
+                )
+            }
+        }
     }
 }
 
@@ -116,66 +132,41 @@ private fun HeaderContent(
 private fun ShowBody(
     state: ShowDetailsHeaderState,
     onAction: (ShowDetailsHeaderAction) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val gradient = backgroundGradient()
-    val surfaceGradient = remember(gradient) { gradient.reversed() }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clipToBounds()
-            .background(Brush.verticalGradient(surfaceGradient))
-            .padding(horizontal = TvManiacSpacing.medium),
+    Column(
+        modifier = modifier.padding(bottom = TvManiacSpacing.medium),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(modifier = Modifier.height(TvManiacSpacing.medium))
+        ShowMetadata(
+            releaseYear = state.year,
+            status = state.status,
+            language = state.language,
+            communityRating = state.communityRating,
+            communityVotes = state.communityVotes,
+        )
 
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Bottom,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = state.title,
-                modifier = Modifier.testTag(ShowDetailsTestTags.SHOW_DETAILS_TITLE_TEST_TAG),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
-            )
+        ExpandingText(
+            text = state.overview,
+            textStyle = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Normal,
+        )
 
-            ShowMetadata(
-                releaseYear = state.year,
-                status = state.status,
-                language = state.language,
-                communityRating = state.communityRating,
-                communityVotes = state.communityVotes,
-            )
+        Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
 
-            ExpandingText(
-                text = state.overview,
-                textStyle = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Normal,
-            )
+        GenreText(state.genres)
 
-            Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
+        Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
 
-            GenreText(state.genres)
-
-            Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
-
-            ShowDetailButtons(
-                isFollowed = state.isInLibrary,
-                isInList = state.isInList,
-                listActionLabel = state.listActionLabel,
-                onTrackShowClicked = { onAction(ShowDetailsFollowClicked(state.isInLibrary)) },
-                onAddToList = { onAction(ShowDetailsOpenShowList) },
-                onMoreClicked = { onAction(ShowDetailsMoreClicked) },
-                moreMenu = { ShowDetailsMoreMenu(state = state, onAction = onAction) },
-            )
-        }
-
-        Spacer(Modifier.height(TvManiacSpacing.medium))
+        ShowDetailButtons(
+            isFollowed = state.isInLibrary,
+            isInList = state.isInList,
+            listActionLabel = state.listActionLabel,
+            onTrackShowClicked = { onAction(ShowDetailsFollowClicked(state.isInLibrary)) },
+            onAddToList = { onAction(ShowDetailsOpenShowList) },
+            onMoreClicked = { onAction(ShowDetailsMoreClicked) },
+            moreMenu = { ShowDetailsMoreMenu(state = state, onAction = onAction) },
+        )
     }
 }
 
@@ -204,6 +195,7 @@ internal fun ShowMetadata(
         status,
         releaseYear,
         language,
+        communityRating,
         colorScheme.secondary,
         colorScheme.onSurface,
         typography.labelMedium,
@@ -231,46 +223,36 @@ internal fun ShowMetadata(
 
             withStyle(tagStyle) { append(releaseYear) }
 
-            append(divider)
             language?.let { lang ->
-                withStyle(tagStyle) { append(lang) }
                 append(divider)
+                withStyle(tagStyle) { append(lang) }
             }
+
+            if (communityRating != null) append(divider)
         }
     }
 
-    Column(
+    FlowRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = TvManiacSpacing.xSmall),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        horizontalArrangement = Arrangement.Center,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 1,
-                    fontWeight = FontWeight.Medium,
-                )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            fontWeight = FontWeight.Medium,
+        )
 
-                if (communityRating != null) {
-                    RatingBadge(
-                        rating = formatCommunityRating(communityRating, communityVotes),
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.padding(end = TvManiacSpacing.xxSmall),
-                    )
-                }
-            }
+        if (communityRating != null) {
+            RatingBadge(
+                rating = formatCommunityRating(communityRating, communityVotes),
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.padding(end = TvManiacSpacing.xxSmall),
+            )
         }
     }
 }

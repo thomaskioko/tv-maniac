@@ -1,5 +1,9 @@
 package com.thomaskioko.tvmaniac.showdetails.roborrazi
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.drawable.BitmapDrawable
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -10,11 +14,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import coil.Coil
+import coil.ImageLoader
+import coil.decode.DataSource
+import coil.intercept.Interceptor
+import coil.request.SuccessResult
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.presenter.showdetails.header.ShowDetailsHeaderState
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadge
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadgeType
@@ -325,6 +336,91 @@ class ShowDetailsScreenScreenshotTest {
                 MarkedCardSection(isMarkPending = false)
             }
         }
+    }
+
+    @Test
+    fun showDetailsHeaderLogo() {
+        captureHeader("ShowDetailsHeaderLogo", previewHeaderState.copy(headerImageUrl = HEADER_URL, logoImageUrl = LOGO_URL))
+    }
+
+    @Test
+    fun showDetailsHeaderTitle() {
+        captureHeader("ShowDetailsHeaderTitle", previewHeaderState.copy(headerImageUrl = HEADER_URL))
+    }
+
+    @Test
+    fun showDetailsHeaderLongTitle() {
+        captureHeader("ShowDetailsHeaderLongTitle", previewHeaderState.copy(headerImageUrl = HEADER_URL, title = LONG_TITLE))
+    }
+
+    @Test
+    fun showDetailsHeaderLongTitleLargeText() {
+        captureHeader(
+            name = "ShowDetailsHeaderLongTitleLargeText",
+            state = previewHeaderState.copy(headerImageUrl = HEADER_URL, title = LONG_TITLE),
+            fontScale = 1.5f,
+        )
+    }
+
+    @Test
+    fun showDetailsHeaderNoImage() {
+        captureHeader("ShowDetailsHeaderNoImage", previewHeaderState)
+    }
+
+    private fun captureHeader(name: String, state: ShowDetailsHeaderState, fontScale: Float = 1f) {
+        showPlainImages()
+        composeTestRule.captureMultiDevice(name) {
+            CompositionLocalProvider(
+                LocalInspectionMode provides false,
+                LocalDensity provides Density(LocalDensity.current.density, fontScale),
+            ) {
+                TvManiacBackground {
+                    ShowDetailsScaffold(
+                        hostState = previewHostState,
+                        title = state.title,
+                        isHeaderEmpty = false,
+                        listState = LazyListState(),
+                        onHostAction = {},
+                    ) {
+                        item(key = "header") {
+                            ShowDetailsHeaderSection(state = state, onAction = {})
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showPlainImages() {
+        val context = composeTestRule.activity
+        val images = mapOf(
+            HEADER_URL to plainBitmap(width = 270, height = 400) { eraseColor(0xFF2E6F8E.toInt()) },
+            LOGO_URL to plainBitmap(width = 560, height = 200) {
+                Canvas(this).drawRoundRect(40f, 20f, 520f, 200f, 40f, 40f, Paint().apply { color = 0xFFFFFFFF.toInt() })
+            },
+        )
+        Coil.setImageLoader(
+            ImageLoader.Builder(context)
+                .components {
+                    add(
+                        Interceptor { chain ->
+                            images[chain.request.data]
+                                ?.let { SuccessResult(BitmapDrawable(context.resources, it), chain.request, DataSource.MEMORY_CACHE) }
+                                ?: chain.proceed(chain.request)
+                        },
+                    )
+                }
+                .build(),
+        )
+    }
+
+    private fun plainBitmap(width: Int, height: Int, draw: Bitmap.() -> Unit) =
+        Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply(draw)
+
+    private companion object {
+        private const val HEADER_URL = "https://image.test/header.jpg"
+        private const val LOGO_URL = "https://image.test/logo.png"
+        private const val LONG_TITLE = "The Lord of the Rings: The Rings of Power and the Long Road Home"
     }
 }
 

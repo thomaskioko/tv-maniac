@@ -22,17 +22,3 @@ public fun contentBackgroundGradient(): Brush {
         )
     }
 }
-
-@Composable
-public fun backgroundGradient(): List<Color> {
-    val background = MaterialTheme.colorScheme.background
-    return remember(background) {
-        listOf(
-            background,
-            background.copy(alpha = 0.9F),
-            background.copy(alpha = 0.8F),
-            background.copy(alpha = 0.7F),
-            Color.Transparent,
-        )
-    }
-}
