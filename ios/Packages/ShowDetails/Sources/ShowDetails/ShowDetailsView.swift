@@ -59,6 +59,7 @@ public struct ShowDetailsView: View {
         .showToast($toast, for: hostState.message) { id in
             presenter.dispatch(action: ShowDetailsMessageShown(id: id))
         }
+        .tintedPage(imageUrl: headerState.headerImageUrl)
     }
 }
 

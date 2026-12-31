@@ -43,6 +43,40 @@ class ShowDetailsScreenTest: SnapshotTestCase {
             )
     }
 
+    func test_ShowDetailsScreen_Tinted() throws {
+        let imageUrl = try headerImageUrl()
+
+        try tinted(screen(headerImageUrl: imageUrl), imageUrl: imageUrl)
+            .appPreview()
+            .assertSnapshot(layout: .defaultDevice, settleSystemSearch: true, testName: "ShowDetailsScreen_Tinted")
+    }
+
+    func test_ShowDetailsScreen_TintedAmber() throws {
+        let imageUrl = try headerImageUrl()
+
+        try tinted(screen(headerImageUrl: imageUrl), imageUrl: imageUrl)
+            .appPreview(AmberTheme())
+            .assertSnapshot(layout: .defaultDevice, styles: .dark, settleSystemSearch: true, testName: "ShowDetailsScreen_TintedAmber")
+    }
+
+    func test_ShowDetailsScreen_TintedCrimson() throws {
+        let imageUrl = try headerImageUrl()
+
+        try tinted(screen(headerImageUrl: imageUrl), imageUrl: imageUrl)
+            .appPreview(CrimsonTheme())
+            .assertSnapshot(layout: .defaultDevice, styles: .dark, settleSystemSearch: true, testName: "ShowDetailsScreen_TintedCrimson")
+    }
+
+    func test_shouldKeepTheBackgroundOfTheThemeGivenTheImageFailsToLoad() throws {
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).png").absoluteString
+
+        let loaded = try pageBackground(imageUrl: headerImageUrl())
+        let failed = try pageBackground(imageUrl: missing)
+
+        XCTAssertTrue(loaded.isClose(to: UIColor(color(0x280B0B)), tolerance: 3), "\(loaded)")
+        XCTAssertTrue(failed.isClose(to: UIColor(DarkTheme().colors.background), tolerance: 3), "\(failed)")
+    }
+
     func test_shouldShowTheTitleInTheBarGivenTheBottomOfTheLogoHasPassedUnderIt() throws {
         let size = CGSize(width: 390, height: 844)
         let content = try screen()
@@ -66,12 +100,33 @@ class ShowDetailsScreenTest: SnapshotTestCase {
         XCTAssertEqual(bar.topItem?.title, title)
     }
 
-    private func screen() throws -> Screen {
+    private func pageBackground(imageUrl: String) throws -> RenderedPixel {
+        let content = try tinted(screen(headerImageUrl: imageUrl), imageUrl: imageUrl)
+        let page = HostedView(content.appPreview(DarkTheme()), size: CGSize(width: 390, height: 844))
+        page.settle(1.5)
+        return page.pixel(x: 4, y: 830)
+    }
+
+    private func tinted(_ page: some View, imageUrl: String) -> some View {
+        let dark = PageColors(background: color(0x280B0B), surface: color(0x351A1A), surfaceVariant: color(0x3E2323))
+        let light = PageColors(background: color(0xF5D6D6), surface: color(0xFAEBEB), surfaceVariant: color(0xE6C9C9))
+        return page.tintedPage(imageUrl: imageUrl) { _, isDark in isDark ? dark : light }
+    }
+
+    private func color(_ rgb: UInt32) -> Color {
+        Color(argb: Int32(bitPattern: 0xFF00_0000 | rgb))
+    }
+
+    private func headerImageUrl() throws -> String {
+        try flatImageUrl(.testImage, size: CGSize(width: 780, height: 1170))
+    }
+
+    private func screen(headerImageUrl imageUrl: String? = nil) throws -> Screen {
         try Screen(
             state: Screen.State(
                 title: title,
                 overview: overview,
-                headerImageUrl: flatImageUrl(.testImage, size: CGSize(width: 780, height: 1170)),
+                headerImageUrl: imageUrl ?? headerImageUrl(),
                 logoImageUrl: flatImageUrl(.testLogo, size: CGSize(width: 500, height: 200)),
                 status: "Returning Series",
                 year: "2023",

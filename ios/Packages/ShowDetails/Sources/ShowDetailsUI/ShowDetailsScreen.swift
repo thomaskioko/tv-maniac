@@ -183,35 +183,51 @@ public struct ShowDetailsScreen<HeaderContent: View, Content: View>: View {
     }
 }
 
-#Preview {
-    ShowDetailsScreen(
-        state: ShowDetailsScreen.State(
-            title: "Arcane",
-            overview: "Set in Utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League of Legends champions and the power that will tear them apart.",
-            headerImageUrl: nil,
-            logoImageUrl: nil,
-            status: "Ended",
-            year: "2024",
-            language: "EN",
-            communityRating: 4.8,
-            communityVotes: 12500,
-            userRating: 9,
-            numberOfSeasons: 2
-        ),
-        toast: .constant(nil),
-        seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" },
-        votesCountFormat: { count in count == 1 ? "\(count) vote" : "\(count) votes" },
-        showMoreLabel: "Show more",
-        showLessLabel: "Show less",
-        isRefreshing: false,
-        refreshLabel: "Refresh",
-        refreshingLabel: "Refreshing",
-        onBack: {},
-        onRefresh: {}
-    ) {
-        EmptyView()
-    } content: {
-        EmptyView()
+#Preview("Theme") {
+    ShowDetailsScreenPreview()
+        .appPreview()
+}
+
+#Preview("Tinted") {
+    let tint = TvManiacColorScheme.aqua
+    ShowDetailsScreenPreview()
+        .appTheme(DarkTheme().withPageColors(PageColors(
+            background: tint.background,
+            surface: tint.surface,
+            surfaceVariant: tint.surfaceVariant
+        )))
+}
+
+private struct ShowDetailsScreenPreview: View {
+    var body: some View {
+        ShowDetailsScreen(
+            state: ShowDetailsScreen.State(
+                title: "Arcane",
+                overview: "Set in Utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League of Legends champions and the power that will tear them apart.",
+                headerImageUrl: nil,
+                logoImageUrl: nil,
+                status: "Ended",
+                year: "2024",
+                language: "EN",
+                communityRating: 4.8,
+                communityVotes: 12500,
+                userRating: 9,
+                numberOfSeasons: 2
+            ),
+            toast: .constant(nil),
+            seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" },
+            votesCountFormat: { count in count == 1 ? "\(count) vote" : "\(count) votes" },
+            showMoreLabel: "Show more",
+            showLessLabel: "Show less",
+            isRefreshing: false,
+            refreshLabel: "Refresh",
+            refreshingLabel: "Refreshing",
+            onBack: {},
+            onRefresh: {}
+        ) {
+            EmptyView()
+        } content: {
+            EmptyView()
+        }
     }
-    .appPreview()
 }
