@@ -130,7 +130,6 @@ androidx.paging:paging-common-android:3.5.3
 androidx.paging:paging-common:3.5.3
 androidx.paging:paging-compose-android:3.5.3
 androidx.paging:paging-compose:3.5.3
-androidx.palette:palette:1.1.0
 androidx.profileinstaller:profileinstaller:1.4.1
 androidx.resourceinspection:resourceinspection-annotation:1.0.1
 androidx.room:room-common-jvm:2.7.0
@@ -321,7 +320,7 @@ org.jetbrains.kotlinx:kotlinx-serialization-json-io:1.13.0
 org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.13.0
 org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0
 org.jetbrains:annotations:23.0.0
-org.jspecify:jspecify:1.0.1
+org.jspecify:jspecify:1.0.0
 org.mobilenativefoundation.store:cache5-android:5.1.0-beta01
 org.mobilenativefoundation.store:cache5:5.1.0-beta01
 org.mobilenativefoundation.store:core5-android:5.1.0-beta01

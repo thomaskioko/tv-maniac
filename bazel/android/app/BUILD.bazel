@@ -125,7 +125,6 @@ kmp_library(
         "@android_app_maven//:androidx_compose_ui_ui_tooling_preview_android",
         "@android_app_maven//:androidx_constraintlayout_constraintlayout_compose_android",
         "@android_app_maven//:androidx_core_core_ktx",
-        "@android_app_maven//:androidx_palette_palette",
         "@android_app_maven//:com_flaviofaria_kenburnsview",
         "@android_app_maven//:dev_icerock_moko_resources_android",
         "@android_app_maven//:dev_icerock_moko_resources_compose_android",
@@ -135,7 +134,6 @@ kmp_library(
         "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_collections_immutable_jvm",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
-        "@android_app_maven//:org_jspecify_jspecify",
     ]},
 )
 
