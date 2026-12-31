@@ -25,7 +25,13 @@ extension SettingsTags {
                 default: nil
                 }
             },
-            toggle: { id in id == "quick-rate" ? tags.QUICK_RATE_TOGGLE_TEST_TAG : nil },
+            toggle: { id in
+                switch id {
+                case "quick-rate": tags.QUICK_RATE_TOGGLE_TEST_TAG
+                case "whats-new": tags.WHATS_NEW_TOGGLE_TEST_TAG
+                default: nil
+                }
+            },
             imageQualityChip: { tags.imageQualityChip(name: $0) },
             autoBackupScheduleChip: { tags.autoBackupScheduleChip(name: $0) }
         )

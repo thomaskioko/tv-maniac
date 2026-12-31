@@ -62,6 +62,15 @@ extension SettingsView {
             onToggle: { presenter.dispatch(action: YoutubeToggled(enabled: $0)) }
         ))
 
+        toggles.append(SettingsToggleItem(
+            id: "whats-new",
+            icon: "list.bullet",
+            title: uiState.labels.showWhatsNewTitle,
+            subtitle: uiState.labels.showWhatsNewDescription,
+            isOn: uiState.whatsNewEnabled,
+            onToggle: { presenter.dispatch(action: WhatsNewToggled(enabled: $0)) }
+        ))
+
         return toggles
     }
 
