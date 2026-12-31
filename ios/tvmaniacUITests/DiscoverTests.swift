@@ -62,12 +62,20 @@ final class DiscoverTests: XCTestCase {
     }
 
     func test_Discover_ShowsTheNextEpisodeInTheSamePlaceGivenAnEpisodeIsMarked() {
+        assertTheNextEpisodeTakesThePlaceGivenAMark(styleTaps: 0)
+    }
+
+    func test_Discover_ShowsTheNextEpisodeInTheSamePlaceGivenAnEpisodeIsMarkedOnACompactCard() {
+        assertTheNextEpisodeTakesThePlaceGivenAMark(styleTaps: 1)
+    }
+
+    private func assertTheNextEpisodeTakesThePlaceGivenAMark(styleTaps: Int) {
         let app = XCUIApplication.launchTvManiac(
             scenario: StubScenario.authenticatedTrakt,
             environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"]
         )
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
-        let card = awaitUpNextCard(in: app)
+        let card = awaitUpNextCard(in: app, styleTaps: styleTaps)
         let checkButton = app.element(DiscoverTestTags.shared.upNextCheckButton(episodeId: FixtureData.breakingBadSecondEpisodeId))
         app.scrollUntilHittable(checkButton)
         XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The up next card never stopped.")
@@ -97,8 +105,17 @@ final class DiscoverTests: XCTestCase {
     }
 
     func test_Discover_OpensTheDateSheetGivenTheCheckButtonOfAnUpNextCardIsHeld() {
+        assertTheDateSheetOpensGivenTheCheckButtonIsHeld(styleTaps: 0)
+    }
+
+    func test_Discover_OpensTheDateSheetGivenTheCheckButtonOfACompactUpNextCardIsHeld() {
+        assertTheDateSheetOpensGivenTheCheckButtonIsHeld(styleTaps: 1)
+    }
+
+    private func assertTheDateSheetOpensGivenTheCheckButtonIsHeld(styleTaps: Int) {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        _ = awaitUpNextCard(in: app, styleTaps: styleTaps)
         let checkButton = app.element(DiscoverTestTags.shared.upNextCheckButton(episodeId: FixtureData.breakingBadSecondEpisodeId))
         app.scrollUntilHittable(checkButton)
 
@@ -108,6 +125,7 @@ final class DiscoverTests: XCTestCase {
             app.element(WatchDateSelectionTestTags.shared.JUST_NOW).waitToAppear(timeout: UITestTimeouts.screen),
             "Holding the check button opened no date sheet."
         )
+        XCTAssertFalse(app.element(EpisodeSheetTestTags.shared.SHEET_TEST_TAG).exists, "The hold also opened the episode sheet.")
     }
 
     func test_Discover_ShowsTheChosenCardStyleOnShowDetails() {
