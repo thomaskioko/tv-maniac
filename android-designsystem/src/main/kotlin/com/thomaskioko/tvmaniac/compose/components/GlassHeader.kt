@@ -108,9 +108,9 @@ private fun Modifier.fadeOut(fade: ClosedFloatingPointRange<Float>): Modifier = 
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithCache {
         val stops = Array(FADE_STEPS + 1) { step ->
-            val x = step / FADE_STEPS.toFloat()
-            val position = fade.start + x * (fade.endInclusive - fade.start)
-            position to Color.Black.copy(alpha = 1f - x * x * (3f - 2f * x))
+            val progress = step / FADE_STEPS.toFloat()
+            val position = fade.start + progress * (fade.endInclusive - fade.start)
+            position to Color.Black.copy(alpha = 1f - progress * progress * (3f - 2f * progress))
         }
         val mask = Brush.verticalGradient(*stops, startY = 0f, endY = size.height)
         onDrawWithContent {
