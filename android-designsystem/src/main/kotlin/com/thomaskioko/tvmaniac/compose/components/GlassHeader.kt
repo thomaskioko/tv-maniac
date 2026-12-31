@@ -42,6 +42,7 @@ public object GlassHeaderDefaults {
     public val LogoFadeMillis: Int = 300
     public val ShadowRadius: Dp = 8.dp
     public val ShadowAlpha: Float = 0.45f
+    public val TitleShadowAlpha: Float = 0.8f
 
     @Composable
     public fun imageHeight(width: Dp): Dp {
