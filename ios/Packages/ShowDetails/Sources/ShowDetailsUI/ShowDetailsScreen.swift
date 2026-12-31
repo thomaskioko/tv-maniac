@@ -44,8 +44,6 @@ public struct ShowDetailsScreen<HeaderContent: View, Content: View>: View {
         }
     }
 
-    @Environment(\.appTheme) private var appTheme
-
     private let state: State
     @Binding private var toast: Toast?
     private let headerContent: HeaderContent
@@ -159,7 +157,7 @@ public struct ShowDetailsScreen<HeaderContent: View, Content: View>: View {
                 Button(action: onBack) {
                     Image(systemName: "chevron.left")
                 }
-                .tint(appTheme.colors.onSurface)
+                .tint(nil)
                 .testTag(backButtonTag)
             }
             ToolbarItem(placement: .topBarTrailing) {
@@ -169,6 +167,7 @@ public struct ShowDetailsScreen<HeaderContent: View, Content: View>: View {
                     refreshingLabel: refreshingLabel,
                     onRefresh: onRefresh
                 )
+                .tint(nil)
                 .testTag(refreshButtonTag)
             }
         }

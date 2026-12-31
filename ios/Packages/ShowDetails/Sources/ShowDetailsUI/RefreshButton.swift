@@ -2,8 +2,6 @@ import DesignSystem
 import SwiftUI
 
 public struct RefreshButton: View {
-    @Environment(\.appTheme) private var appTheme
-
     private let isRefreshing: Bool
     private let refreshLabel: String
     private let refreshingLabel: String
@@ -29,7 +27,6 @@ public struct RefreshButton: View {
                 Image(systemName: "arrow.clockwise")
             }
         }
-        .tint(appTheme.colors.onSurface)
         .disabled(isRefreshing)
         .accessibilityLabel(isRefreshing ? refreshingLabel : refreshLabel)
     }
@@ -40,5 +37,6 @@ public struct RefreshButton: View {
         RefreshButton(isRefreshing: false, refreshLabel: "Refresh", refreshingLabel: "Refreshing", onRefresh: {})
         RefreshButton(isRefreshing: true, refreshLabel: "Refresh", refreshingLabel: "Refreshing", onRefresh: {})
     }
+    .tint(AppColorStyle.appOnSurface)
     .appPreview()
 }
