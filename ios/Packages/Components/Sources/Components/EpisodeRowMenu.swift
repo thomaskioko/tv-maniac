@@ -6,6 +6,7 @@ public struct EpisodeRowMenuItem: Identifiable {
     public let label: String
     public let isDestructive: Bool
     public let startsGroup: Bool
+    public let testTag: String?
     public let action: () -> Void
 
     public init(
@@ -13,12 +14,14 @@ public struct EpisodeRowMenuItem: Identifiable {
         label: String,
         isDestructive: Bool = false,
         startsGroup: Bool = false,
+        testTag: String? = nil,
         action: @escaping () -> Void = {}
     ) {
         self.id = id
         self.label = label
         self.isDestructive = isDestructive
         self.startsGroup = startsGroup
+        self.testTag = testTag
         self.action = action
     }
 }
@@ -60,15 +63,25 @@ private struct EpisodeRowMenu<Preview: View>: ViewModifier {
             content
         } else {
             content.contextMenu {
-                ForEach(Array(items.groups.enumerated()), id: \.offset) { _, group in
-                    Section {
-                        ForEach(group) { item in
-                            Button(item.label, role: item.isDestructive ? .destructive : nil, action: item.action)
-                        }
-                    }
-                }
+                EpisodeRowMenuButtons(items: items)
             } preview: {
                 EpisodeRowMenuPreview(theme: theme, blurImage: blurImage, width: width, content: preview)
+            }
+        }
+    }
+}
+
+struct EpisodeRowMenuButtons: View {
+    let items: [EpisodeRowMenuItem]
+
+    var body: some View {
+        ForEach(Array(items.groups.enumerated()), id: \.offset) { index, group in
+            if index > 0 {
+                Divider()
+            }
+            ForEach(group) { item in
+                Button(item.label, role: item.isDestructive ? .destructive : nil, action: item.action)
+                    .testTag(item.testTag)
             }
         }
     }

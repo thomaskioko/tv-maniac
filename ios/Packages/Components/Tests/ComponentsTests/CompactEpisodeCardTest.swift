@@ -20,6 +20,44 @@ final class CompactEpisodeCardTest: SnapshotTestCase {
             .assertSnapshot(testName: "CompactEpisodeCard_WatchedCover")
     }
 
+    func test_CompactEpisodeCard_ShowName() {
+        card(isWatched: false, showName: "The Walking Dead: Daryl Dixon")
+            .padding()
+            .appPreview()
+            .assertSnapshot(testName: "CompactEpisodeCard_ShowName")
+    }
+
+    func test_CompactEpisodeCard_UnknownAirDateFrench() {
+        unknownAirDateCard(tbdLabel: "À déterminer")
+            .padding()
+            .appPreview()
+            .assertSnapshot(testName: "CompactEpisodeCard_UnknownAirDateFrench")
+    }
+
+    func test_shouldShowTheWholeEpisodeNumberGivenTheFrenchTextForAnUnknownAirDate() throws {
+        let english = try XCTUnwrap(ImageRenderer(content: unknownAirDateCard(tbdLabel: "TBD").appPreview()).uiImage)
+        let french = try XCTUnwrap(ImageRenderer(content: unknownAirDateCard(tbdLabel: "À déterminer").appPreview()).uiImage)
+
+        let numberLine = CGRect(x: 110, y: 20, width: 90, height: 30)
+        XCTAssertEqual(try pixels(of: french, in: numberLine), try pixels(of: english, in: numberLine))
+    }
+
+    private func unknownAirDateCard(tbdLabel: String) -> CompactEpisodeCard {
+        CompactEpisodeCard(
+            episodeNumber: "S01 | E05",
+            episodeTitle: "Solitude",
+            imageUrl: nil,
+            isWatched: false,
+            hasAired: false,
+            daysUntilAir: nil,
+            watchedLabel: nil,
+            dayLabelFormat: { _ in "jours" },
+            tbdLabel: tbdLabel,
+            onClick: {},
+            onMarkWatched: {}
+        )
+    }
+
     func test_changesOnlyTheImageOfAnUnwatchedEpisodeWhenSpoilersAreHidden() throws {
         let shown = try render(isWatched: false, hidesSpoilers: false)
         let hidden = try render(isWatched: false, hidesSpoilers: true)
@@ -52,24 +90,32 @@ final class CompactEpisodeCardTest: SnapshotTestCase {
     }
 
     func test_shouldDisableTheCheckOnlyGivenItIsUpdating() throws {
-        try setAccessibilityAutomation(true)
-        defer { try? setAccessibilityAutomation(false) }
-
         XCTAssertTrue(try checkTraits(isUpdating: true).contains(.notEnabled))
         XCTAssertFalse(try checkTraits().contains(.notEnabled))
     }
 
     func test_readsOnlyTheWatchedTextOfAMarkedCard() throws {
-        try setAccessibilityAutomation(true)
-        defer { try? setAccessibilityAutomation(false) }
         let label = "Watched S06E01 · Circle of Life"
 
-        let shown = try withNodes(of: card(isWatched: true, watchedLabel: label)) { nodes in
+        let shown = try withNodes(of: card(isWatched: true, watchedLabel: label).appPreview()) { nodes in
             (labels: nodes.compactMap(\.accessibilityLabel), hasCheck: nodes.contains { identifier(of: $0) == "check" })
         }
 
         XCTAssertTrue(shown.labels.contains(label))
         XCTAssertFalse(shown.hasCheck)
+    }
+
+    func test_shouldNameTheCheckAndAskForTheWatchDateFromVoiceOver() throws {
+        var holds = 0
+
+        let label = try withNodes(of: card(isWatched: false, onLongPress: { holds += 1 }).appPreview()) { nodes in
+            let check = try XCTUnwrap(nodes.first { identifier(of: $0) == "check" }, "The check is not in the accessibility tree.")
+            try perform("Custom watch date", on: check)
+            return check.accessibilityLabel
+        }
+
+        XCTAssertEqual(label, "Mark watched")
+        XCTAssertEqual(holds, 1)
     }
 
     private let episodeImage = CGRect(x: 0, y: 0, width: 100, height: 120)
@@ -98,7 +144,9 @@ final class CompactEpisodeCardTest: SnapshotTestCase {
     private func card(
         isWatched: Bool,
         isUpdating: Bool = false,
-        watchedLabel: String? = nil
+        watchedLabel: String? = nil,
+        showName: String? = nil,
+        onLongPress: (() -> Void)? = nil
     ) -> CompactEpisodeCard {
         CompactEpisodeCard(
             episodeNumber: "S06 | E01",
@@ -111,43 +159,20 @@ final class CompactEpisodeCardTest: SnapshotTestCase {
             dayLabelFormat: { _ in "days" },
             tbdLabel: "TBD",
             markWatchedTestTag: "check",
+            markWatchedLabel: "Mark watched",
+            markWatchedLongPressLabel: "Custom watch date",
             onClick: {},
             onMarkWatched: {},
-            isUpdating: isUpdating
+            onMarkWatchedLongPress: onLongPress,
+            isUpdating: isUpdating,
+            showName: showName
         )
     }
 
     private func checkTraits(isUpdating: Bool = false) throws -> UIAccessibilityTraits {
-        try withNodes(of: card(isWatched: true, isUpdating: isUpdating)) { nodes in
+        try withNodes(of: card(isWatched: true, isUpdating: isUpdating).appPreview()) { nodes in
             let check = nodes.first { identifier(of: $0) == "check" }
             return try XCTUnwrap(check, "The check button is not in the accessibility tree.").accessibilityTraits
         }
-    }
-
-    private func withNodes<Result>(of card: CompactEpisodeCard, read: ([NSObject]) throws -> Result) rethrows -> Result {
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
-        window.rootViewController = UIHostingController(rootView: card.appPreview())
-        window.makeKeyAndVisible()
-        defer { window.isHidden = true }
-        window.layoutIfNeeded()
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
-        return try read(nodes(window))
-    }
-
-    private func identifier(of node: NSObject) -> String? {
-        let identifier = #selector(getter: UIAccessibilityIdentification.accessibilityIdentifier)
-        return node.responds(to: identifier) ? node.value(forKey: "accessibilityIdentifier") as? String : nil
-    }
-
-    private func nodes(_ root: NSObject) -> [NSObject] {
-        let children = (root.accessibilityElements as? [NSObject]) ?? (root as? UIView)?.subviews ?? []
-        return [root] + children.flatMap(nodes)
-    }
-
-    private func setAccessibilityAutomation(_ isOn: Bool) throws {
-        let root = ProcessInfo.processInfo.environment["IPHONE_SIMULATOR_ROOT"] ?? ""
-        let library = try XCTUnwrap(dlopen(root + "/usr/lib/libAccessibility.dylib", RTLD_NOW))
-        let symbol = try XCTUnwrap(dlsym(library, "_AXSSetAutomationEnabled"))
-        unsafeBitCast(symbol, to: (@convention(c) (Int32) -> Void).self)(isOn ? 1 : 0)
     }
 }
