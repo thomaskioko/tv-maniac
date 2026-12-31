@@ -200,6 +200,7 @@ graph TB
   :domain:episode --> :data:rewatch:api
   :domain:episode --> :data:user:api
   :domain:episode --> :domain:rewatch
+  :domain:episode --> :i18n:api
   :domain:ratings --> :core:base
   :domain:ratings --> :data:datastore:api
   :domain:ratings --> :data:episode:api

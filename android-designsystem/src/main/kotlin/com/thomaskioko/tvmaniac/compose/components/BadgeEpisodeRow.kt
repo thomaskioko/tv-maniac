@@ -1,4 +1,4 @@
-package com.thomaskioko.tvmaniac.continuewatching.ui
+package com.thomaskioko.tvmaniac.compose.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,59 +22,49 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import com.thomaskioko.tvmaniac.compose.components.EpisodeRowMenu
-import com.thomaskioko.tvmaniac.compose.components.EpisodeRowMenuItem
-import com.thomaskioko.tvmaniac.compose.components.MarkWatchedButton
-import com.thomaskioko.tvmaniac.compose.components.NewBadge
-import com.thomaskioko.tvmaniac.compose.components.PosterCard
-import com.thomaskioko.tvmaniac.compose.components.PremiereBadge
-import com.thomaskioko.tvmaniac.compose.components.TextTitlePill
-import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
-import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
-import com.thomaskioko.tvmaniac.compose.components.WatchedRowOverlay
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
-import com.thomaskioko.tvmaniac.continuewatching.presenter.model.EpisodeBadge
-import com.thomaskioko.tvmaniac.continuewatching.presenter.model.UpNextEpisodeItem
-import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.testtags.episodetracking.EpisodeActionsTestTags
-import com.thomaskioko.tvmaniac.testtags.myshows.MyShowsTestTags
-import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 @Composable
-internal fun ContinueWatchingUpNextListItem(
-    item: UpNextEpisodeItem,
-    premiereLabel: String,
-    newLabel: String,
-    onItemClicked: () -> Unit,
-    onShowTitleClicked: (Long) -> Unit,
+public fun BadgeEpisodeRow(
+    episodeId: Long,
+    showName: String,
+    episodeNumber: String,
+    remainingEpisodes: Long,
+    episodeTitle: String,
+    imageUrl: String?,
+    premiereLabel: String?,
+    newLabel: String?,
+    watchedLabel: String?,
+    menuItems: ImmutableList<EpisodeRowMenuItem>,
+    testTag: String,
+    onClick: () -> Unit,
+    onShowTitleClick: () -> Unit,
     onMarkWatched: () -> Unit,
-    onMenuItemClick: (EpisodeMenuItem) -> Unit,
     modifier: Modifier = Modifier,
     onMarkWatchedLongPress: (() -> Unit)? = null,
     isUpdating: Boolean = false,
 ) {
-    val menuItems = item.menuItems.map { model ->
-        EpisodeRowMenuItem(model.item.name, model.label, model.isDestructive, model.startsGroup) { onMenuItemClick(model.item) }
-    }.toImmutableList()
-
     EpisodeRowMenu(
-        episodeId = item.episodeId,
+        episodeId = episodeId,
         items = menuItems,
         modifier = modifier,
-        onClick = onItemClicked,
+        onClick = onClick,
     ) { gestures, openMenu ->
         WatchedRowOverlay(
-            watchedLabel = item.watchedLabel,
+            watchedLabel = watchedLabel,
             shape = MaterialTheme.shapes.small,
-            testTag = EpisodeActionsTestTags.watchedRow(item.episodeId),
+            testTag = EpisodeActionsTestTags.watchedRow(episodeId),
         ) {
             Card(
                 shape = MaterialTheme.shapes.small,
                 modifier = Modifier
                     .clip(MaterialTheme.shapes.small)
                     .then(gestures)
-                    .testTag(MyShowsTestTags.showCard(item.showId)),
+                    .testTag(testTag),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
@@ -84,9 +74,9 @@ internal fun ContinueWatchingUpNextListItem(
                     verticalAlignment = Alignment.Top,
                 ) {
                     PosterCard(
-                        imageUrl = item.stillImage ?: item.showPoster,
+                        imageUrl = imageUrl,
                         blurContent = LocalBlurUnwatchedEnabled.current,
-                        onClick = onItemClicked,
+                        onClick = onClick,
                         onLongClick = openMenu,
                         modifier = Modifier
                             .width(100.dp)
@@ -100,8 +90,8 @@ internal fun ContinueWatchingUpNextListItem(
                             .padding(vertical = TvManiacSpacing.xSmall, horizontal = TvManiacSpacing.medium),
                     ) {
                         TextTitlePill(
-                            showName = item.showName,
-                            onClick = { onShowTitleClicked(item.showId) },
+                            showName = showName,
+                            onClick = onShowTitleClick,
                             onLongClick = openMenu,
                         )
 
@@ -112,15 +102,15 @@ internal fun ContinueWatchingUpNextListItem(
                             horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
                         ) {
                             Text(
-                                text = item.episodeNumberFormatted,
+                                text = episodeNumber,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
-                            if (item.remainingEpisodes > 0) {
+                            if (remainingEpisodes > 0) {
                                 Text(
-                                    text = "+${item.remainingEpisodes}",
+                                    text = "+$remainingEpisodes",
                                     maxLines = 1,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
@@ -130,7 +120,7 @@ internal fun ContinueWatchingUpNextListItem(
 
                         Text(
                             modifier = Modifier.padding(top = TvManiacSpacing.xxSmall),
-                            text = item.episodeTitle,
+                            text = episodeTitle,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodySmall,
@@ -142,11 +132,8 @@ internal fun ContinueWatchingUpNextListItem(
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
                         ) {
-                            when (item.badge) {
-                                EpisodeBadge.PREMIERE -> PremiereBadge(text = premiereLabel)
-                                EpisodeBadge.NEW -> NewBadge(text = newLabel)
-                                null -> {}
-                            }
+                            premiereLabel?.let { PremiereBadge(text = it) }
+                            newLabel?.let { NewBadge(text = it) }
                         }
                     }
 
@@ -168,28 +155,21 @@ internal fun ContinueWatchingUpNextListItem(
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)
 @Composable
-private fun ContinueWatchingUpNextListItemPreview() {
-    ContinueWatchingUpNextListItem(
-        item = UpNextEpisodeItem(
-            showId = 1L,
-            showName = "The Walking Dead: Daryl Dixon",
-            showPoster = "/poster.jpg",
-            episodeId = 123L,
-            episodeTitle = "L'âme Perdue",
-            episodeNumberFormatted = "S02 | E01",
-            seasonId = 1L,
-            seasonNumber = 2,
-            episodeNumber = 1,
-            runtime = "45 min",
-            stillImage = "/still.jpg",
-            overview = "Daryl washes ashore in France.",
-            remainingEpisodes = 7,
-        ),
-        premiereLabel = "PREMIERE",
+private fun BadgeEpisodeRowPreview() {
+    BadgeEpisodeRow(
+        episodeId = 123L,
+        showName = "The Walking Dead: Daryl Dixon",
+        episodeNumber = "S02 | E01",
+        remainingEpisodes = 7L,
+        episodeTitle = "L'âme Perdue",
+        imageUrl = "/still.jpg",
+        premiereLabel = null,
         newLabel = "NEW",
-        onItemClicked = {},
-        onShowTitleClicked = {},
+        watchedLabel = null,
+        menuItems = persistentListOf(),
+        testTag = "",
+        onClick = {},
+        onShowTitleClick = {},
         onMarkWatched = {},
-        onMenuItemClick = {},
     )
 }

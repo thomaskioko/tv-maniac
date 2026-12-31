@@ -24,6 +24,7 @@ kmp_module(
         "//data/rewatch/api",
         "//data/user/api",
         "//domain/rewatch",
+        "//i18n/api",
     ],
     maven_deps = [
         "dev_zacsweers_metro_runtime",

@@ -3,7 +3,6 @@ import DesignSystem
 import Models
 import SwiftUI
 import TvManiacKit
-import UpNext
 
 struct UpNextPageContent: View {
     @Environment(\.appTheme) private var theme
@@ -46,13 +45,25 @@ struct UpNextPageContent: View {
                 LazyVStack(spacing: theme.spacing.small, pinnedViews: [.sectionHeaders]) {
                     Section {
                         ForEach(episodesSwift, id: \.showId) { episode in
-                            UpNextListItemView(
-                                episode: episode,
-                                onItemClicked: { _, episodeId in
-                                    presenter.dispatch(action: UpNextEpisodeClicked(episodeId: episodeId))
+                            ProgressEpisodeRow(
+                                showName: episode.showName,
+                                episodeNumber: episode.episodeNumber,
+                                remainingEpisodes: Int64(episode.remainingEpisodes),
+                                runtime: episode.runtime,
+                                episodeTitle: episode.episodeTitle,
+                                imageUrl: episode.imageUrl,
+                                watchedCount: episode.watchedCount,
+                                totalCount: episode.totalCount,
+                                watchedLabel: episode.watchedLabel,
+                                menuItems: menuItems(for: episode.episodeId),
+                                testTag: UpNextTestTags.shared.episodeRow(showId: episode.showId),
+                                markWatchedTestTag: UpNextTestTags.shared.watchedButton(showId: episode.showId),
+                                watchedRowTag: EpisodeActionsTestTags.shared.watchedRow(episodeId: episode.episodeId),
+                                onClick: {
+                                    presenter.dispatch(action: UpNextEpisodeClicked(episodeId: episode.episodeId))
                                 },
-                                onShowTitleClicked: { showId in
-                                    presenter.dispatch(action: OpenShow(showId: showId))
+                                onShowTitleClick: {
+                                    presenter.dispatch(action: OpenShow(showId: episode.showId))
                                 },
                                 onMarkWatched: {
                                     presenter.dispatch(action: MarkWatched(
@@ -70,11 +81,7 @@ struct UpNextPageContent: View {
                                         episodeNumber: episode.episodeNumberValue
                                     ))
                                 },
-                                isUpdating: uiState.updatingEpisodeIds.contains(KotlinLong(value: episode.episodeId)),
-                                menuItems: menuItems(for: episode.episodeId),
-                                rowTag: UpNextTestTags.shared.episodeRow(showId: episode.showId),
-                                watchedButtonTag: UpNextTestTags.shared.watchedButton(showId: episode.showId),
-                                watchedRowTag: EpisodeActionsTestTags.shared.watchedRow(episodeId: episode.episodeId)
+                                isUpdating: uiState.updatingEpisodeIds.contains(KotlinLong(value: episode.episodeId))
                             )
                         }
                     } header: {

@@ -1,4 +1,4 @@
-package com.thomaskioko.tvmaniac.discover.ui.component
+package com.thomaskioko.tvmaniac.compose.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -27,24 +27,23 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
-import com.thomaskioko.tvmaniac.compose.components.AsyncImageComposable
-import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
-import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.LocalLandscapeWidthScale
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacElevation
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
-import com.thomaskioko.tvmaniac.discover.presenter.model.NextEpisodeUiModel
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.label_action_more
 import com.thomaskioko.tvmaniac.i18n.resolve
-import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
 
 @Composable
-internal fun NextEpisodeCard(
-    episode: NextEpisodeUiModel,
+public fun PosterEpisodeCard(
+    showName: String,
+    episodeNumber: String,
+    imageUrl: String?,
+    runtime: String?,
+    testTag: String,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -70,10 +69,10 @@ internal fun NextEpisodeCard(
                     onLongClick = onLongClick,
                     hapticFeedbackEnabled = LocalHapticFeedbackEnabled.current,
                 )
-                .testTag(DiscoverTestTags.upNextCard(episode.showId)),
+                .testTag(testTag),
         ) {
             AsyncImageComposable(
-                model = episode.imageUrl,
+                model = imageUrl,
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxSize()
@@ -106,7 +105,7 @@ internal fun NextEpisodeCard(
                 verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
             ) {
                 Text(
-                    text = episode.showName,
+                    text = showName,
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
                     maxLines = 1,
@@ -114,14 +113,14 @@ internal fun NextEpisodeCard(
                 )
 
                 Text(
-                    text = episode.episodeNumberFormatted,
+                    text = episodeNumber,
                     style = MaterialTheme.typography.labelLarge,
                     color = Color.White.copy(alpha = 0.8f),
                     maxLines = 1,
                 )
             }
 
-            episode.runtime?.let { runtime ->
+            runtime?.let { runtime ->
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -146,23 +145,14 @@ internal fun NextEpisodeCard(
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)
 @Composable
-private fun NextEpisodeCardPreview() {
-    NextEpisodeCard(
+private fun PosterEpisodeCardPreview() {
+    PosterEpisodeCard(
         modifier = Modifier.wrapContentSize(),
-        episode = NextEpisodeUiModel(
-            showId = 1L,
-            showName = "The Walking Dead: Daryl Dixon",
-            imageUrl = "/still.jpg",
-            episodeId = 123L,
-            episodeTitle = "L'âme Perdue",
-            episodeNumberFormatted = "S02E01",
-            seasonId = 1L,
-            seasonNumber = 2,
-            episodeNumber = 1,
-            runtime = "45 min",
-            overview = "Daryl washes ashore in France and struggles to piece together how he got there and why.",
-            isNew = true,
-        ),
+        showName = "The Walking Dead: Daryl Dixon",
+        episodeNumber = "S02E01",
+        imageUrl = "/still.jpg",
+        runtime = "45 min",
+        testTag = "",
         onClick = {},
         onLongClick = {},
     )
