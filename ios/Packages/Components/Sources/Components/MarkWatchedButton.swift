@@ -14,6 +14,7 @@ public struct MarkWatchedButton: View {
     private let testTag: String?
     private let onToggle: () -> Void
     private let onLongPress: (() -> Void)?
+    private var isOutlined = false
 
     public init(
         size: CGFloat,
@@ -61,20 +62,36 @@ public struct MarkWatchedButton: View {
         )
     }
 
+    func outlined() -> MarkWatchedButton {
+        var button = self
+        button.isOutlined = true
+        return button
+    }
+
     private var circle: some View {
         ZStack {
-            Circle()
-                .fill(isWatched ? .appSuccess : .appGrey)
+            ring
                 .frame(width: size, height: size)
             if isUpdating {
                 ProgressView()
                     .progressViewStyle(.circular)
-                    .tint(theme.colors.onPrimary)
-            } else {
+                    .tint(isOutlined ? theme.colors.onScrim : theme.colors.onPrimary)
+            } else if isWatched || !isOutlined {
                 Image(systemName: "checkmark")
                     .textStyle(checkmarkStyle ?? theme.typography.titleSmall)
                     .foregroundStyle(checkmarkColor)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var ring: some View {
+        if isOutlined, !isWatched {
+            Circle()
+                .strokeBorder(.appOnScrim, lineWidth: isUpdating ? 0 : 2)
+        } else {
+            Circle()
+                .fill(isWatched ? .appSuccess : .appGrey)
         }
     }
 }

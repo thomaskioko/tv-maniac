@@ -23,9 +23,17 @@ struct ShowDetailsSeasonEpisodesSection: View {
             title: String(.title_continue_tracking),
             episodes: Array(state.continueTrackingEpisodes).map { $0.toSwift() },
             scrollIndex: Int(state.continueTrackingScrollIndex),
+            cardStyle: state.cardStyle.toSwift(),
+            cardStyleLabel: state.cardStyleLabel,
             dayLabelFormat: { count in String(.day_label, quantity: count) },
             tbdLabel: String(.label_tbd),
+            markWatchedLabel: String(.label_episode_action_mark_watched),
+            markUnwatchedLabel: String(.label_episode_action_mark_unwatched),
+            markWatchedLongPressLabel: String(.label_settings_custom_watch_date),
+            moreLabel: String(.label_action_more),
+            watchedMarkLabel: String(.label_watched),
             openHint: String(.title_go_to_episode),
+            onCardStyleClick: { presenter.dispatch(action: ShowDetailsCardStyleToggled()) },
             onOpen: { episode in
                 presenter.dispatch(action: ContinueTrackingEpisodeClicked(episodeId: episode.episodeId))
             },
@@ -58,7 +66,9 @@ struct ShowDetailsSeasonEpisodesSection: View {
             watchedRowTag: { EpisodeActionsTestTags.shared.watchedRow(episodeId: $0) },
             sectionTag: ShowDetailsTestTags.shared.CONTINUE_TRACKING_SECTION_TEST_TAG,
             listTag: ShowDetailsTestTags.shared.CONTINUE_TRACKING_LIST_TEST_TAG,
-            cardTag: { ShowDetailsTestTags.shared.continueTrackingCard(episodeId: $0) }
+            cardTag: { ShowDetailsTestTags.shared.continueTrackingCard(episodeId: $0) },
+            menuButtonTag: { ShowDetailsTestTags.shared.continueTrackingMenuButton(episodeId: $0) },
+            cardStyleButtonTag: ShowDetailsTestTags.shared.CONTINUE_TRACKING_CARD_STYLE_BUTTON_TEST_TAG
         )
         SeasonProgressSection(
             title: String(.title_season_details),
