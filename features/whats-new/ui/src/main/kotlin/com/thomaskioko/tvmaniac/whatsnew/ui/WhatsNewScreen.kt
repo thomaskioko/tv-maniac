@@ -19,7 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,6 +48,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.thomaskioko.tvmaniac.compose.components.FilledTextButton
+import com.thomaskioko.tvmaniac.compose.components.ScrimButton
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
@@ -64,6 +64,7 @@ import kotlin.math.roundToInt
 
 private val MaxContentWidth = 500.dp
 private const val WORK_SANS_CAP_HEIGHT = 0.66f
+private const val CLOSE_CIRCLE_ALPHA = 0.12f
 
 @SheetUi(presenter = WhatsNewPresenter::class, parentScope = ActivityScope::class)
 @Composable
@@ -187,17 +188,20 @@ private fun CloseButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    IconButton(
-        onClick = onClick,
-        modifier = modifier
-            .padding(horizontal = TvManiacSpacing.xSmall, vertical = TvManiacSpacing.xxSmall)
-            .testTag(WhatsNewTestTags.CLOSE_BUTTON_TEST_TAG),
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.Close,
-            contentDescription = label,
-            tint = MaterialTheme.colorScheme.onSurface,
-        )
+    val iconColor = MaterialTheme.colorScheme.onSurface
+
+    Box(modifier = modifier.padding(horizontal = TvManiacSpacing.small, vertical = TvManiacSpacing.xxSmall)) {
+        ScrimButton(
+            onClick = onClick,
+            containerColor = iconColor.copy(alpha = CLOSE_CIRCLE_ALPHA),
+            modifier = Modifier.testTag(WhatsNewTestTags.CLOSE_BUTTON_TEST_TAG),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Close,
+                contentDescription = label,
+                tint = iconColor,
+            )
+        }
     }
 }
 

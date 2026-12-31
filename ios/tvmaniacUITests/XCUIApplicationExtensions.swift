@@ -294,6 +294,10 @@ extension XCUIElement {
         check(timeout: timeout) { exists && isHittable }
     }
 
+    func waitForValue(_ expected: String, timeout: TimeInterval) -> Bool {
+        check(timeout: timeout) { value as? String == expected }
+    }
+
     func waitToStopMoving(timeout: TimeInterval) -> Bool {
         var lastFrame = CGRect.null
         return check(timeout: timeout) {

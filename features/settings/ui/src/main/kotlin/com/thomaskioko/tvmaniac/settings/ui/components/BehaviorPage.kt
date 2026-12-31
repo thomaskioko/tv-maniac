@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.EditCalendar
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.StarRate
@@ -25,6 +26,7 @@ import com.thomaskioko.tvmaniac.settings.presenter.MultiplePlaysToggled
 import com.thomaskioko.tvmaniac.settings.presenter.QuickRateToggled
 import com.thomaskioko.tvmaniac.settings.presenter.SettingsActions
 import com.thomaskioko.tvmaniac.settings.presenter.SettingsState
+import com.thomaskioko.tvmaniac.settings.presenter.WhatsNewToggled
 import com.thomaskioko.tvmaniac.settings.presenter.YoutubeToggled
 import com.thomaskioko.tvmaniac.settings.ui.SettingsGroup
 import com.thomaskioko.tvmaniac.settings.ui.SettingsGroupDivider
@@ -111,6 +113,15 @@ internal fun BehaviorPage(
                     description = state.labels.youtubeDescription,
                     checked = state.openTrailersInYoutube,
                     onCheckedChange = { onAction(YoutubeToggled(it)) },
+                )
+                SettingsGroupDivider()
+                SwitchRow(
+                    modifier = Modifier.testTag(SettingsTestTags.WHATS_NEW_TOGGLE_TEST_TAG),
+                    icon = Icons.AutoMirrored.Filled.FormatListBulleted,
+                    title = state.labels.showWhatsNewTitle,
+                    description = state.labels.showWhatsNewDescription,
+                    checked = state.whatsNewEnabled,
+                    onCheckedChange = { onAction(WhatsNewToggled(it)) },
                 )
             }
         }

@@ -53,6 +53,8 @@ internal class SettingsLabelsMapper(
         customWatchDateDescription = localizer.getString(StringResourceKey.LabelSettingsCustomWatchDateDescription),
         multiplePlaysTitle = localizer.getString(StringResourceKey.LabelSettingsMultiplePlays),
         multiplePlaysDescription = localizer.getString(StringResourceKey.LabelSettingsMultiplePlaysDescription),
+        showWhatsNewTitle = localizer.getString(StringResourceKey.LabelSettingsShowWhatsNew),
+        showWhatsNewDescription = localizer.getString(StringResourceKey.LabelSettingsShowWhatsNewDescription),
         youtubeTitle = localizer.getString(StringResourceKey.LabelSettingsYoutube),
         youtubeDescription = localizer.getString(StringResourceKey.LabelSettingsYoutubeDescription),
         episodeNotificationsTitle = localizer.getString(StringResourceKey.LabelSettingsEpisodeNotifications),

@@ -287,6 +287,7 @@
     <string name="settings_about_source_code">Code source</string>
     <string name="label_whats_new_title">Nouveautés</string>
     <string name="button_whats_new_continue">Continuer</string>
+    <string name="label_whats_new_settings_hint">Vous pouvez désactiver cette option dans %1$s > %2$s.</string>
     <string name="settings_about_website">Site web</string>
     <string name="settings_about_section_title">À propos</string>
 
@@ -352,6 +353,8 @@
     <string name="label_settings_custom_watch_date_description">Choisir la date et l\'heure lors du marquage d\'un épisode, d\'une saison ou d\'une série comme vu</string>
     <string name="label_settings_quick_rate">Notation Rapide</string>
     <string name="label_settings_quick_rate_description">Demander une note dès qu\'un épisode est marqué comme vu</string>
+    <string name="label_settings_show_whats_new">Afficher les nouveautés</string>
+    <string name="label_settings_show_whats_new_description">Voir les principaux changements une fois après une mise à jour</string>
     <string name="label_settings_multiple_plays">Visionnages multiples</string>
     <string name="label_settings_multiple_plays_description">Permettre de marquer une série comme vue plusieurs fois et compter les revisionnages</string>
 

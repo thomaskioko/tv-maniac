@@ -289,6 +289,7 @@
     <string name="settings_about_source_code">Quellcode</string>
     <string name="label_whats_new_title">Neuigkeiten</string>
     <string name="button_whats_new_continue">Weiter</string>
+    <string name="label_whats_new_settings_hint">Du kannst das unter %1$s > %2$s ausschalten.</string>
     <string name="settings_about_website">Webseite</string>
     <string name="settings_about_section_title">Über</string>
 
@@ -354,6 +355,8 @@
     <string name="label_settings_custom_watch_date_description">Datum und Uhrzeit wählen, wenn eine Episode, Staffel oder Serie als gesehen markiert wird</string>
     <string name="label_settings_quick_rate">Schnellbewertung</string>
     <string name="label_settings_quick_rate_description">Nach einer Bewertung fragen, sobald eine Episode als gesehen markiert wird</string>
+    <string name="label_settings_show_whats_new">Neuigkeiten anzeigen</string>
+    <string name="label_settings_show_whats_new_description">Die wichtigsten Änderungen einmal nach einem Update sehen</string>
     <string name="label_settings_multiple_plays">Mehrfaches Ansehen</string>
     <string name="label_settings_multiple_plays_description">Eine Serie mehr als einmal als gesehen markieren und die Wiederholungen zählen</string>
 

@@ -39,6 +39,7 @@ public class FakeDatastoreRepository : DatastoreRepository {
     private val librarySortOptionFlow = MutableStateFlow("ADDED_DESC")
 
     private val seenHighlightsFlow = MutableStateFlow<Set<String>?>(null)
+    private val whatsNewEnabledFlow = MutableStateFlow(true)
 
     public fun setSeenHighlights(highlights: Set<String>?) {
         seenHighlightsFlow.value = highlights
@@ -365,4 +366,10 @@ public class FakeDatastoreRepository : DatastoreRepository {
     }
 
     override fun observeSeenHighlights(): Flow<Set<String>?> = seenHighlightsFlow.asStateFlow()
+
+    override suspend fun saveWhatsNewEnabled(enabled: Boolean) {
+        whatsNewEnabledFlow.value = enabled
+    }
+
+    override fun observeWhatsNewEnabled(): Flow<Boolean> = whatsNewEnabledFlow.asStateFlow()
 }

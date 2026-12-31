@@ -34,6 +34,32 @@ final class SettingsNavigationTests: XCTestCase {
             "The behavior page never showed the quick rate toggle."
         )
         quickRateToggle.tap()
+
+        let whatsNewToggle = app.switches[SettingsTestTags.shared.WHATS_NEW_TOGGLE_TEST_TAG]
+        app.scrollUntilHittable(whatsNewToggle)
+        XCTAssertEqual(whatsNewToggle.value as? String, "1", "Show What's New was not on for a new install.")
+        whatsNewToggle.tap()
+        XCTAssertTrue(
+            whatsNewToggle.waitForValue("0", timeout: UITestTimeouts.screen),
+            "Show What's New did not turn off."
+        )
+        app.leaveSettingsPage()
+
+        app.openSettingsPage(SettingsTestTags.shared.GENERAL_BEHAVIOR_ROW_TEST_TAG)
+        app.scrollUntilHittable(whatsNewToggle)
+        XCTAssertTrue(
+            whatsNewToggle.waitForValue("0", timeout: UITestTimeouts.screen),
+            "Show What's New was on again after the behavior page opened again."
+        )
+        whatsNewToggle.tap()
+        app.leaveSettingsPage()
+
+        app.openSettingsPage(SettingsTestTags.shared.GENERAL_BEHAVIOR_ROW_TEST_TAG)
+        app.scrollUntilHittable(whatsNewToggle)
+        XCTAssertTrue(
+            whatsNewToggle.waitForValue("1", timeout: UITestTimeouts.screen),
+            "Show What's New did not stay on after it was switched on again."
+        )
         app.leaveSettingsPage()
 
         app.openSettingsPage(SettingsTestTags.shared.ABOUT_INFO_ROW_TEST_TAG)
@@ -86,6 +112,10 @@ final class SettingsNavigationTests: XCTestCase {
             "What's New never showed the highlight \"\(title)\"."
         )
         XCTAssertEqual(highlight.label, "\(title), \(sentence)")
+        XCTAssertTrue(
+            app.staticTexts["You can turn this off in Settings > Behavior."].exists,
+            "What's New never said where to turn it off."
+        )
 
         let continueButton = app.buttons[WhatsNewTestTags.shared.CONTINUE_BUTTON_TEST_TAG]
         let continueFrame = continueButton.frame
@@ -103,7 +133,10 @@ final class SettingsNavigationTests: XCTestCase {
 
         app.openSettingsPage(SettingsTestTags.shared.INFO_WHATS_NEW_ROW_TEST_TAG)
         app.awaitScreen(WhatsNewTestTags.shared.SCREEN_TEST_TAG)
-        app.buttons[WhatsNewTestTags.shared.CLOSE_BUTTON_TEST_TAG].tap()
+        let closeButton = app.buttons[WhatsNewTestTags.shared.CLOSE_BUTTON_TEST_TAG]
+        XCTAssertGreaterThanOrEqual(closeButton.frame.width, 44, "The close icon is too narrow to tap with ease.")
+        XCTAssertGreaterThanOrEqual(closeButton.frame.height, 44, "The close icon is too low to tap with ease.")
+        closeButton.tap()
         XCTAssertTrue(
             screen.waitToDisappear(timeout: UITestTimeouts.screen),
             "The close icon did not close What's New."

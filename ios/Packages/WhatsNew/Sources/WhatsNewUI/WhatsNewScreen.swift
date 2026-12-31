@@ -47,18 +47,20 @@ public struct WhatsNewScreen: View {
     }
 
     private var closeButton: some View {
-        Button(action: onDismiss) {
-            Image(systemName: "xmark")
-                .foregroundStyle(theme.colors.onSurface)
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .frame(width: DimensionConstants.closeTargetSize, height: DimensionConstants.closeTargetSize)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        let targetInset = (DimensionConstants.closeTargetSize - DimensionConstants.closeCircleSize) / 2
+
+        return CircularButton(
+            iconName: "xmark",
+            width: DimensionConstants.closeCircleSize,
+            height: DimensionConstants.closeCircleSize,
+            containerColor: theme.colors.onSurface.opacity(0.12),
+            minTargetSize: DimensionConstants.closeTargetSize,
+            action: onDismiss
+        )
         .accessibilityLabel(state.closeLabel)
         .testTag(tags.closeButton)
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.horizontal, theme.spacing.xSmall)
+        .padding(.horizontal, theme.spacing.large - targetInset)
         .padding(.vertical, theme.spacing.xxSmall)
     }
 
@@ -137,6 +139,7 @@ public struct WhatsNewScreen: View {
 
 private enum DimensionConstants {
     static let maxContentWidth: CGFloat = 500
+    static let closeCircleSize: CGFloat = 40
     static let closeTargetSize: CGFloat = 44
 }
 

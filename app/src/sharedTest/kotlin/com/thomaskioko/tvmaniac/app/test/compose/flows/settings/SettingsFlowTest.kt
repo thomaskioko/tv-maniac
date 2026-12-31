@@ -546,6 +546,36 @@ internal class SettingsFlowTest : BaseAppFlowTest() {
     }
 
     @Test
+    fun givenSettings_whenWhatsNewSwitchedOff_thenItStaysOff() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertDiscoverScreenDisplayed()
+
+        scenarios.stubUsersMeUnauthorized()
+
+        homeRobot
+            .clickProfileTab()
+            .assertTabSelected(HomeTestTags.PROFILE_TAB)
+
+        profileRobot
+            .assertSignInButtonDisplayed()
+            .clickSettingsButton()
+
+        settingsRobot
+            .assertSettingsScreenDisplayed()
+            .openBehaviorPage()
+            .scrollToWhatsNewToggle()
+            .assertWhatsNewEnabled()
+            .clickWhatsNewToggle()
+            .assertWhatsNewDisabled()
+            .clickBackButton()
+            .openBehaviorPage()
+            .scrollToWhatsNewToggle()
+            .assertWhatsNewDisabled()
+    }
+
+    @Test
     fun givenHighlights_whenWhatsNewRowClicked_thenScreenOpensAndOpensAgain() = runAppFlowTest(
         beforeLaunch = {
             fakeWhatsNewConfig.setHighlights(
@@ -578,6 +608,7 @@ internal class SettingsFlowTest : BaseAppFlowTest() {
             .assertScreenDisplayed()
             .assertHighlight(index = 0, title = "Meet the cast")
             .assertHighlight(index = 1, title = "Episode shortcuts")
+            .assertSettingsHint("You can turn this off in Settings > Behavior.")
             .clickContinue()
             .assertScreenDoesNotExist()
 

@@ -133,4 +133,5 @@ public data class BackupPreferences(
     @SerialName("customWatchDateEnabled") val customWatchDateEnabled: Boolean? = null,
     @SerialName("castListStyle") val castListStyle: String? = null,
     @SerialName("episodeCardStyle") val episodeCardStyle: String? = null,
+    @SerialName("whatsNewEnabled") val whatsNewEnabled: Boolean? = null,
 )

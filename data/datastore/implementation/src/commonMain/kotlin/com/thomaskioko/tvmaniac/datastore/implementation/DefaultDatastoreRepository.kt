@@ -564,6 +564,17 @@ public class DefaultDatastoreRepository(
             preferences[KEY_WHATS_NEW_SEEN_HIGHLIGHTS]
         }
 
+    override suspend fun saveWhatsNewEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[KEY_WHATS_NEW_ENABLED] = enabled
+        }
+    }
+
+    override fun observeWhatsNewEnabled(): Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[KEY_WHATS_NEW_ENABLED] ?: true
+        }
+
     private fun String?.toPosterWidth(): PosterWidth =
         when (this) {
             PosterWidth.COMPACT.name -> PosterWidth.COMPACT
@@ -613,6 +624,7 @@ public class DefaultDatastoreRepository(
             stringSetPreferencesKey("hidden_discover_sections")
         public val KEY_WHATS_NEW_SEEN_HIGHLIGHTS: Preferences.Key<Set<String>> =
             stringSetPreferencesKey("whats_new_seen_highlights")
+        public val KEY_WHATS_NEW_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("whats_new_enabled")
         public val KEY_FONT_SIZE_PERCENT: Preferences.Key<Int> = intPreferencesKey("font_size_percent")
         public val KEY_POSTER_WIDTH: Preferences.Key<String> = stringPreferencesKey("poster_width")
         public val KEY_LANDSCAPE_WIDTH: Preferences.Key<String> = stringPreferencesKey("landscape_width")

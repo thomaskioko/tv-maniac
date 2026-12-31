@@ -22,7 +22,10 @@ public class WhatsNewInteractor(
             markSeen()
             return false
         }
-        return buildLines().any { it !in seenLines }
+        if (buildLines().all { it in seenLines }) return false
+        val enabled = datastoreRepository.observeWhatsNewEnabled().first()
+        if (!enabled) markSeen()
+        return enabled
     }
 
     public suspend fun highlights(unseenOnly: Boolean): List<Highlight> {

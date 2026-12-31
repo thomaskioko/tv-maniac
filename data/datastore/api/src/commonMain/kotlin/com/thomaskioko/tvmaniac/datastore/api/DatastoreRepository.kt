@@ -597,4 +597,18 @@ public interface DatastoreRepository {
      * build with What's New. An empty set when a build with What's New has started before and had no highlights.
      */
     public fun observeSeenHighlights(): Flow<Set<String>?>
+
+    /**
+     * Saves whether What's New shows once after an update.
+     *
+     * @param enabled Whether What's New shows.
+     */
+    public suspend fun saveWhatsNewEnabled(enabled: Boolean)
+
+    /**
+     * Observes whether What's New shows once after an update.
+     *
+     * @return A Flow of Boolean, true if What's New shows. Defaults to true.
+     */
+    public fun observeWhatsNewEnabled(): Flow<Boolean>
 }

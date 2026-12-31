@@ -266,6 +266,7 @@ public class DefaultBackupRepository(
         customWatchDateEnabled = datastoreRepository.observeCustomWatchDateEnabled().first(),
         castListStyle = datastoreRepository.observeCastListStyle().first().name,
         episodeCardStyle = datastoreRepository.observeEpisodeCardStyle().first().name,
+        whatsNewEnabled = datastoreRepository.observeWhatsNewEnabled().first(),
     )
 
     private suspend fun writePreferences(preferences: BackupPreferences) {
@@ -297,6 +298,7 @@ public class DefaultBackupRepository(
         preferences.quickRateEnabled?.let { datastoreRepository.saveQuickRateEnabled(it) }
         preferences.multiplePlaysEnabled?.let { datastoreRepository.saveMultiplePlaysEnabled(it) }
         preferences.customWatchDateEnabled?.let { datastoreRepository.saveCustomWatchDateEnabled(it) }
+        preferences.whatsNewEnabled?.let { datastoreRepository.saveWhatsNewEnabled(it) }
     }
 
     private inline fun <reified T : Enum<T>> enumOrNull(name: String?): T? =

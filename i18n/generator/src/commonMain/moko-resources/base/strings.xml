@@ -231,6 +231,8 @@
     <string name="label_settings_custom_watch_date_description">Choose the date and time when marking an episode, season or show as watched</string>
     <string name="label_settings_quick_rate">Quick Rate</string>
     <string name="label_settings_quick_rate_description">Show rating prompt after marking an episode as watched</string>
+    <string name="label_settings_show_whats_new">Show What\'s New</string>
+    <string name="label_settings_show_whats_new_description">See the main changes once after an update</string>
     <string name="label_settings_multiple_plays">Multiple plays</string>
     <string name="label_settings_multiple_plays_description">Let a show be marked watched more than once, and count the rewatches</string>
 
@@ -333,6 +335,7 @@
     <string name="settings_about_source_code">Source Code</string>
     <string name="label_whats_new_title">What\'s New</string>
     <string name="button_whats_new_continue">Continue</string>
+    <string name="label_whats_new_settings_hint">You can turn this off in %1$s > %2$s.</string>
     <string name="settings_about_website">Website</string>
     <string name="settings_about_section_title">About</string>
 

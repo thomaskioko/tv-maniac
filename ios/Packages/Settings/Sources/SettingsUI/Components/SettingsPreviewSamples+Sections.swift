@@ -86,6 +86,14 @@
                     isOn: false,
                     onToggle: { _ in }
                 ),
+                SettingsToggleItem(
+                    id: "whats-new",
+                    icon: "list.bullet",
+                    title: "Show What's New",
+                    subtitle: "See the main changes once after an update",
+                    isOn: true,
+                    onToggle: { _ in }
+                ),
             ]
         }
 

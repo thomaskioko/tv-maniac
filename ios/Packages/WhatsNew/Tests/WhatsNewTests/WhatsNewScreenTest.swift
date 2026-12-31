@@ -46,6 +46,12 @@ class WhatsNewScreenTest: SnapshotTestCase {
             .assertSnapshot(testName: "WhatsNewScreen_GermanAccessibilitySize")
     }
 
+    func test_WhatsNewScreen_AccessibilitySizeWithHint() {
+        screen(state(highlights: [.init(id: 0, title: "Cast", subtitle: "Tap a name.")], settingsHint: hint))
+            .environment(\.dynamicTypeSize, .accessibility5)
+            .assertSnapshot(testName: "WhatsNewScreen_AccessibilitySizeWithHint")
+    }
+
     func test_WhatsNewScreen_iPad() {
         screen(state(highlights: highlights, settingsHint: hint))
             .assertSnapshot(layout: .fixed(width: 834, height: 1194), testName: "WhatsNewScreen_iPad")

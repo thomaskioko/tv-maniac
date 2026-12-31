@@ -64,6 +64,10 @@ public data class MultiplePlaysToggled(
     val enabled: Boolean,
 ) : SettingsActions
 
+public data class WhatsNewToggled(
+    val enabled: Boolean,
+) : SettingsActions
+
 public data class BackgroundSyncToggled(
     val enabled: Boolean,
 ) : SettingsActions

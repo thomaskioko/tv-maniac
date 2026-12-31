@@ -175,6 +175,7 @@ public class SettingsPresenter internal constructor(
             quickRateEnabled = preferences.quickRateEnabled,
             customWatchDateEnabled = preferences.customWatchDateEnabled,
             multiplePlaysEnabled = preferences.multiplePlaysEnabled,
+            whatsNewEnabled = preferences.whatsNewEnabled,
             isAuthenticated = isLoggedIn,
             activeProvider = activeProvider,
             activeProviderName = activeProvider?.displayName,
@@ -335,6 +336,12 @@ public class SettingsPresenter internal constructor(
             is MultiplePlaysToggled -> {
                 coroutineScope.launch {
                     datastoreRepository.saveMultiplePlaysEnabled(action.enabled)
+                }
+            }
+
+            is WhatsNewToggled -> {
+                coroutineScope.launch {
+                    datastoreRepository.saveWhatsNewEnabled(action.enabled)
                 }
             }
 
