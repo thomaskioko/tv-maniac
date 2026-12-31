@@ -1430,6 +1430,7 @@ graph TB
   :features:rating-sheet:presenter --> :i18n:generator
   :features:rating-sheet:presenter --> :navigation:api
   :features:root:nav --> :core:theme:api
+  :features:root:presenter --> :core:appconfig:api
   :features:root:presenter --> :core:base
   :features:root:presenter --> :core:connectivity:api
   :features:root:presenter --> :core:deeplink:api
@@ -1451,6 +1452,7 @@ graph TB
   :features:root:presenter --> :features:root:nav
   :features:root:presenter -.-> :features:season-details:nav
   :features:root:presenter -.-> :features:show-details:nav
+  :features:root:presenter -.-> :features:whats-new:nav
   :features:root:presenter --> :i18n:api
   :features:root:presenter --> :navigation:api
   :features:search:nav --> :navigation:api

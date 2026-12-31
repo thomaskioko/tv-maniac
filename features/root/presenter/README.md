@@ -135,6 +135,10 @@ graph TB
     direction TB
     :features:show-details:nav[nav]:::multiplatform
   end
+  subgraph :features:whats-new
+    direction TB
+    :features:whats-new:nav[nav]:::multiplatform
+  end
   subgraph :i18n
     direction TB
     :i18n:api[api]:::multiplatform
@@ -215,6 +219,7 @@ graph TB
   :features:home:nav --> :navigation:api
   :features:onboarding:nav --> :navigation:api
   :features:root:nav --> :core:theme:api
+  :features:root:presenter --> :core:appconfig:api
   :features:root:presenter --> :core:base
   :features:root:presenter --> :core:connectivity:api
   :features:root:presenter --> :core:deeplink:api
@@ -236,10 +241,12 @@ graph TB
   :features:root:presenter --> :features:root:nav
   :features:root:presenter -.-> :features:season-details:nav
   :features:root:presenter -.-> :features:show-details:nav
+  :features:root:presenter -.-> :features:whats-new:nav
   :features:root:presenter --> :i18n:api
   :features:root:presenter --> :navigation:api
   :features:season-details:nav --> :navigation:api
   :features:show-details:nav --> :navigation:api
+  :features:whats-new:nav --> :navigation:api
   :i18n:api --> :i18n:generator
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;

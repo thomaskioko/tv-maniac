@@ -21,6 +21,10 @@ internal class WhatsNewRobot(composeUi: ComposeUiTest) : BaseRobot<WhatsNewRobot
         assertTextContains(WhatsNewTestTags.highlight(index), title)
     }
 
+    fun assertHighlightDoesNotExist(index: Int) = apply {
+        assertDoesNotExist(WhatsNewTestTags.highlight(index))
+    }
+
     fun assertSettingsHint(hint: String) = apply {
         assertTextDisplayed(hint)
     }

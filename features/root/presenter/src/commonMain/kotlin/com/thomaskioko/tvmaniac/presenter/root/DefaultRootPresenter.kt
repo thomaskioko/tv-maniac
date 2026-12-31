@@ -12,6 +12,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.AuthError
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
 import com.thomaskioko.tvmaniac.accountmanager.api.displayName
+import com.thomaskioko.tvmaniac.appconfig.AppMetadata
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asFlow
 import com.thomaskioko.tvmaniac.core.base.extensions.asStateFlow
@@ -64,6 +65,7 @@ import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
+import com.thomaskioko.tvmaniac.whatsnew.nav.WhatsNewRoute
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -81,6 +83,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -89,9 +92,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import kotlin.experimental.ExperimentalObjCRefinement
 import kotlin.native.HiddenFromObjC
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import com.thomaskioko.tvmaniac.syncstate.api.SyncError as SyncStateError
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class, ExperimentalObjCRefinement::class)
@@ -116,7 +121,8 @@ public class DefaultRootPresenter internal constructor(
     private val localizer: Localizer,
     private val errorToStringMapper: ErrorToStringMapper,
     private val internetConnectionChecker: InternetConnectionChecker,
-    whatsNewInteractor: WhatsNewInteractor,
+    private val whatsNewInteractor: WhatsNewInteractor,
+    appMetadata: AppMetadata,
 ) : RootPresenter, ComponentContext by componentContext {
 
     private val coroutineScope = coroutineScope()
@@ -127,6 +133,11 @@ public class DefaultRootPresenter internal constructor(
     private val uiState = MutableStateFlow(RootUiState())
     private val connectivityBanner = MutableStateFlow(ConnectivityBannerState.Hidden)
     private val launchCheckEnded = MutableStateFlow(false)
+    private val appBuild = "${appMetadata.versionName}+${appMetadata.versionCode}"
+    private val checkSavedByThisBuild =
+        stateKeeper.consume(WHATS_NEW_CHECK_KEY, SavedWhatsNewCheck.serializer())?.takeIf { it.build == appBuild }
+    private var hasOpenedWhatsNew = checkSavedByThisBuild?.hasOpened == true
+    private val whatsNewCheck = instanceKeeper.getOrCreateSimple(key = "whatsNewCheck") { WhatsNewCheck() }
     private val heldDeepLink = instanceKeeper.getOrCreateSimple(key = "heldDeepLink") { MutableStateFlow<DeepLink?>(null) }
 
     init {
@@ -223,6 +234,10 @@ public class DefaultRootPresenter internal constructor(
         childFactory = ::createOverlay,
     )
 
+    init {
+        if (checkSavedByThisBuild == null) dismissWhatsNew()
+    }
+
     override val episodeSheetSlot: StateFlow<ChildSlot<*, SheetChild>> =
         sheetSlotRouter.asStateFlow(componentContext.componentCoroutineScope())
 
@@ -264,7 +279,31 @@ public class DefaultRootPresenter internal constructor(
                 .collect { notificationRationale.showIfNeeded() }
         }
 
-        coroutineScope.launch { whatsNewInteractor.shouldShow() }
+        stateKeeper.register(WHATS_NEW_CHECK_KEY, SavedWhatsNewCheck.serializer()) {
+            SavedWhatsNewCheck(build = appBuild, hasOpened = hasOpenedWhatsNew)
+        }
+
+        if (!hasOpenedWhatsNew) {
+            coroutineScope.launch { openWhatsNewAfterUpdate() }
+        }
+    }
+
+    private suspend fun openWhatsNewAfterUpdate() {
+        if (!whatsNewInteractor.shouldShow()) return
+        accountManager.awaitStoredLogins()
+        delay(WHATS_NEW_DELAY)
+        if (!whatsNewInteractor.shouldShow()) return
+        val isNotificationPromptUp = datastoreRepository.observeShowNotificationRationale().first() ||
+            datastoreRepository.observeRequestNotificationPermission().first()
+        val canShowWhatsNew = !isNotificationPromptUp &&
+            !whatsNewCheck.isOver &&
+            onboardingChildSlot.value.value.child == null &&
+            sheetSlotRouter.value.child == null
+        whatsNewCheck.isOver = true
+        if (canShowWhatsNew) {
+            hasOpenedWhatsNew = true
+            navigator.navigateTo(WhatsNewRoute(unseenOnly = true))
+        }
     }
 
     private fun observeShouldShowOnboarding(): Flow<Boolean> =
@@ -394,8 +433,8 @@ public class DefaultRootPresenter internal constructor(
 
     override fun onRationaleAccepted() {
         coroutineScope.launch {
-            datastoreRepository.setShowNotificationRationale(false)
             datastoreRepository.setRequestNotificationPermission(true)
+            datastoreRepository.setShowNotificationRationale(false)
         }
     }
 
@@ -422,11 +461,13 @@ public class DefaultRootPresenter internal constructor(
     }
 
     override fun onDeepLink(destination: DeepLink) {
+        whatsNewCheck.isOver = true
         episodeLinkJob?.cancel()
         if (!launchCheckEnded.value || onboardingChildSlot.value.value.child != null) {
             heldDeepLink.value = destination
             return
         }
+        dismissWhatsNew()
         when (destination) {
             is DeepLink.ShowDetails -> {
                 navigator.navigateTo(
@@ -455,6 +496,12 @@ public class DefaultRootPresenter internal constructor(
                 navigator.navigateTo(DebugRoute)
             }
         }
+    }
+
+    private fun dismissWhatsNew() {
+        if (sheetSlotRouter.value.child?.configuration !is WhatsNewRoute) return
+        hasOpenedWhatsNew = false
+        navigator.dismissOverlay()
     }
 
     private fun openEpisode(destination: DeepLink.Episode) {
@@ -512,12 +559,22 @@ public class DefaultRootPresenter internal constructor(
     private companion object {
         private val MIN_STATUS_DISPLAY = 2_500.milliseconds
         private val CONNECTIVITY_DEBOUNCE = 300.milliseconds
+        private val WHATS_NEW_DELAY = 1.seconds
+        private const val WHATS_NEW_CHECK_KEY = "WhatsNewCheck"
     }
 }
+
+private class WhatsNewCheck(var isOver: Boolean = false)
 
 private data class RootUiState(
     val accountLimitErrorOccurred: Boolean = false,
     val accountLimitBannerDismissed: Boolean = false,
+)
+
+@Serializable
+private data class SavedWhatsNewCheck(
+    val build: String,
+    val hasOpened: Boolean,
 )
 
 private fun AppTheme.toTheme(): Theme = Theme.valueOf(name)
