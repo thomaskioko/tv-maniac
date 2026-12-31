@@ -10,6 +10,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAuthManager
 import com.thomaskioko.tvmaniac.appconfig.WhatsNewConfig
+import com.thomaskioko.tvmaniac.changelog.nav.ChangeLogRoute
 import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.tasks.testing.FakeBackgroundTaskScheduler
@@ -53,6 +54,7 @@ import com.thomaskioko.tvmaniac.domain.notifications.interactor.ToggleEpisodeNot
 import com.thomaskioko.tvmaniac.domain.rewatch.ObserveRewatchSupportInteractor
 import com.thomaskioko.tvmaniac.domain.settings.ObservePremiumAccessInteractor
 import com.thomaskioko.tvmaniac.domain.settings.ObserveSettingsPreferencesInteractor
+import com.thomaskioko.tvmaniac.domain.whatsnew.ChangeLogInteractor
 import com.thomaskioko.tvmaniac.domain.whatsnew.WhatsNewInteractor
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.featureflags.testing.FakeFeatureFlag
@@ -79,6 +81,7 @@ import com.thomaskioko.tvmaniac.settings.presenter.BackupNowClicked
 import com.thomaskioko.tvmaniac.settings.presenter.BackupRestoreConfirmationDialog
 import com.thomaskioko.tvmaniac.settings.presenter.BackupSourceSelected
 import com.thomaskioko.tvmaniac.settings.presenter.BlurUnwatchedToggled
+import com.thomaskioko.tvmaniac.settings.presenter.ChangeLogClicked
 import com.thomaskioko.tvmaniac.settings.presenter.ConfirmSwitchDiscard
 import com.thomaskioko.tvmaniac.settings.presenter.CustomWatchDateToggled
 import com.thomaskioko.tvmaniac.settings.presenter.DiscoverSectionToggled
@@ -155,8 +158,10 @@ class SettingsPresenterTest {
     private val autoBackupPreferences = FakeAutoBackupPreferences()
     private val backupLocationPermissions = FakeBackupLocationPermissions()
     private var buildHighlights = ""
+    private var buildChangeLog = ""
     private val whatsNewConfig = object : WhatsNewConfig {
         override val highlights: String get() = buildHighlights
+        override val changeLog: String get() = buildChangeLog
     }
     private lateinit var presenter: SettingsPresenter
 
@@ -229,6 +234,7 @@ class SettingsPresenterTest {
                 rewatchRepository = FakeRewatchRepository(),
             ),
             whatsNewInteractor = WhatsNewInteractor(whatsNewConfig, datastoreRepository),
+            changeLogInteractor = ChangeLogInteractor(whatsNewConfig),
             exportBackupInteractor = ExportBackupInteractor(backupRepository),
             restoreBackupInteractor = RestoreBackupInteractor(backupRepository, FakeBackgroundTaskScheduler()),
             backupNowInteractor = BackupNowInteractor(
@@ -877,6 +883,37 @@ class SettingsPresenterTest {
         presenter.dispatch(WhatsNewClicked)
 
         navigator.lastActivatedOverlay shouldBe WhatsNewRoute(unseenOnly = false)
+    }
+
+    @Test
+    fun `should offer the change log given the build has releases`() = runTest {
+        buildChangeLog = "# 0.2.0 | 2026-12-30\nNew | Meet the cast | Tap a person to see their other shows."
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.changeLogAvailable shouldBe true
+            state.labels.changeLogTitle shouldBe localizer.getString(StringResourceKey.LabelChangeLogTitle)
+        }
+    }
+
+    @Test
+    fun `should hide the change log given the build has no releases`() = runTest {
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.isLoading shouldBe false
+            state.changeLogAvailable shouldBe false
+        }
+    }
+
+    @Test
+    fun `should open the change log screen given the change log row is tapped`() = runTest {
+        presenter.dispatch(ChangeLogClicked)
+
+        navigator.lastNavigatedRoute shouldBe ChangeLogRoute
     }
 
     @Test

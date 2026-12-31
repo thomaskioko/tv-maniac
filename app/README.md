@@ -345,6 +345,11 @@ graph TB
     :features:cast-list:presenter[presenter]:::multiplatform
     :features:cast-list:ui[ui]:::android-library
   end
+  subgraph :features:change-log
+    direction TB
+    :features:change-log:nav[nav]:::multiplatform
+    :features:change-log:presenter[presenter]:::multiplatform
+  end
   subgraph :features:continue-watching
     direction TB
     :features:continue-watching:presenter[presenter]:::multiplatform
@@ -712,6 +717,8 @@ graph TB
   :app -.-> :features:cast-list:nav
   :app -.-> :features:cast-list:presenter
   :app -.-> :features:cast-list:ui
+  :app -.-> :features:change-log:nav
+  :app -.-> :features:change-log:presenter
   :app -.-> :features:continue-watching:presenter
   :app -.-> :features:continue-watching:ui
   :app -.-> :features:debug:nav
@@ -1456,6 +1463,14 @@ graph TB
   :features:cast-list:ui --> :features:cast-list:presenter
   :features:cast-list:ui --> :navigation:api
   :features:cast-list:ui --> :navigation:ui
+  :features:change-log:nav --> :navigation:api
+  :features:change-log:presenter --> :core:base
+  :features:change-log:presenter --> :core:util:api
+  :features:change-log:presenter --> :domain:whats-new
+  :features:change-log:presenter --> :features:change-log:nav
+  :features:change-log:presenter --> :i18n:api
+  :features:change-log:presenter -.-> :i18n:generator
+  :features:change-log:presenter --> :navigation:api
   :features:continue-watching:presenter --> :core:base
   :features:continue-watching:presenter --> :core:feature-flags:api
   :features:continue-watching:presenter --> :core:logger:api
@@ -1931,6 +1946,7 @@ graph TB
   :features:settings:presenter --> :domain:settings
   :features:settings:presenter -.-> :domain:user
   :features:settings:presenter --> :domain:whats-new
+  :features:settings:presenter -.-> :features:change-log:nav
   :features:settings:presenter -.-> :features:debug:nav
   :features:settings:presenter --> :features:settings:nav
   :features:settings:presenter -.-> :features:whats-new:nav

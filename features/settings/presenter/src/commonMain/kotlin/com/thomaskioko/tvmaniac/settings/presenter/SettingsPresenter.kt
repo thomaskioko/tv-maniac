@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.accountmanager.api.AuthManager
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.appconfig.AppMetadata
+import com.thomaskioko.tvmaniac.changelog.nav.ChangeLogRoute
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.core.base.extensions.asValue
 import com.thomaskioko.tvmaniac.core.base.extensions.combine
@@ -48,6 +49,7 @@ import com.thomaskioko.tvmaniac.domain.settings.ObservePremiumAccessInteractor
 import com.thomaskioko.tvmaniac.domain.settings.ObserveSettingsPreferencesInteractor
 import com.thomaskioko.tvmaniac.domain.settings.PremiumAccess
 import com.thomaskioko.tvmaniac.domain.user.authProviderOptions
+import com.thomaskioko.tvmaniac.domain.whatsnew.ChangeLogInteractor
 import com.thomaskioko.tvmaniac.domain.whatsnew.WhatsNewInteractor
 import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
 import com.thomaskioko.tvmaniac.featureflags.flags.AccountSwitchFlagQualifier
@@ -88,6 +90,7 @@ public class SettingsPresenter internal constructor(
     private val observePremiumAccessInteractor: ObservePremiumAccessInteractor,
     private val observeRewatchSupportInteractor: ObserveRewatchSupportInteractor,
     whatsNewInteractor: WhatsNewInteractor,
+    changeLogInteractor: ChangeLogInteractor,
     userRepository: UserRepository,
     private val navigator: Navigator,
     private val appMetadata: AppMetadata,
@@ -189,6 +192,7 @@ public class SettingsPresenter internal constructor(
             showLastSyncDate = preferences.showLastSyncDate,
             versionName = appMetadata.versionName,
             whatsNewAvailable = whatsNewInteractor.hasHighlights,
+            changeLogAvailable = changeLogInteractor.hasReleases,
             episodeNotificationsEnabled = preferences.episodeNotificationsEnabled,
             crashReportingEnabled = preferences.crashReportingEnabled,
             hapticFeedbackEnabled = preferences.layout.hapticFeedbackEnabled,
@@ -256,6 +260,7 @@ public class SettingsPresenter internal constructor(
             DismissLogoutDialog, ShowLogoutDialog -> toggleLogoutConfirmation()
             VersionClicked -> handleVersionTap()
             WhatsNewClicked -> navigator.navigateTo(WhatsNewRoute(unseenOnly = false))
+            ChangeLogClicked -> navigator.navigateTo(ChangeLogRoute)
             BackClicked -> handleBackClicked()
             is OpenSettingsPage -> _state.update { state -> state.copy(currentPage = action.page) }
             AccountLogoutClicked -> {

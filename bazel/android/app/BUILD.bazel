@@ -4651,6 +4651,7 @@ kmp_library(
         "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
         "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_datetime_jvm",
     ]},
 )
 
@@ -5048,6 +5049,96 @@ kmp_library(
         "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_collections_immutable_jvm",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+    ]},
+)
+
+kmp_library(
+    name = "features_change-log_nav",
+    module_name = "tv-maniac.features.change-log.nav",
+    targets = ["android"],
+    conventions = _CONVENTIONS,
+    android = android_options(
+        namespace = "com.thomaskioko.tvmaniac.features.changelog.nav",
+    ),
+    extra_srcs = {
+        "commonMain": ["//features/change-log/nav:nav_commonMain"],
+    },
+    platform_srcs = {"androidMain": []},
+    kotlinc_opts = _OPTIONS,
+    opt_ins = [
+        "kotlin.time.ExperimentalTime",
+        "kotlin.uuid.ExperimentalUuidApi",
+    ],
+    plugins = [":serialization"],
+    visibility = ["//visibility:private"],
+    deps = {"androidMain": [
+        ":navigation_api",
+        "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_serialization_core_jvm",
+    ]},
+)
+
+kmp_ksp(
+    name = "features_change-log_presenter_ksp_commonMain",
+    module_name = "tv-maniac.features.change-log.presenter",
+    mode = "jvm",
+    language_version = LANGUAGE_VERSION,
+    srcs = ["//features/change-log/presenter:presenter_commonMain"],
+    processors = ["@maven//tools:io_github_thomaskioko_gradle_plugins_codegen_processor"],
+    deps = [
+        ":core_base_android",
+        ":core_util_api_android",
+        ":domain_whats-new_android",
+        ":features_change-log_nav_android",
+        ":i18n_api_android",
+        ":i18n_generator_android",
+        ":navigation_api_android",
+        "@android_app_maven//:com_arkivanov_decompose_decompose_android",
+        "@android_app_maven//:com_arkivanov_essenty_lifecycle_android",
+        "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
+        "@android_app_maven//:io_github_thomaskioko_gradle_plugins_codegen_annotations_jvm",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_collections_immutable_jvm",
+        "@rules_kmp//kotlin/toolchains:compiler_stdlib",
+    ],
+    visibility = ["//visibility:private"],
+)
+
+kmp_library(
+    name = "features_change-log_presenter",
+    module_name = "tv-maniac.features.change-log.presenter",
+    targets = ["android"],
+    conventions = _CONVENTIONS,
+    android = android_options(
+        namespace = "com.thomaskioko.tvmaniac.features.changelog.presenter",
+    ),
+    extra_srcs = {
+        "commonMain": ["//features/change-log/presenter:presenter_commonMain"],
+    },
+    platform_srcs = {"androidMain": []},
+    srcjars = {
+        "commonMain": [":features_change-log_presenter_ksp_commonMain"],
+    },
+    kotlinc_opts = _OPTIONS,
+    opt_ins = [
+        "kotlin.time.ExperimentalTime",
+        "kotlin.uuid.ExperimentalUuidApi",
+    ],
+    plugins = [":metro"],
+    visibility = ["//visibility:private"],
+    deps = {"androidMain": [
+        ":core_base",
+        ":core_util_api",
+        ":domain_whats-new",
+        ":features_change-log_nav",
+        ":i18n_api",
+        ":i18n_generator",
+        ":navigation_api",
+        "@android_app_maven//:com_arkivanov_decompose_decompose_android",
+        "@android_app_maven//:com_arkivanov_essenty_lifecycle_android",
+        "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
+        "@android_app_maven//:io_github_thomaskioko_gradle_plugins_codegen_annotations_jvm",
+        "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_collections_immutable_jvm",
     ]},
 )
 
@@ -9147,6 +9238,7 @@ kmp_ksp(
         ":domain_settings_android",
         ":domain_user_android",
         ":domain_whats-new_android",
+        ":features_change-log_nav_android",
         ":features_debug_nav_android",
         ":features_settings_nav_android",
         ":features_whats-new_nav_android",
@@ -9207,6 +9299,7 @@ kmp_library(
         ":domain_settings",
         ":domain_user",
         ":domain_whats-new",
+        ":features_change-log_nav",
         ":features_debug_nav",
         ":features_settings_nav",
         ":features_whats-new_nav",
@@ -11353,6 +11446,8 @@ kmp_library(
         ":features_cast-list_nav",
         ":features_cast-list_presenter",
         ":features_cast-list_ui",
+        ":features_change-log_nav",
+        ":features_change-log_presenter",
         ":features_continue-watching_presenter",
         ":features_continue-watching_ui",
         ":features_debug_nav",
@@ -11622,6 +11717,8 @@ filegroup(
         ":features_cast-list_nav",
         ":features_cast-list_presenter",
         ":features_cast-list_ui",
+        ":features_change-log_nav",
+        ":features_change-log_presenter",
         ":features_continue-watching_presenter",
         ":features_continue-watching_ui",
         ":features_debug_nav",

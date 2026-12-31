@@ -35,6 +35,7 @@ kotlin {
 
                 api(libs.kotlinx.collections)
 
+                implementation(projects.features.changeLog.nav)
                 implementation(projects.features.debug.nav)
                 implementation(projects.features.whatsNew.nav)
             }
