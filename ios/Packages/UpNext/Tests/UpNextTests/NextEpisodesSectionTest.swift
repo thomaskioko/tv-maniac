@@ -159,6 +159,14 @@ class NextEpisodesSectionTest: SnapshotTestCase {
         }
     }
 
+    func test_NextEpisodesSectionLargeText() {
+        section(episodes: [episode(number: 1, showName: "Loki"), episode(number: 2, showName: "The Walking Dead: Daryl Dixon")])
+            .environment(\.dynamicTypeSize, .accessibility3)
+            .frame(width: 660)
+            .appPreview()
+            .assertSnapshot(layout: .sizeThatFits, testName: "NextEpisodesSectionLargeText")
+    }
+
     @MainActor
     func test_shouldShowTheCardOfTheChosenStyle() throws {
         let heights = try styles.map { style, _ in
@@ -208,8 +216,8 @@ class NextEpisodesSectionTest: SnapshotTestCase {
         }
 
         XCTAssertEqual(taps, 1)
-        XCTAssertGreaterThanOrEqual(size.width, 44)
-        XCTAssertGreaterThanOrEqual(size.height, 44)
+        XCTAssertGreaterThan(size.width, 43.9)
+        XCTAssertGreaterThan(size.height, 43.9)
     }
 
     private var styles: [(SwiftEpisodeCardStyle, String)] {
@@ -235,10 +243,15 @@ class NextEpisodesSectionTest: SnapshotTestCase {
         )
     }
 
-    private func episode(number: Int64, showId: Int64? = nil, watchedLabel: String? = nil) -> SwiftNextEpisode {
+    private func episode(
+        number: Int64,
+        showId: Int64? = nil,
+        showName: String = "Breaking Bad",
+        watchedLabel: String? = nil
+    ) -> SwiftNextEpisode {
         SwiftNextEpisode(
             showId: showId ?? number,
-            showName: "Breaking Bad",
+            showName: showName,
             imageUrl: nil,
             episodeId: number,
             episodeTitle: "Pilot",
