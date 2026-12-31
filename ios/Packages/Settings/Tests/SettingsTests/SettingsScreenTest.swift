@@ -180,6 +180,12 @@ class SettingsScreenTest: SnapshotTestCase {
         view.assertSnapshot(layout: .defaultDevice, testName: "SettingsScreen_Info")
     }
 
+    func test_SettingsScreen_Info_WhatsNew() {
+        let view = SettingsScreen(state: makeState(page: .info, authenticated: true, showsWhatsNew: true), onBack: {})
+            .appPreview()
+        view.assertSnapshot(layout: .defaultDevice, testName: "SettingsScreen_Info_WhatsNew")
+    }
+
     func test_SettingsScreen_Licenses() {
         let view = SettingsScreen(state: makeState(page: .licenses, authenticated: true), onBack: {})
             .appPreview()

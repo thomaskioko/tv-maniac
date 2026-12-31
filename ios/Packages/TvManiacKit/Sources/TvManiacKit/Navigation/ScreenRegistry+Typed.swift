@@ -30,10 +30,12 @@ public extension ScreenRegistry {
 
     func registerSheet<P: AnyObject>(
         for _: P.Type,
+        presentation: OverlayPresentation = .sheet,
         @ViewBuilder builder: @escaping (P) -> some View,
         dismiss: @escaping (P) -> Void
     ) {
         registerSheet(
+            presentation: presentation,
             build: { child in
                 guard let sheet = child as? SheetDestination<AnyObject>,
                       let presenter = sheet.presenter as? P else { return nil }

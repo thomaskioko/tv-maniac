@@ -38,6 +38,11 @@ struct InfoPageView: View {
                 .multilineTextAlignment(.center)
 
             SettingsCard {
+                if let whatsNewItem = content.whatsNewItem {
+                    SettingsNavigationRow(whatsNewItem)
+                        .testTag(tags.infoWhatsNewRow)
+                    SettingsRowDivider()
+                }
                 SettingsLinkRow(
                     SettingsLinkItem(
                         id: "source",

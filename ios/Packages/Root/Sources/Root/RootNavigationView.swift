@@ -67,20 +67,11 @@ public struct RootNavigationView: View {
         .appTheme()
         .hapticFeedbackEnabled(appUiState.hapticFeedbackEnabled)
         .blurImage(appUiState.blurImage)
-        .sheet(
-            isPresented: Binding(
-                get: { episodeSheetSlot.child != nil },
-                set: { isPresented in
-                    if !isPresented, let child = episodeSheetSlot.child?.instance {
-                        registry.dismissSheet(child: child)
-                    }
-                }
-            )
-        ) {
-            if let child = episodeSheetSlot.child?.instance {
-                registry.sheet(for: child)
-                    .blurImage(appUiState.blurImage)
-            }
+        .sheet(isPresented: isOverlayPresented(.sheet)) {
+            overlayContent(.sheet)
+        }
+        .fullScreenCover(isPresented: isOverlayPresented(.fullScreen)) {
+            overlayContent(.fullScreen)
         }
         .onChange(of: appUiState.appTheme) { _, newTheme in
             store.appTheme = newTheme.toDeviceAppTheme()
@@ -127,6 +118,31 @@ public struct RootNavigationView: View {
             isRationaleShown: notificationPermissionState.showRationale,
             onRequest: requestNotificationPermission
         )
+    }
+
+    private func overlayChild(_ presentation: OverlayPresentation) -> Any? {
+        guard let child = episodeSheetSlot.child?.instance,
+              registry.presentation(for: child) == presentation else { return nil }
+        return child
+    }
+
+    private func isOverlayPresented(_ presentation: OverlayPresentation) -> Binding<Bool> {
+        Binding(
+            get: { overlayChild(presentation) != nil },
+            set: { isPresented in
+                if !isPresented, let child = overlayChild(presentation) {
+                    registry.dismissSheet(child: child)
+                }
+            }
+        )
+    }
+
+    @ViewBuilder
+    private func overlayContent(_ presentation: OverlayPresentation) -> some View {
+        if let child = overlayChild(presentation) {
+            registry.sheet(for: child)
+                .blurImage(appUiState.blurImage)
+        }
     }
 
     private func requestNotificationPermission() {

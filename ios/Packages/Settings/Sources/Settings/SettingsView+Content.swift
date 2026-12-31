@@ -120,12 +120,23 @@ extension SettingsView {
             sourceCodeLabel: uiState.labels.sourceCode,
             sourceCodeValue: uiState.labels.github,
             apiDisclaimer: uiState.labels.apiDisclaimer,
+            whatsNewItem: whatsNewItem,
             onVersionTap: { presenter.dispatch(action: VersionClicked()) },
             onSourceCodeTap: {
                 if let url = URL(string: uiState.githubUrl) {
                     openURL(url)
                 }
             }
+        )
+    }
+
+    private var whatsNewItem: SettingsNavigationItem? {
+        guard uiState.whatsNewAvailable else { return nil }
+        return SettingsNavigationItem(
+            id: "whats-new",
+            icon: "list.bullet",
+            title: uiState.labels.whatsNewTitle,
+            onTap: { presenter.dispatch(action: WhatsNewClicked()) }
         )
     }
 

@@ -14,6 +14,7 @@
                 sourceCodeLabel: "Source Code",
                 sourceCodeValue: "GitHub",
                 apiDisclaimer: "This product uses the TMDB, Trakt and Simkl APIs but is not endorsed or certified by any of them.",
+                whatsNewItem: SettingsNavigationItem(id: "whats-new", icon: "list.bullet", title: "What's New", onTap: {}),
                 onVersionTap: {},
                 onSourceCodeTap: {}
             )

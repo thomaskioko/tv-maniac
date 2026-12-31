@@ -92,7 +92,7 @@ Two contribution sets in `navigation/ui` drive the Compose UI.
 
 ### iOS
 
-`ScreenRegistryBootstrap.swift` populates a `ScreenRegistry`. `RootNavigationView` renders the overlay slot through `@StateValue`. While `onboardingSlot` has a child, it draws `OnboardingView` in place of `TabBarView`. `SplashView` stays until the launch check ends, so the tabs never show before onboarding. `TabBarView` mounts one `DecomposeNavigationStack` for each tab against `Value<ChildStack<*, RootChild>>` and uses `ObjectIdentifier`-stable IDs derived from the `NavigationTab` enum.
+`ScreenRegistryBootstrap.swift` populates a `ScreenRegistry`. `RootNavigationView` renders the overlay slot through `@StateValue`. An entry that registers with `presentation: .fullScreen` opens in a `fullScreenCover`, and every other entry opens in a `sheet`. While `onboardingSlot` has a child, it draws `OnboardingView` in place of `TabBarView`. `SplashView` stays until the launch check ends, so the tabs never show before onboarding. `TabBarView` mounts one `DecomposeNavigationStack` for each tab against `Value<ChildStack<*, RootChild>>` and uses `ObjectIdentifier`-stable IDs derived from the `NavigationTab` enum.
 
 ## How this differs from idiomatic Decompose
 

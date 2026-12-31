@@ -50,4 +50,43 @@ final class SettingsNavigationTests: XCTestCase {
         settingsButton.tap()
         app.awaitScreen(SettingsTestTags.shared.SCREEN_TEST_TAG)
     }
+
+    func test_Settings_OpensWhatsNewFromTheInfoPageAndClosesItBothWays() {
+        let title = "Meet the cast"
+        let app = XCUIApplication.launchTvManiac(
+            environment: ["TVMANIAC_WHATS_NEW": "\(title) | Tap a person to see their other shows."]
+        )
+        app.openTab(.profile)
+
+        let settingsButton = app.buttons[ProfileTestTags.shared.SETTINGS_BUTTON_TEST_TAG]
+        XCTAssertTrue(
+            settingsButton.waitToAppear(timeout: UITestTimeouts.screen),
+            "Profile never showed its settings button."
+        )
+        settingsButton.tap()
+        app.awaitScreen(SettingsTestTags.shared.SCREEN_TEST_TAG)
+        app.openSettingsPage(SettingsTestTags.shared.ABOUT_INFO_ROW_TEST_TAG)
+
+        app.openSettingsPage(SettingsTestTags.shared.INFO_WHATS_NEW_ROW_TEST_TAG)
+        let screen = app.awaitScreen(WhatsNewTestTags.shared.SCREEN_TEST_TAG)
+        let highlight = app.element(WhatsNewTestTags.shared.highlight(index: 0))
+        XCTAssertTrue(
+            highlight.waitToAppear(timeout: UITestTimeouts.screen) && highlight.label.contains(title),
+            "What's New never showed the highlight \"\(title)\"."
+        )
+
+        app.buttons[WhatsNewTestTags.shared.CONTINUE_BUTTON_TEST_TAG].tap()
+        XCTAssertTrue(
+            screen.waitToDisappear(timeout: UITestTimeouts.screen),
+            "Continue did not close What's New."
+        )
+
+        app.openSettingsPage(SettingsTestTags.shared.INFO_WHATS_NEW_ROW_TEST_TAG)
+        app.awaitScreen(WhatsNewTestTags.shared.SCREEN_TEST_TAG)
+        app.buttons[WhatsNewTestTags.shared.CLOSE_BUTTON_TEST_TAG].tap()
+        XCTAssertTrue(
+            screen.waitToDisappear(timeout: UITestTimeouts.screen),
+            "The close icon did not close What's New."
+        )
+    }
 }
