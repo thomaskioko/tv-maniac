@@ -13,6 +13,8 @@ import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.PathKeep
 import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.buildSeasonsResponse
 import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.buildTmdbShowDetailsResponse
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
+import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
+import com.thomaskioko.tvmaniac.db.DbTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
@@ -25,6 +27,7 @@ import com.thomaskioko.tvmaniac.tmdb.api.model.ShowImagesResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.ShowIds
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowResponse
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
+import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -325,6 +328,20 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
         show.artwork_checked shouldBe 1L
     }
 
+    @Test
+    fun `should keep the saved show given its artwork cannot be saved`() = runTest(testDispatcher) {
+        val savingDao = DatabaseTvShowsDao(database, tvShowsDao)
+        savingDao.upsert(ShowToPersist(showId = null, tmdbId = Id(TMDB_ID), name = "Saved name", overview = "", ratings = 1.0, voteCount = 1L))
+        val failingDao = object : TvShowsDao by savingDao {
+            override fun updateArtwork(tmdbId: Long, logoPath: String?, textlessPosterPath: String?) = error("The artwork cannot be saved")
+        }
+        setTmdbImages(IMAGES)
+
+        shouldThrowAny { buildStore(failingDao, DbTransactionRunner(database)).fresh(TMDB_ID) }
+
+        showDetailsDao.getTvShow(TMDB_ID).name shouldBe "Saved name"
+    }
+
     private fun setTmdbImages(images: ShowImagesResponse) {
         tmdbSource.setShowDetails(
             ApiResponse.Success(buildTmdbShowDetailsResponse(id = TMDB_ID.toInt(), name = SHOW_NAME, images = images)),
@@ -344,7 +361,10 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
         ids = ShowIds(trakt = TRAKT_ID, tmdb = TMDB_ID),
     )
 
-    private fun buildStore(dao: TvShowsDao = tvShowsDao): ShowDetailsStore = ShowDetailsStore(
+    private fun buildStore(
+        dao: TvShowsDao = tvShowsDao,
+        transactionRunner: DatabaseTransactionRunner = ImmediateTransactionRunner,
+    ): ShowDetailsStore = ShowDetailsStore(
         traktRemoteDataSource = traktSource,
         tmdbRemoteDataSource = tmdbSource,
         tvShowsDao = dao,
@@ -354,7 +374,7 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
         formatterUtil = PathKeepingFormatterUtil(),
         dateTimeProvider = FakeDateTimeProvider(),
         requestManagerRepository = requestManager,
-        databaseTransactionRunner = ImmediateTransactionRunner,
+        databaseTransactionRunner = transactionRunner,
         dispatchers = dispatchers,
     )
 

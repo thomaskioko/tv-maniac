@@ -47,10 +47,7 @@ public class FakeTvShowsDao : TvShowsDao {
         list.forEach { recordTraktId(it) }
     }
 
-    override fun updateArtwork(tmdbId: Long, logoPath: String?, textlessPosterPath: String?) {
-        val show = state.value[tmdbId] ?: return
-        state.value += (tmdbId to show.copy(logo_path = logoPath, textless_poster_path = textlessPosterPath, artwork_checked = 1))
-    }
+    override fun updateArtwork(tmdbId: Long, logoPath: String?, textlessPosterPath: String?): Unit = Unit
 
     override fun upsertMerging(show: ShowToPersist) {
         val existing = state.value[show.tmdbId.id]
