@@ -29,9 +29,11 @@ internal val nextEpisodeUiModel = NextEpisodeUiModel(
     seasonId = 1L,
     seasonNumber = 2,
     episodeNumber = 1,
-    runtime = "45 min",
+    runtime = "45m",
     overview = "Daryl washes ashore in France and struggles to piece together how he got there and why.",
     isNew = true,
+    rating = 8.2,
+    airDate = "Sep 8, 2024",
 )
 
 internal val discoverFeaturedContentSuccess = DiscoverFeaturedState(

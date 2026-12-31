@@ -2,10 +2,12 @@ package com.thomaskioko.tvmaniac.settings.presenter
 
 import com.thomaskioko.tvmaniac.datastore.api.AutoBackupInterval
 import com.thomaskioko.tvmaniac.datastore.api.DiscoverSection
+import com.thomaskioko.tvmaniac.datastore.api.EpisodeCardStyle
 import com.thomaskioko.tvmaniac.datastore.api.PosterCornerStyle
 import com.thomaskioko.tvmaniac.datastore.api.PosterWidth
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsBackupInterval
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsDiscoverSection
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsEpisodeCardStyle
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterCornerStyle
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterWidth
 
@@ -35,6 +37,18 @@ internal fun SettingsPosterCornerStyle.toPosterCornerStyle(): PosterCornerStyle 
     SettingsPosterCornerStyle.CLASSIC -> PosterCornerStyle.CLASSIC
     SettingsPosterCornerStyle.ROUNDED -> PosterCornerStyle.ROUNDED
     SettingsPosterCornerStyle.PILL -> PosterCornerStyle.PILL
+}
+
+internal fun EpisodeCardStyle.toSettingsEpisodeCardStyle(): SettingsEpisodeCardStyle = when (this) {
+    EpisodeCardStyle.DETAILED -> SettingsEpisodeCardStyle.DETAILED
+    EpisodeCardStyle.COMPACT -> SettingsEpisodeCardStyle.COMPACT
+    EpisodeCardStyle.POSTER -> SettingsEpisodeCardStyle.POSTER
+}
+
+internal fun SettingsEpisodeCardStyle.toEpisodeCardStyle(): EpisodeCardStyle = when (this) {
+    SettingsEpisodeCardStyle.DETAILED -> EpisodeCardStyle.DETAILED
+    SettingsEpisodeCardStyle.COMPACT -> EpisodeCardStyle.COMPACT
+    SettingsEpisodeCardStyle.POSTER -> EpisodeCardStyle.POSTER
 }
 
 internal fun AutoBackupInterval.toSettingsBackupInterval(): SettingsBackupInterval = when (this) {

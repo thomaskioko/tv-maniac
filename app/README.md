@@ -1303,6 +1303,7 @@ graph TB
   :domain:episode --> :data:rewatch:api
   :domain:episode --> :data:user:api
   :domain:episode --> :domain:rewatch
+  :domain:episode --> :i18n:api
   :domain:favorites --> :core:base
   :domain:favorites --> :data:favorites:api
   :domain:feature-flags --> :core:base
@@ -1533,6 +1534,7 @@ graph TB
   :features:discover:nav --> :navigation:api
   :features:discover:presenter --> :core:base
   :features:discover:presenter --> :core:logger:api
+  :features:discover:presenter --> :core:util:api
   :features:discover:presenter --> :core:view
   :features:discover:presenter --> :data:account-manager:api
   :features:discover:presenter --> :data:datastore:api
@@ -1546,6 +1548,7 @@ graph TB
   :features:discover:presenter --> :features:discover:nav
   :features:discover:presenter -.-> :features:episode-details:nav
   :features:discover:presenter -.-> :features:episode-sheet:nav
+  :features:discover:presenter --> :features:episode-tracking:nav
   :features:discover:presenter -.-> :features:home:nav
   :features:discover:presenter -.-> :features:more-shows:nav
   :features:discover:presenter -.-> :features:progress:nav

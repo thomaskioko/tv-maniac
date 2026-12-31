@@ -381,7 +381,8 @@ extension SettingsScreenTest {
         customPosterStyleItem: SettingsPosterStyleItem? = nil,
         customBackupContent: SettingsBackupContent? = nil,
         customWidgetAppearanceItem: SettingsWidgetAppearanceItem? = nil,
-        showsChangeLog: Bool = false
+        showsChangeLog: Bool = false,
+        customEpisodeCardStyleItem: SettingsEpisodeCardStyleItem? = nil
     ) -> SettingsScreen<ThemeItemModel>.State {
         SettingsScreen<ThemeItemModel>.State(
             isLoading: isLoading,
@@ -396,6 +397,8 @@ extension SettingsScreenTest {
             discoverSectionToggles: discoverSectionToggles,
             posterStyleNavItem: posterStyleNavItem,
             posterStyleItem: customPosterStyleItem ?? posterStyleItem(),
+            episodeCardStyleNavItem: episodeCardStyleNavItem,
+            episodeCardStyleItem: customEpisodeCardStyleItem ?? episodeCardStyleItem(),
             behaviorToggles: customBehaviorToggles ?? behaviorToggles,
             notificationToggles: customNotificationToggles ?? notificationToggles,
             privacyToggles: privacyToggles,

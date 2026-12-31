@@ -3939,9 +3939,11 @@ kmp_library(
         ":data_rewatch_api",
         ":data_user_api",
         ":domain_rewatch",
+        ":i18n_api",
         "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
         "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_datetime_jvm",
     ]},
 )
 
@@ -5655,6 +5657,7 @@ kmp_ksp(
     deps = [
         ":core_base_android",
         ":core_logger_api_android",
+        ":core_util_api_android",
         ":core_view_android",
         ":data_account-manager_api_android",
         ":data_datastore_api_android",
@@ -5668,6 +5671,7 @@ kmp_ksp(
         ":features_discover_nav_android",
         ":features_episode-details_nav_android",
         ":features_episode-sheet_nav_android",
+        ":features_episode-tracking_nav_android",
         ":features_home_nav_android",
         ":features_more-shows_nav_android",
         ":features_progress_nav_android",
@@ -5714,6 +5718,7 @@ kmp_library(
     deps = {"androidMain": [
         ":core_base",
         ":core_logger_api",
+        ":core_util_api",
         ":core_view",
         ":data_account-manager_api",
         ":data_datastore_api",
@@ -5727,6 +5732,7 @@ kmp_library(
         ":features_discover_nav",
         ":features_episode-details_nav",
         ":features_episode-sheet_nav",
+        ":features_episode-tracking_nav",
         ":features_home_nav",
         ":features_more-shows_nav",
         ":features_progress_nav",

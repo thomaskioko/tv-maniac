@@ -7,6 +7,8 @@ public sealed interface ShowDetailsSeasonsEpisodesAction {
     public data class EpisodeMenuItemClicked(val episodeId: Long, val item: EpisodeMenuItem) : ShowDetailsSeasonsEpisodesAction
 }
 
+public data object ShowDetailsCardStyleToggled : ShowDetailsSeasonsEpisodesAction
+
 public data class ShowDetailsSeasonClicked(val params: ShowSeasonDetailsParam) : ShowDetailsSeasonsEpisodesAction
 
 public data class ContinueTrackingEpisodeClicked(val episodeId: Long) : ShowDetailsSeasonsEpisodesAction

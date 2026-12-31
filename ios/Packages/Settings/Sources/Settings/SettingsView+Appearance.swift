@@ -287,6 +287,49 @@ extension SettingsView {
         }
     }
 
+    var episodeCardStyleNavItem: SettingsNavigationItem {
+        SettingsNavigationItem(
+            id: SettingsPageRoute.episodeCardStyle.rawValue,
+            icon: SettingsPageRoute.episodeCardStyle.iconName,
+            title: uiState.labels.episodeCardStyle.title,
+            subtitle: uiState.labels.episodeCardStyle.subtitle,
+            onTap: { presenter.dispatch(action: OpenSettingsPage(page: SettingsPage.episodeCardStyle)) }
+        )
+    }
+
+    var episodeCardStyleItem: SettingsEpisodeCardStyleItem {
+        let labels = uiState.labels.episodeCardStyle
+        return SettingsEpisodeCardStyleItem(
+            title: labels.title,
+            description: labels.subtitle,
+            sectionsLabel: labels.sections,
+            livePreviewLabel: labels.livePreview,
+            previewDescription: labels.previewDescription,
+            sampleEpisodeNumber: labels.sampleEpisodeNumber,
+            sampleEpisodeTitle: labels.sampleEpisodeTitle,
+            sampleOverview: labels.sampleOverview,
+            sampleRuntime: labels.sampleRuntime,
+            style: uiState.episodeCardStyle.toSwift(),
+            options: SettingsEpisodeCardStyle.entries.map { style in
+                SettingsPosterStyleOption(
+                    id: style.name,
+                    label: episodeCardStyleLabel(style),
+                    onSelect: { presenter.dispatch(action: EpisodeCardStyleSelected(style: style)) }
+                )
+            },
+            selectedOptionId: uiState.episodeCardStyle.name
+        )
+    }
+
+    func episodeCardStyleLabel(_ style: SettingsEpisodeCardStyle) -> String {
+        let labels = uiState.labels.episodeCardStyle
+        return switch style.toSwift() {
+        case .detailed: labels.styleDetailed
+        case .compact: labels.styleCompact
+        case .poster: labels.stylePoster
+        }
+    }
+
     var autoBackupContent: SettingsAutoBackupContent {
         let autoBackup = uiState.backup.autoBackup
         return SettingsAutoBackupContent(

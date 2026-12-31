@@ -37,7 +37,7 @@ let package = Package(
         ),
         .testTarget(
             name: "TvManiacKitMappingTests",
-            dependencies: ["TvManiacKit"]
+            dependencies: ["TvManiacKit", "Models"]
         ),
     ],
     swiftLanguageModes: [.v5]
