@@ -289,6 +289,7 @@ public class DefaultRootPresenter internal constructor(
     }
 
     private suspend fun openWhatsNewAfterUpdate() {
+        if (!whatsNewInteractor.shouldShow()) return
         accountManager.awaitStoredLogins()
         delay(WHATS_NEW_DELAY)
         if (!whatsNewInteractor.shouldShow()) return
@@ -498,7 +499,9 @@ public class DefaultRootPresenter internal constructor(
     }
 
     private fun dismissWhatsNew() {
-        if (sheetSlotRouter.value.child?.configuration is WhatsNewRoute) navigator.dismissOverlay()
+        if (sheetSlotRouter.value.child?.configuration !is WhatsNewRoute) return
+        hasOpenedWhatsNew = false
+        navigator.dismissOverlay()
     }
 
     private fun openEpisode(destination: DeepLink.Episode) {
@@ -557,7 +560,7 @@ public class DefaultRootPresenter internal constructor(
         private val MIN_STATUS_DISPLAY = 2_500.milliseconds
         private val CONNECTIVITY_DEBOUNCE = 300.milliseconds
         private val WHATS_NEW_DELAY = 1.seconds
-        private const val WHATS_NEW_CHECK_KEY = "WhatsNewCheckOver"
+        private const val WHATS_NEW_CHECK_KEY = "WhatsNewCheck"
     }
 }
 

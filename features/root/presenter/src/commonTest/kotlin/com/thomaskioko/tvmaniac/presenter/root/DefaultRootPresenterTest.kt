@@ -1768,6 +1768,64 @@ abstract class DefaultRootPresenterTest {
     }
 
     @Test
+    fun `should open What's New again given the app is restored after a link closed it`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        val stateKeeper = StateKeeperDispatcher()
+        val firstProcess = LifecycleRegistry()
+        val root = createRoot(componentContext = rootContext(firstProcess, stateKeeper = stateKeeper), buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+        root.onDeepLink(DeepLink.DebugMenu)
+        advanceUntilIdle()
+        val saved = stateKeeper.save()
+        firstProcess.destroy()
+
+        createRoot(componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)), buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+
+        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute, whatsNewRoute)
+    }
+
+    @Test
+    fun `should not open What's New again given the device rotates after a link closed it`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        val instanceKeeper = InstanceKeeperDispatcher()
+        val stateKeeper = StateKeeperDispatcher()
+        val beforeRotation = LifecycleRegistry()
+        val root = createRoot(
+            componentContext = rootContext(beforeRotation, stateKeeper = stateKeeper, instanceKeeper = instanceKeeper),
+            buildHighlights = UPDATED_BUILD,
+        )
+        advanceUntilIdle()
+        root.onDeepLink(DeepLink.DebugMenu)
+        advanceUntilIdle()
+        val saved = stateKeeper.save()
+        beforeRotation.destroy()
+
+        createRoot(
+            componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved), instanceKeeper = instanceKeeper),
+            buildHighlights = UPDATED_BUILD,
+        )
+        advanceUntilIdle()
+
+        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+    }
+
+    @Test
+    fun `should open What's New after an update given the first start ends during the wait`() = runTest(testDispatcher) {
+        preferences.setOnboardingCompleted(true)
+        val firstStart = LifecycleRegistry()
+        createRoot(componentContext = rootContext(firstStart), buildHighlights = OLD_HIGHLIGHT)
+        advanceTimeBy(500.milliseconds)
+        firstStart.destroy()
+
+        createRoot(buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+
+        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        preferences.observeSeenHighlights().first() shouldBe setOf(OLD_HIGHLIGHT)
+    }
+
+    @Test
     fun `should not open What's New given the device rotates after a link`() = runTest(testDispatcher) {
         insertViewerOfTheOldBuild()
         val instanceKeeper = InstanceKeeperDispatcher()
