@@ -50,4 +50,49 @@ final class SettingsNavigationTests: XCTestCase {
         settingsButton.tap()
         app.awaitScreen(SettingsTestTags.shared.SCREEN_TEST_TAG)
     }
+
+    func test_Settings_ShowsTheCompactCardsOnShowDetailsGivenCompactIsChosen() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        app.openTab(.profile)
+        let settingsButton = app.buttons[ProfileTestTags.shared.SETTINGS_BUTTON_TEST_TAG]
+        XCTAssertTrue(
+            settingsButton.waitToAppear(timeout: UITestTimeouts.screen),
+            "Profile never showed its settings button."
+        )
+        settingsButton.tap()
+        app.awaitScreen(SettingsTestTags.shared.SCREEN_TEST_TAG)
+        app.openSettingsPage(SettingsTestTags.shared.GENERAL_LAYOUT_ROW_TEST_TAG)
+        app.openSettingsPage(SettingsTestTags.shared.EPISODE_CARD_STYLE_ROW_TEST_TAG)
+        let compactChip = app.buttons[SettingsTestTags.shared.episodeCardStyleChip(name: "COMPACT")]
+        XCTAssertTrue(
+            compactChip.waitToAppear(timeout: UITestTimeouts.screen),
+            "The row opened no episode cards page."
+        )
+        XCTAssertTrue(app.navigationBars["Episode cards"].exists, "The page has no title.")
+
+        compactChip.tap()
+
+        XCTAssertTrue(
+            app.buttons.matching(identifier: compactChip.identifier)
+                .matching(NSPredicate(format: "selected == true"))
+                .firstMatch
+                .waitToAppear(timeout: UITestTimeouts.screen),
+            "The Compact chip was not selected."
+        )
+        app.leaveSettingsPage()
+        app.leaveSettingsPage()
+        app.leaveSettingsPage()
+        app.openTab(.discover)
+        app.tapAfterScrolling(app.element(DiscoverTestTags.shared.showCard(
+            rowKey: DiscoverRow.trending.key,
+            traktId: FixtureData.breakingBadId
+        )))
+        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+        let card = app.element(ShowDetailsTestTags.shared.continueTrackingCard(
+            episodeId: FixtureData.breakingBadSecondEpisodeId
+        ))
+        XCTAssertTrue(card.waitToAppear(timeout: UITestTimeouts.screen), "Show details has no continue tracking card.")
+        XCTAssertEqual(card.frame.height, 120, accuracy: 1)
+    }
 }

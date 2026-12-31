@@ -17,6 +17,7 @@ public enum SettingsPageRoute: String, Hashable, Identifiable, CaseIterable {
     case layout
     case discoverSections
     case posterStyle
+    case episodeCardStyle
     case backup
     case widgetAppearance
 
@@ -38,6 +39,7 @@ public enum SettingsPageRoute: String, Hashable, Identifiable, CaseIterable {
         case .layout: "rectangle.3.group"
         case .discoverSections: "rectangle.grid.1x2"
         case .posterStyle: "photo.on.rectangle.angled"
+        case .episodeCardStyle: "rectangle.stack"
         case .backup: "externaldrive"
         case .widgetAppearance: "square.grid.2x2"
         }

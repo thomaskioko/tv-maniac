@@ -118,12 +118,14 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
             .assertStopTrackingButtonDisplayed()
             .assertContinueTrackingSectionDisplayed()
             .clickContinueTrackingMarkWatched(pilotEpisodeTraktId)
+            .assertContinueTrackingCardAtStart(pilotEpisodeTraktId)
+            .clickContinueTrackingMarkWatched(pilotEpisodeTraktId)
+            .assertContinueTrackingCardAtStart(secondEpisodeTraktId)
             .clickSeasonChip(seasonNumber = 1L)
 
         seasonDetailsRobot
             .assertSeasonDetailsDisplayed()
             .assertDoesNotExist(HomeTestTags.NAVIGATION_BAR)
-            .clickMarkWatched(pilotEpisodeTraktId)
             .scrollToMarkUnwatchedButton(pilotEpisodeTraktId)
             .assertMarkUnwatchedDisplayed(pilotEpisodeTraktId)
             .clickMarkWatched(secondEpisodeTraktId)

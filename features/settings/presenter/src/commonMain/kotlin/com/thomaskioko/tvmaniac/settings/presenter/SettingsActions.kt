@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.settings.presenter
 import com.thomaskioko.tvmaniac.core.theme.api.ImageQuality
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsBackupInterval
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsDiscoverSection
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsEpisodeCardStyle
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterCornerStyle
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsPosterWidth
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsSyncProvider
@@ -109,6 +110,10 @@ public data class PosterCornerStyleSelected(
 ) : SettingsActions
 
 public data object PosterStyleReset : SettingsActions
+
+public data class EpisodeCardStyleSelected(
+    val style: SettingsEpisodeCardStyle,
+) : SettingsActions
 
 public data class WidgetThemeSelected(
     val theme: ThemeModel?,

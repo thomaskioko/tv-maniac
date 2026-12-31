@@ -98,6 +98,12 @@
     <string name="settings_poster_corner_classic">Classique</string>
     <string name="settings_poster_corner_rounded">Arrondi</string>
     <string name="settings_poster_corner_pill">Pilule</string>
+    <string name="settings_episode_card_style_title">Cartes d\'épisode</string>
+    <string name="settings_episode_card_style_description">Choisir l\'apparence du prochain épisode</string>
+    <string name="settings_episode_card_style_sections">Affichées dans les détails d\'une série et dans Découvrir</string>
+    <string name="settings_episode_card_style_sample_title">Un nouveau départ</string>
+    <string name="settings_episode_card_style_sample_overview">Un vieil ami revient avec une nouvelle qui change tout.</string>
+    <string name="cd_episode_card_style_preview">Aperçu de la carte d\'épisode choisie</string>
     <string name="settings_widget_title">Apparence du widget</string>
     <string name="settings_widget_description">Choisir le thème de vos widgets d\'écran d\'accueil</string>
     <string name="settings_widget_theme_label">Thème</string>
@@ -551,6 +557,7 @@
     <string name="label_layout_list">Liste</string>
     <string name="label_layout_compact">Compact</string>
     <string name="label_layout_detailed">Détaillé</string>
+    <string name="label_layout_poster">Affiche</string>
     <string name="label_layouts_locked_title">Compact et Détaillé sont des mises en page Premium</string>
     <string name="label_layouts_locked_message">Passez à Premium pour utiliser ces mises en page.</string>
 
@@ -706,6 +713,7 @@
     <string name="dialog_message_remove_every_watch">Tous les visionnages de \"%1$s\" seront retirés de votre historique.</string>
     <string name="cd_next_episode">Épisode suivant</string>
     <string name="cd_previous_episode">Épisode précédent</string>
+    <string name="cd_episode_options">Options de l\'épisode</string>
     <string name="title_go_to_episode">Aller à l\'épisode</string>
     <string name="title_choose_season">Choisir la saison</string>
     <string name="label_picker_numbers">Numéros</string>

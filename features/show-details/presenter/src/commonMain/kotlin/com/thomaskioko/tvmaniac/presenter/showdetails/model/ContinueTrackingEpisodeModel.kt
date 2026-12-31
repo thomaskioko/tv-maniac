@@ -17,5 +17,11 @@ public data class ContinueTrackingEpisodeModel(
     val daysUntilAir: Int?,
     val hasAired: Boolean,
     val menuItems: ImmutableList<EpisodeMenuItemModel> = persistentListOf(),
+    val badge: EpisodeCardBadge? = null,
+    val airDate: String? = null,
+    val overview: String? = null,
+    val runtime: String? = null,
+    val rating: Double? = null,
+    val isMarkPending: Boolean = false,
     val watchedLabel: String? = null,
 )

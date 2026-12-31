@@ -45,9 +45,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.components.BadgeEpisodeRow
 import com.thomaskioko.tvmaniac.compose.components.CompactShowRow
 import com.thomaskioko.tvmaniac.compose.components.DetailedShowCard
 import com.thomaskioko.tvmaniac.compose.components.EmptyStateView
+import com.thomaskioko.tvmaniac.compose.components.EpisodeRowMenuItem
 import com.thomaskioko.tvmaniac.compose.components.LoadingIndicator
 import com.thomaskioko.tvmaniac.compose.components.PosterCard
 import com.thomaskioko.tvmaniac.compose.components.ShowLinearProgressIndicator
@@ -70,6 +72,7 @@ import com.thomaskioko.tvmaniac.continuewatching.presenter.MarkUpNextEpisodeWatc
 import com.thomaskioko.tvmaniac.continuewatching.presenter.RefreshContinueWatching
 import com.thomaskioko.tvmaniac.continuewatching.presenter.ShowTitleClicked
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.ContinueWatchingItem
+import com.thomaskioko.tvmaniac.continuewatching.presenter.model.EpisodeBadge
 import com.thomaskioko.tvmaniac.continuewatching.presenter.model.UpNextEpisodeItem
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
@@ -554,12 +557,12 @@ private fun SectionedUpNextListContent(
                 key = { "watchnext_${it.showId}" },
                 contentType = { "WatchnextEpisode" },
             ) { episode ->
-                ContinueWatchingUpNextListItem(
+                ContinueWatchingEpisodeRow(
                     item = episode,
                     premiereLabel = premiereLabel,
                     newLabel = newLabel,
-                    onItemClicked = { onEpisodeClicked(episode.episodeId) },
-                    onShowTitleClicked = { onShowTitleClicked(episode.showId) },
+                    onClick = { onEpisodeClicked(episode.episodeId) },
+                    onShowTitleClick = { onShowTitleClicked(episode.showId) },
                     onMarkWatched = { onMarkWatched(episode) },
                     onMarkWatchedLongPress = onMarkWatchedLongPress?.let { { it(episode) } },
                     onMenuItemClick = { onMenuItemClick(episode, it) },
@@ -581,12 +584,12 @@ private fun SectionedUpNextListContent(
                 key = { "stale_${it.showId}" },
                 contentType = { "StaleEpisode" },
             ) { episode ->
-                ContinueWatchingUpNextListItem(
+                ContinueWatchingEpisodeRow(
                     item = episode,
                     premiereLabel = premiereLabel,
                     newLabel = newLabel,
-                    onItemClicked = { onEpisodeClicked(episode.episodeId) },
-                    onShowTitleClicked = { onShowTitleClicked(episode.showId) },
+                    onClick = { onEpisodeClicked(episode.episodeId) },
+                    onShowTitleClick = { onShowTitleClicked(episode.showId) },
                     onMarkWatched = { onMarkWatched(episode) },
                     onMarkWatchedLongPress = onMarkWatchedLongPress?.let { { it(episode) } },
                     onMenuItemClick = { onMenuItemClick(episode, it) },
@@ -600,6 +603,44 @@ private fun SectionedUpNextListContent(
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
     }
+}
+
+@Composable
+private fun ContinueWatchingEpisodeRow(
+    item: UpNextEpisodeItem,
+    premiereLabel: String,
+    newLabel: String,
+    onClick: () -> Unit,
+    onShowTitleClick: () -> Unit,
+    onMarkWatched: () -> Unit,
+    onMenuItemClick: (EpisodeMenuItem) -> Unit,
+    modifier: Modifier = Modifier,
+    onMarkWatchedLongPress: (() -> Unit)? = null,
+    isUpdating: Boolean = false,
+) {
+    val menuItems = item.menuItems.map { model ->
+        EpisodeRowMenuItem(model.item.name, model.label, model.isDestructive, model.startsGroup) { onMenuItemClick(model.item) }
+    }.toImmutableList()
+
+    BadgeEpisodeRow(
+        episodeId = item.episodeId,
+        showName = item.showName,
+        episodeNumber = item.episodeNumberFormatted,
+        remainingEpisodes = item.remainingEpisodes.toLong(),
+        episodeTitle = item.episodeTitle,
+        imageUrl = item.stillImage ?: item.showPoster,
+        premiereLabel = premiereLabel.takeIf { item.badge == EpisodeBadge.PREMIERE },
+        newLabel = newLabel.takeIf { item.badge == EpisodeBadge.NEW },
+        watchedLabel = item.watchedLabel,
+        menuItems = menuItems,
+        testTag = MyShowsTestTags.showCard(item.showId),
+        onClick = onClick,
+        onShowTitleClick = onShowTitleClick,
+        onMarkWatched = onMarkWatched,
+        modifier = modifier,
+        onMarkWatchedLongPress = onMarkWatchedLongPress,
+        isUpdating = isUpdating,
+    )
 }
 
 @Composable

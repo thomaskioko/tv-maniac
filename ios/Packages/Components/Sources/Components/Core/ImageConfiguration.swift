@@ -4,6 +4,7 @@ import UIKit
 public enum TmdbImageType {
     case poster
     case smallPoster
+    case smallBackdrop
     case backdrop
     case profile
 }
@@ -33,6 +34,8 @@ public enum ImageConfiguration {
         switch (qualityString, imageType) {
         case ("AUTO", .smallPoster), ("HIGH", .smallPoster), ("MEDIUM", .smallPoster):
             return "/w342/"
+        case ("AUTO", .smallBackdrop), ("HIGH", .smallBackdrop), ("MEDIUM", .smallBackdrop):
+            return "/w780/"
         case ("AUTO", .backdrop):
             return screenScale >= 3 ? "/original/" : "/w780/"
         case ("AUTO", _):
@@ -41,7 +44,7 @@ public enum ImageConfiguration {
             return "/original/"
         case ("HIGH", _):
             return "/w780/"
-        case ("LOW", .backdrop):
+        case ("LOW", .backdrop), ("LOW", .smallBackdrop):
             return "/w300/"
         case ("LOW", _):
             return "/w185/"
