@@ -1,4 +1,5 @@
-# Write the Whats-New lines of a git-cliff context to build/release-notes/whats-new.txt.
+# Write the Whats-New lines of a git-cliff context to build/release-notes/whats-new.txt, and those of
+# every release to build/release-notes/change-log.txt.
 # With --check <range>, report each wrong Whats-New line in the commits of a pull request instead.
 require "fileutils"
 require "json"
@@ -7,6 +8,9 @@ require "open3"
 LINE_START = /^\s*what'?s[-_ ]?new(?:\s*:|.*\|)/i
 MAX_TITLE_WORDS = 4
 MAX_SENTENCE_WORDS = 15
+RELEASE_TAG = '^v[0-9]+\.[0-9]+\.[0-9]+$'
+FIX_GROUP = "Bug Fixes"
+CHANGE_TYPES = Hash.new("Improved").merge("Features" => "New", FIX_GROUP => "Fixed")
 
 def highlight_values(commit)
   (commit["footers"] || []).select { |footer| footer["token"].casecmp?("Whats-New") }.map do |footer|
@@ -56,18 +60,44 @@ def check(range)
   end
 end
 
+def version_of(release)
+  release["version"]&.delete_prefix("v") || File.read("version.txt")[/VERSION_NUMBER\s*=\s*(\S+)/, 1]
+end
+
+def date_of(release)
+  seconds = release["timestamp"] || release["commits"].map { |commit| commit.dig("committer", "timestamp") }.max
+  Time.at(seconds).utc.strftime("%F")
+end
+
+def change_log(releases)
+  releases.group_by { |release| version_of(release) }.flat_map do |version, same_version|
+    changes = same_version.flat_map { |release| release["commits"] }.flat_map do |commit|
+      highlight_values(commit).filter_map { |value| parse(value) }
+        .map { |highlight| [CHANGE_TYPES[commit["group"]], *highlight].join(" | ") }
+    end.uniq
+    changes.empty? ? [] : ["# #{version} | #{date_of(same_version.first)}", *changes]
+  end
+end
+
+def write_notes(name, lines)
+  File.write("build/release-notes/#{name}", lines.map { |line| "#{line}\n" }.join)
+end
+
 if ARGV.first == "--check"
   problems = check(ARGV.fetch(1))
   problems.each { |problem| puts "::error::#{problem}" }
   exit problems.empty?
 end
 
-values = read_commits(STDIN.read.force_encoding("UTF-8")).flat_map { |commit| highlight_values(commit) }
-lines = values.filter_map do |value|
-  highlight = parse(value)
-  puts "::warning::Left out #{value.inspect}, because it is not written as Title | Sentence" unless highlight
-  highlight&.join(" | ")
+lines = read_commits(STDIN.read.force_encoding("UTF-8")).flat_map do |commit|
+  highlight_values(commit).filter_map do |value|
+    highlight = parse(value)
+    puts "::warning::Left out #{value.inspect}, because it is not written as Title | Sentence" unless highlight
+    highlight&.join(" | ") unless commit["group"] == FIX_GROUP
+  end
 end.uniq
+history = JSON.parse(capture("git", "cliff", "--context", "--tag-pattern", RELEASE_TAG))
 
 FileUtils.mkdir_p("build/release-notes")
-File.write("build/release-notes/whats-new.txt", lines.map { |line| "#{line}\n" }.join)
+write_notes("whats-new.txt", lines)
+write_notes("change-log.txt", change_log(history))

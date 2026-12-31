@@ -41,6 +41,7 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
     private var buildLines = listOf(NEW_LINE, SEEN_LINE)
     private val whatsNewConfig = object : WhatsNewConfig {
         override val highlights: String get() = buildLines.joinToString(separator = "\n")
+        override val changeLog: String = ""
     }
     private val whatsNewInteractor = WhatsNewInteractor(whatsNewConfig, datastoreRepository)
 

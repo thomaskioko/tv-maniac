@@ -12,14 +12,23 @@ def run(*command, input: "")
   [output, status.success?]
 end
 
-def git(*arguments)
-  output, passed = run("git", *arguments)
+def git(*arguments, environment: {})
+  output, passed = run(environment, "git", *arguments)
   raise "git #{arguments.first} failed: #{output}" unless passed
   output.strip
 end
 
-def commit(message)
-  git("commit", "--quiet", "--allow-empty", "--message", message)
+def commit(message, date: nil)
+  git("commit", "--quiet", "--allow-empty", "--message", message, *(["--date", date] if date),
+    environment: date ? { "GIT_COMMITTER_DATE" => date } : {})
+end
+
+def create_repository(version)
+  git("init", "--quiet", "--initial-branch", "main")
+  { "user.name" => "Test", "user.email" => "test@example.com", "commit.gpgsign" => "false",
+    "core.hooksPath" => "/dev/null" }.each { |key, value| git("config", key, value) }
+  File.write("cliff.toml", File.read(CLIFF_CONFIG))
+  File.write("version.txt", "VERSION_NUMBER = #{version}\nBUILD_NUMBER = 1\n")
 end
 
 def written_lines(range)
@@ -37,12 +46,63 @@ def expect_check(message, *problems)
   problems.each { |problem| raise "Missing #{problem.inspect} in: #{output}" unless output.include?(problem) }
 end
 
+def change_log(range)
+  written_lines(range)
+  File.read("build/release-notes/change-log.txt", encoding: "UTF-8")
+end
+
 Dir.mktmpdir do |directory|
   Dir.chdir(directory) do
-    git("init", "--quiet", "--initial-branch", "main")
-    { "user.name" => "Test", "user.email" => "test@example.com", "commit.gpgsign" => "false",
-      "core.hooksPath" => "/dev/null" }.each { |key, value| git("config", key, value) }
-    File.write("cliff.toml", File.read(CLIFF_CONFIG))
+    create_repository("1.3.0")
+
+    commit("feat: Add the cast\n\nWhats-New: Meet the cast | Tap a person.", date: "2026-01-10T12:00:00+00:00")
+    commit("fix(account): Keep the account\n\nWhats-New: Account switch | Switching no longer gets stuck.",
+      date: "2026-01-11T12:00:00+00:00")
+    git("tag", "v1.0.0")
+    commit("chore: Tidy up", date: "2026-02-01T12:00:00+00:00")
+    git("tag", "v1.1.0")
+    commit("perf: Load faster\n\nWhats-New: Faster start | The app opens sooner.", date: "2026-03-01T12:00:00+00:00")
+    git("tag", "v1.2.0-beta.1")
+    commit("refactor: Move the search\n\nWhats-New: New search | Find the search at the top.\n" \
+      "Whats-New: No separator here", date: "2026-03-02T23:30:00-05:00")
+    git("tag", "v1.2.0")
+
+    released = <<~LINES
+      # 1.2.0 | 2026-03-03
+      Improved | New search | Find the search at the top.
+      Improved | Faster start | The app opens sooner.
+      # 1.0.0 | 2026-01-11
+      Fixed | Account switch | Switching no longer gets stuck.
+      New | Meet the cast | Tap a person.
+    LINES
+    written = change_log("--current")
+    raise "Wrong change log of a release build: #{written}" unless written == released
+
+    commit("feat: Add a widget\n\nWhats-New: Home widget | Add | your next episode.", date: "2026-04-01T12:00:00+00:00")
+    commit("fix: Refresh the widget\n\nWhats-New: Widget refresh | The widget updates again.",
+      date: "2026-04-02T12:00:00+00:00")
+    commit("feat: Nothing to say", date: "2026-04-05T12:00:00+00:00")
+
+    unreleased = <<~LINES
+      Fixed | Widget refresh | The widget updates again.
+      New | Home widget | Add | your next episode.
+    LINES
+    written = change_log("--unreleased")
+    raise "Write unreleased lines under the version of version.txt: #{written}" unless
+      written == "# 1.3.0 | 2026-04-05\n#{unreleased}#{released}"
+    lines, = written_lines("--unreleased")
+    raise "Leave the lines of fix commits out of What's New: #{lines}" unless lines == "Home widget | Add | your next episode.\n"
+
+    File.write("version.txt", "VERSION_NUMBER = 1.2.0\nBUILD_NUMBER = 1\n")
+    written = change_log("--unreleased")
+    raise "Write each version once: #{written}" unless
+      written == "# 1.2.0 | 2026-04-05\n#{unreleased}#{released.sub("# 1.2.0 | 2026-03-03\n", "")}"
+  end
+end
+
+Dir.mktmpdir do |directory|
+  Dir.chdir(directory) do
+    create_repository("0.3.0")
 
     commit("feat: Add the first screen")
     git("tag", "v0.1.0")
@@ -128,9 +188,13 @@ Dir.mktmpdir do |directory|
     end
     FileUtils.mkdir_p("build/release-notes/play/en-US/changelogs")
     %w[CHANGELOG.md notes.txt play/en-US/changelogs/default.txt].each { |file| File.write("build/release-notes/#{file}", "- Notes") }
-    File.write("build/release-notes/whats-new.txt", "")
+    highlight_files = %w[whats-new.txt change-log.txt].map { |name| "build/release-notes/#{name}" }
+    highlight_files.each { |file| File.write(file, "") }
     raise "Accept a build with no highlights" unless downloaded.call
-    File.delete("build/release-notes/whats-new.txt")
-    raise "Refuse notes without the highlights file" if downloaded.call
+    highlight_files.each do |file|
+      File.delete(file)
+      raise "Refuse notes without #{file}" if downloaded.call
+      File.write(file, "")
+    end
   end
 end

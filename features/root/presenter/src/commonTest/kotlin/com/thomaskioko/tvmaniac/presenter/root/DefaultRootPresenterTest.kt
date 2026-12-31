@@ -2065,6 +2065,7 @@ abstract class DefaultRootPresenterTest {
         val userRepository = FakeUserRepository()
         val whatsNewConfig = object : WhatsNewConfig {
             override val highlights: String = buildHighlights
+            override val changeLog: String = ""
         }
         return DefaultRootPresenter(
             componentContext = componentContext,
