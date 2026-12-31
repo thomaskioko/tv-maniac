@@ -29,7 +29,7 @@ filter_unconventional = false
 split_commits = false
 protect_breaking_commits = false
 filter_commits = true
-tag_pattern = "v[0-9].*"
+tag_pattern = '^v[0-9]+\.[0-9]+\.[0-9]+$'
 sort_commits = "newest"
 
 commit_parsers = [

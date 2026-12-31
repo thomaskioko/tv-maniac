@@ -8,7 +8,6 @@ require "open3"
 LINE_START = /^\s*what'?s[-_ ]?new(?:\s*:|.*\|)/i
 MAX_TITLE_WORDS = 4
 MAX_SENTENCE_WORDS = 15
-RELEASE_TAG = '^v[0-9]+\.[0-9]+\.[0-9]+$'
 FIX_GROUP = "Bug Fixes"
 CHANGE_TYPES = Hash.new("Improved").merge("Features" => "New", FIX_GROUP => "Fixed")
 
@@ -104,7 +103,7 @@ lines = read_commits(STDIN.read.force_encoding("UTF-8")).flat_map do |commit|
     highlight&.join(" | ") unless commit["group"] == FIX_GROUP
   end
 end.uniq
-history = JSON.parse(capture("git", "cliff", "--context", "--tag-pattern", RELEASE_TAG))
+history = JSON.parse(capture("git", "cliff", "--context"))
 
 FileUtils.mkdir_p("build/release-notes")
 write_notes("whats-new.txt", lines)

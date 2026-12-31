@@ -55,7 +55,7 @@ runs:
           *) echo "::error::Unknown channel $CHANNEL"; exit 1 ;;
         esac
         git cliff "$range" --strip header | ruby scripts/ci/write-release-notes.rb "$label"
-        git cliff "$range" --context --tag-pattern '^v[0-9]+\.[0-9]+\.[0-9]+$' | ruby scripts/ci/write-whats-new.rb
+        git cliff "$range" --context | ruby scripts/ci/write-whats-new.rb
 
     - name: Upload changelog
       uses: actions/upload-artifact@v7
