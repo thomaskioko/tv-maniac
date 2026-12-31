@@ -52,6 +52,19 @@ internal class TvManiacColorSchemeTest {
     }
 
     @Test
+    fun `should give the labels pale colors only given a light background`() {
+        val paleSchemes = allThemes.filter { it.greenLabel == greenLabelOnLight }
+
+        paleSchemes shouldBe listOf(LightTvManiacColorScheme, AutumnTvManiacColorScheme)
+        allThemes.forEach { scheme ->
+            val isPale = scheme in paleSchemes
+            scheme.greenLabel shouldBe if (isPale) greenLabelOnLight else greenLabelOnDark
+            scheme.blueLabel shouldBe if (isPale) blueLabelOnLight else blueLabelOnDark
+            scheme.orangeLabel shouldBe if (isPale) orangeLabelOnLight else orangeLabelOnDark
+        }
+    }
+
+    @Test
     fun `should set surfaceVariant and onSurfaceVariant on light, dark and autumn`() {
         listOf(LightColorScheme, DarkColorScheme, AutumnColorScheme).forEach { scheme ->
             scheme.surfaceVariant shouldNotBe Color.Unspecified

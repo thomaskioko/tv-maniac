@@ -94,6 +94,7 @@ dependencies {
     implementation(projects.features.castList.ui)
     implementation(projects.features.personSheet.ui)
     implementation(projects.features.whatsNew.ui)
+    implementation(projects.features.changeLog.ui)
     implementation(projects.features.trailers.ui)
     implementation(projects.features.upnext.ui)
     implementation(projects.features.widget.implementation)

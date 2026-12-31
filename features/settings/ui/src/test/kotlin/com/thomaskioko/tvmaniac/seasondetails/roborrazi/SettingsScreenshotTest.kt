@@ -35,8 +35,8 @@ import com.thomaskioko.tvmaniac.settings.ui.defaultState
 import com.thomaskioko.tvmaniac.settings.ui.discoverSectionsState
 import com.thomaskioko.tvmaniac.settings.ui.episodeCardStyleState
 import com.thomaskioko.tvmaniac.settings.ui.fontSizeScaledLayoutState
+import com.thomaskioko.tvmaniac.settings.ui.infoChangeLogState
 import com.thomaskioko.tvmaniac.settings.ui.infoState
-import com.thomaskioko.tvmaniac.settings.ui.infoWhatsNewState
 import com.thomaskioko.tvmaniac.settings.ui.layoutState
 import com.thomaskioko.tvmaniac.settings.ui.licensesState
 import com.thomaskioko.tvmaniac.settings.ui.loadingState
@@ -535,11 +535,11 @@ class SettingsScreenshotTest {
     }
 
     @Test
-    fun settingsScreenInfoPageWhatsNew() {
-        composeTestRule.captureMultiDevice("SettingsScreenInfoPageWhatsNew") {
+    fun settingsScreenInfoPageChangeLog() {
+        composeTestRule.captureMultiDevice("SettingsScreenInfoPageChangeLog") {
             TvManiacBackground {
                 SettingsScreen(
-                    state = infoWhatsNewState,
+                    state = infoChangeLogState,
                     onAction = {},
                 )
             }

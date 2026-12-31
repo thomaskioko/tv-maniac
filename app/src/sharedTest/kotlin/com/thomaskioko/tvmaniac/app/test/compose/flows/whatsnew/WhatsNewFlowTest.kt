@@ -7,6 +7,7 @@ import org.junit.Test
 private const val SEEN_HIGHLIGHT = "Meet the cast | Tap a person to see their other shows."
 private const val NEW_HIGHLIGHT = "Episode shortcuts | Hold an episode to see what you can do."
 private const val LONGER_THAN_LAUNCH_CHECK_MILLIS = 2_000L
+private const val SETTINGS_HINT = "You can turn this off in Settings > Behavior."
 
 internal class WhatsNewFlowTest : BaseAppFlowTest() {
 
@@ -26,6 +27,7 @@ internal class WhatsNewFlowTest : BaseAppFlowTest() {
             .assertScreenDisplayed()
             .assertHighlight(index = 0, title = "Episode shortcuts")
             .assertHighlightDoesNotExist(index = 1)
+            .assertSettingsHint(SETTINGS_HINT)
             .clickContinue()
             .assertScreenDoesNotExist()
 
@@ -37,6 +39,44 @@ internal class WhatsNewFlowTest : BaseAppFlowTest() {
         whatsNewRobot
             .advanceTime(LONGER_THAN_LAUNCH_CHECK_MILLIS)
             .assertScreenDoesNotExist()
+    }
+
+    @Test
+    fun givenWhatsNewOpen_whenCloseIconClicked_thenScreenCloses() = runAppFlowTest(
+        beforeLaunch = { fakeWhatsNewConfig.setHighlights(SEEN_HIGHLIGHT) },
+    ) {
+        scenarios.discover.stubBrowseGraph()
+
+        updateAppWithNewHighlight()
+
+        relaunchApp()
+
+        whatsNewRobot
+            .assertScreenDisplayed()
+            .clickClose()
+            .assertScreenDoesNotExist()
+
+        discoverRobot
+            .assertDiscoverScreenDisplayed()
+    }
+
+    @Test
+    fun givenWhatsNewOpen_whenBackPressed_thenScreenCloses() = runAppFlowTest(
+        beforeLaunch = { fakeWhatsNewConfig.setHighlights(SEEN_HIGHLIGHT) },
+    ) {
+        scenarios.discover.stubBrowseGraph()
+
+        updateAppWithNewHighlight()
+
+        relaunchApp()
+
+        whatsNewRobot
+            .assertScreenDisplayed()
+            .pressBackOnDialog()
+            .assertScreenDoesNotExist()
+
+        discoverRobot
+            .assertDiscoverScreenDisplayed()
     }
 
     @Test

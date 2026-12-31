@@ -18,7 +18,12 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
 
     @Test
     fun givenUnauthenticatedUser_whenNavigatesAllScreens_thenChangesAppearanceAndNotifications() = runAppFlowTest(
-        beforeLaunch = { fakeWhatsNewConfig.setHighlights("Meet the cast | Tap a person to see their other shows.") },
+        beforeLaunch = {
+            fakeWhatsNewConfig.setChangeLog(
+                "# 0.2.0 | 2026-12-30\n" +
+                    "New | Meet the cast | Tap a person to see their other shows.",
+            )
+        },
     ) {
         scenarios.stubUnauthenticatedJourney()
 
@@ -157,12 +162,12 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
         settingsRobot
             .clickBackButton()
             .openInfoPage()
-            .clickWhatsNewRow()
+            .clickChangeLogRow()
 
-        whatsNewRobot
+        changeLogRobot
             .assertScreenDisplayed()
-            .assertHighlight(index = 0, title = "Meet the cast")
-            .clickContinue()
+            .assertChange(releaseIndex = 0, changeIndex = 0, title = "Meet the cast")
+            .clickBackButton()
             .assertScreenDoesNotExist()
 
         // Follow show locally
