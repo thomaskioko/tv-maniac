@@ -12,9 +12,7 @@ import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.whatsnew.nav.WhatsNewRoute
-import dev.zacsweers.metro.Assisted
-import dev.zacsweers.metro.AssistedFactory
-import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
 import kotlinx.collections.immutable.toImmutableList
@@ -30,9 +28,8 @@ private const val LOG_TAG = "WhatsNewPresenter"
     parentScope = ActivityScope::class,
     kind = DestinationKind.OVERLAY,
 )
-@AssistedInject
+@Inject
 public class WhatsNewPresenter internal constructor(
-    @Assisted unseenOnly: Boolean,
     componentContext: ComponentContext,
     private val whatsNewInteractor: WhatsNewInteractor,
     private val navigator: Navigator,
@@ -55,7 +52,7 @@ public class WhatsNewPresenter internal constructor(
     )
 
     public val state: StateFlow<WhatsNewState> = flow {
-        val highlights = whatsNewInteractor.highlights(unseenOnly)
+        val highlights = whatsNewInteractor.highlights()
             .map { WhatsNewHighlight(title = it.title, subtitle = it.description) }
             .toImmutableList()
         emit(labelsState.copy(highlights = highlights))
@@ -76,10 +73,5 @@ public class WhatsNewPresenter internal constructor(
     private fun dismiss() {
         appScopeLauncher.launch(LOG_TAG) { whatsNewInteractor.markSeen() }
         navigator.dismissOverlay()
-    }
-
-    @AssistedFactory
-    public fun interface Factory {
-        public fun create(unseenOnly: Boolean): WhatsNewPresenter
     }
 }

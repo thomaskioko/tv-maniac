@@ -1519,7 +1519,6 @@ graph TB
   :features:settings:presenter -.-> :features:change-log:nav
   :features:settings:presenter -.-> :features:debug:nav
   :features:settings:presenter --> :features:settings:nav
-  :features:settings:presenter -.-> :features:whats-new:nav
   :features:settings:presenter --> :i18n:api
   :features:settings:presenter --> :i18n:generator
   :features:settings:presenter --> :navigation:api

@@ -51,7 +51,6 @@ public data class SettingsLabels(
     val appName: String = "",
     val version: String = "",
     val aboutDescription: String = "",
-    val whatsNewTitle: String = "",
     val changeLogTitle: String = "",
     val sourceCode: String = "",
     val github: String = "",

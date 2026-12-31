@@ -302,7 +302,7 @@ public class DefaultRootPresenter internal constructor(
         whatsNewCheck.isOver = true
         if (canShowWhatsNew) {
             hasOpenedWhatsNew = true
-            navigator.navigateTo(WhatsNewRoute(unseenOnly = true))
+            navigator.navigateTo(WhatsNewRoute)
         }
     }
 

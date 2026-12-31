@@ -5,6 +5,4 @@ import com.thomaskioko.tvmaniac.navigation.OverlayRoute
 import kotlinx.serialization.Serializable
 
 @Serializable
-public data class WhatsNewRoute(
-    val unseenOnly: Boolean,
-) : NavRoute, OverlayRoute
+public data object WhatsNewRoute : NavRoute, OverlayRoute

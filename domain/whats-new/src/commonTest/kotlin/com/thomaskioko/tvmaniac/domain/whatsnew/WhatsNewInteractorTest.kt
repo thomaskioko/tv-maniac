@@ -81,7 +81,7 @@ internal class WhatsNewInteractorTest {
         createInteractor(SHORTCUTS, CAST).markSeen()
         val secondBeta = createInteractor(WIDGET, SHORTCUTS, CAST)
 
-        secondBeta.highlights(unseenOnly = true) shouldBe listOf(
+        secondBeta.highlights() shouldBe listOf(
             Highlight(title = "Home widget", description = "Add the widget to see your next episode."),
         )
     }
@@ -91,24 +91,15 @@ internal class WhatsNewInteractorTest {
         datastoreRepository.setSeenHighlights(setOf(BACKUP))
         val interactor = createInteractor(RATINGS, BACKUP, LISTS, WIDGET, SHORTCUTS, CAST)
 
-        interactor.highlights(unseenOnly = true).map { it.title } shouldBe
+        interactor.highlights().map { it.title } shouldBe
             listOf("Quick ratings", "Your lists", "Home widget", "Episode shortcuts")
-    }
-
-    @Test
-    fun `should give all highlights of the build given the seen ones are included`() = runTest {
-        datastoreRepository.setSeenHighlights(setOf(CAST))
-        val interactor = createInteractor(RATINGS, LISTS, WIDGET, SHORTCUTS, CAST)
-
-        interactor.highlights(unseenOnly = false).map { it.title } shouldBe
-            listOf("Quick ratings", "Your lists", "Home widget", "Episode shortcuts", "Meet the cast")
     }
 
     @Test
     fun `should split a line at its first separator given the sentence has one too`() = runTest {
         val interactor = createInteractor("Meet the cast | Tap Cast | then a person.")
 
-        interactor.highlights(unseenOnly = false) shouldBe listOf(
+        interactor.highlights() shouldBe listOf(
             Highlight(title = "Meet the cast", description = "Tap Cast | then a person."),
         )
     }
@@ -117,14 +108,7 @@ internal class WhatsNewInteractorTest {
     fun `should give no highlights given the text of the build is empty`() = runTest {
         val interactor = createInteractor()
 
-        interactor.hasHighlights shouldBe false
-        interactor.highlights(unseenOnly = false) shouldBe emptyList()
-        interactor.highlights(unseenOnly = true) shouldBe emptyList()
-    }
-
-    @Test
-    fun `should report highlights given the build has a line`() = runTest {
-        createInteractor(CAST).hasHighlights shouldBe true
+        interactor.highlights() shouldBe emptyList()
     }
 
     private val readOnlyRepository = object : DatastoreRepository by datastoreRepository {

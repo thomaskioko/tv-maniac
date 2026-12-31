@@ -101,7 +101,6 @@ internal class SettingsLabelsMapper(
         appName = localizer.getString(StringResourceKey.SettingsAboutAppName),
         version = localizer.getString(StringResourceKey.SettingsAboutVersion, versionName),
         aboutDescription = localizer.getString(StringResourceKey.SettingsAboutDescription),
-        whatsNewTitle = localizer.getString(StringResourceKey.LabelWhatsNewTitle),
         changeLogTitle = localizer.getString(StringResourceKey.LabelChangeLogTitle),
         sourceCode = localizer.getString(StringResourceKey.SettingsAboutSourceCode),
         github = localizer.getString(StringResourceKey.SettingsAboutGithub),

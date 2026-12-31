@@ -45,8 +45,6 @@ public data class YoutubeToggled(
 
 public data object VersionClicked : SettingsActions
 
-public data object WhatsNewClicked : SettingsActions
-
 public data object ChangeLogClicked : SettingsActions
 
 public data class IncludeSpecialsToggled(

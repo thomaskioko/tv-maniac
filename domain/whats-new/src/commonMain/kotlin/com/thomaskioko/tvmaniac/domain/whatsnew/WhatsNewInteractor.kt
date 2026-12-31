@@ -13,9 +13,6 @@ public class WhatsNewInteractor(
     private val whatsNewConfig: WhatsNewConfig,
     private val datastoreRepository: DatastoreRepository,
 ) {
-    public val hasHighlights: Boolean
-        get() = buildLines().isNotEmpty()
-
     public suspend fun shouldShow(): Boolean {
         val seenLines = seenLines()
         if (seenLines == null) {
@@ -28,14 +25,9 @@ public class WhatsNewInteractor(
         return enabled
     }
 
-    public suspend fun highlights(unseenOnly: Boolean): List<Highlight> {
-        val lines = if (unseenOnly) {
-            val seenLines = seenLines().orEmpty()
-            buildLines().filterNot { it in seenLines }.take(MAX_UNSEEN_HIGHLIGHTS)
-        } else {
-            buildLines()
-        }
-        return lines.map { line ->
+    public suspend fun highlights(): List<Highlight> {
+        val seenLines = seenLines().orEmpty()
+        return buildLines().filterNot { it in seenLines }.take(MAX_UNSEEN_HIGHLIGHTS).map { line ->
             Highlight(
                 title = line.substringBefore(SEPARATOR),
                 description = line.substringAfter(SEPARATOR),

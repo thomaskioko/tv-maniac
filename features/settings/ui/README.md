@@ -186,10 +186,6 @@ graph TB
     :features:settings:presenter[presenter]:::multiplatform
     :features:settings:ui[ui]:::android-library
   end
-  subgraph :features:whats-new
-    direction TB
-    :features:whats-new:nav[nav]:::multiplatform
-  end
   subgraph :i18n
     direction TB
     :i18n:api[api]:::multiplatform
@@ -388,7 +384,6 @@ graph TB
   :features:settings:presenter -.-> :features:change-log:nav
   :features:settings:presenter -.-> :features:debug:nav
   :features:settings:presenter --> :features:settings:nav
-  :features:settings:presenter -.-> :features:whats-new:nav
   :features:settings:presenter --> :i18n:api
   :features:settings:presenter --> :i18n:generator
   :features:settings:presenter --> :navigation:api
@@ -401,7 +396,6 @@ graph TB
   :features:settings:ui -.-> :i18n:generator
   :features:settings:ui --> :navigation:api
   :features:settings:ui --> :navigation:ui
-  :features:whats-new:nav --> :navigation:api
   :i18n:api --> :i18n:generator
   :navigation:ui --> :core:base
   :navigation:ui --> :navigation:api

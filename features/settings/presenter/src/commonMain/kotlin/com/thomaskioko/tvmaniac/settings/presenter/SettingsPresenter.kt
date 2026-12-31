@@ -50,7 +50,6 @@ import com.thomaskioko.tvmaniac.domain.settings.ObserveSettingsPreferencesIntera
 import com.thomaskioko.tvmaniac.domain.settings.PremiumAccess
 import com.thomaskioko.tvmaniac.domain.user.authProviderOptions
 import com.thomaskioko.tvmaniac.domain.whatsnew.ChangeLogInteractor
-import com.thomaskioko.tvmaniac.domain.whatsnew.WhatsNewInteractor
 import com.thomaskioko.tvmaniac.featureflags.FeatureFlag
 import com.thomaskioko.tvmaniac.featureflags.flags.AccountSwitchFlagQualifier
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
@@ -59,7 +58,6 @@ import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.settings.nav.SettingsRoute
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsSyncProvider
-import com.thomaskioko.tvmaniac.whatsnew.nav.WhatsNewRoute
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
@@ -89,7 +87,6 @@ public class SettingsPresenter internal constructor(
     observeSettingsPreferencesInteractor: ObserveSettingsPreferencesInteractor,
     private val observePremiumAccessInteractor: ObservePremiumAccessInteractor,
     private val observeRewatchSupportInteractor: ObserveRewatchSupportInteractor,
-    whatsNewInteractor: WhatsNewInteractor,
     changeLogInteractor: ChangeLogInteractor,
     userRepository: UserRepository,
     private val navigator: Navigator,
@@ -192,7 +189,6 @@ public class SettingsPresenter internal constructor(
             lastSyncDate = preferences.lastSyncDate,
             showLastSyncDate = preferences.showLastSyncDate,
             versionName = appMetadata.versionName,
-            whatsNewAvailable = whatsNewInteractor.hasHighlights,
             changeLogAvailable = changeLogAvailable,
             episodeNotificationsEnabled = preferences.episodeNotificationsEnabled,
             crashReportingEnabled = preferences.crashReportingEnabled,
@@ -260,7 +256,6 @@ public class SettingsPresenter internal constructor(
         when (action) {
             DismissLogoutDialog, ShowLogoutDialog -> toggleLogoutConfirmation()
             VersionClicked -> handleVersionTap()
-            WhatsNewClicked -> navigator.navigateTo(WhatsNewRoute(unseenOnly = false))
             ChangeLogClicked -> navigator.navigateTo(ChangeLogRoute)
             BackClicked -> handleBackClicked()
             is OpenSettingsPage -> _state.update { state -> state.copy(currentPage = action.page) }

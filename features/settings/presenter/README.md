@@ -183,10 +183,6 @@ graph TB
     :features:settings:nav[nav]:::multiplatform
     :features:settings:presenter[presenter]:::multiplatform
   end
-  subgraph :features:whats-new
-    direction TB
-    :features:whats-new:nav[nav]:::multiplatform
-  end
   subgraph :i18n
     direction TB
     :i18n:api[api]:::multiplatform
@@ -381,11 +377,9 @@ graph TB
   :features:settings:presenter -.-> :features:change-log:nav
   :features:settings:presenter -.-> :features:debug:nav
   :features:settings:presenter --> :features:settings:nav
-  :features:settings:presenter -.-> :features:whats-new:nav
   :features:settings:presenter --> :i18n:api
   :features:settings:presenter --> :i18n:generator
   :features:settings:presenter --> :navigation:api
-  :features:whats-new:nav --> :navigation:api
   :i18n:api --> :i18n:generator
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;

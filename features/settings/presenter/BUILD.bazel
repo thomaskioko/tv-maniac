@@ -29,7 +29,6 @@ kmp_module(
         "//features/change-log/nav",
         "//features/debug/nav",
         "//features/settings/nav",
-        "//features/whats-new/nav",
         "//i18n/api",
         "//i18n/generator",
         "//navigation/api",
