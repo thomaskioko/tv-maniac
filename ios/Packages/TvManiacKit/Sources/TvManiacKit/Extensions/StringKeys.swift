@@ -340,6 +340,8 @@ public enum StringKey: String {
     case label_settings_section_licenses
     case label_settings_section_notifications
     case label_settings_section_privacy
+    case label_settings_show_whats_new
+    case label_settings_show_whats_new_description
     case label_settings_simkl_connected_description
     case label_settings_sync_update
     case label_settings_sync_update_description
@@ -439,6 +441,7 @@ public enum StringKey: String {
     case label_watchlist_sort_list
     case label_watchlist_title
     case label_watchlist_your_lists
+    case label_whats_new_settings_hint
     case label_whats_new_title
     case list_detail_delete_button
     case list_detail_delete_message
