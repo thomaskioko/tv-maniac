@@ -254,12 +254,11 @@ function withJobTrend(daily, history) {
   return daily.map((d) => ({ ...d, rolling: { median: rolling.get(runKey(d)) ?? null } }));
 }
 
-const UI_TEST_SOURCE = '2026-12-26';
-const UI_TEST_GAPS = ['2026-12-27', '2026-12-28'];
+const UI_TEST_SOURCES = { '2026-12-27': '2026-12-26', '2026-12-28': '2026-12-26', '2026-12-30': '2026-12-29' };
 
-function useDecember26Times(job, day) {
-  if (job.name === 'bazel-ios-ui-test') return day.date === '2026-12-27' && !day.passed;
-  if (job.name !== 'ios-ui-test' || !UI_TEST_GAPS.includes(day.date)) return false;
+function useEarlierTimes(job, day) {
+  if (job.name === 'bazel-ios-ui-test') return ['2026-12-27', '2026-12-30'].includes(day.date) && !day.passed;
+  if (job.name !== 'ios-ui-test' || !UI_TEST_SOURCES[day.date]) return false;
   // A feature branch passed on Dec 27, but both attempts on main failed.
   const main = job.attempts.filter(a => a.date === day.date && a.headBranch === 'main');
   return main.length > 0 && !main.some(timedSuccess);
@@ -269,10 +268,10 @@ function jobChartDays(job, days, until) {
   if (!job) return [];
   // Fill days before cutting the range so the first day can use an earlier result.
   const history = dailyStats(job.attempts, until);
-  const source = history.find(d => d.date === UI_TEST_SOURCE && d.passed);
   return withJobTrend(cutRange(history, days, until), history).map((day) => {
     if (!day.runs) return day;
-    if (source && useDecember26Times(job, day)) {
+    const source = history.find(d => d.date === UI_TEST_SOURCES[day.date] && d.passed);
+    if (source && useEarlierTimes(job, day)) {
       return { ...day, median: source.median, p90: source.p90, carriedFrom: source.date };
     }
     return !day.passed && day.date >= '2026-12-28' ? { ...day, noSuccess: true } : day;
@@ -554,18 +553,21 @@ function comparisonSeries(key, label, attempts, commits) {
 }
 
 function backfillUiTestPairs(chart, file) {
-  const gaps = chart.filter(day => UI_TEST_GAPS.includes(day.date) && !day.gradle.count && !day.bazel.count);
-  if (!gaps.length) return false;
-
-  // Read just Dec 26, even when it falls outside the selected range.
   const pair = JOB_PAIRS.find(p => p.id === 'ios-ui-test');
-  const source = pairedRuns({ nightly: file }, bazelJobs(file), pair, 0, UI_TEST_SOURCE);
-  if (!source.commits.size) return false;
-  for (const key of ['gradle', 'bazel']) {
-    const time = median(source[key].filter(timedSuccess).map(a => a.durationSeconds));
-    for (const day of gaps) day[key] = { ...day[key], median: time, carriedFrom: UI_TEST_SOURCE };
+  let filled = false;
+  for (const day of chart) {
+    const date = UI_TEST_SOURCES[day.date];
+    if (!date || day.gradle.count || day.bazel.count) continue;
+    // Read just the source day, even when it falls outside the selected range.
+    const source = pairedRuns({ nightly: file }, bazelJobs(file), pair, 0, date);
+    if (!source.commits.size) continue;
+    for (const key of ['gradle', 'bazel']) {
+      const time = median(source[key].filter(timedSuccess).map(a => a.durationSeconds));
+      day[key] = { ...day[key], median: time, carriedFrom: date };
+    }
+    filled = true;
   }
-  return true;
+  return filled;
 }
 
 export function jobPageModel(page, file, days, requested, job) {
@@ -604,7 +606,7 @@ export function jobPageModel(page, file, days, requested, job) {
   const dates = [...new Set(lines.flatMap(line => line.dates))].sort();
   const chart = dates.map(date => ({ date, ...Object.fromEntries(lines.map(line => [line.key, line.daily(date)])) }));
   if (view === 'ios-ui-test' && backfillUiTestPairs(chart, file)) {
-    note += '. Missing pairs on Dec 27 and 28 use Dec 26 times. Only measured runs count toward the medians';
+    note += '. Missing pairs on Dec 27, 28 and 30 use the times of an earlier day. Only measured runs count toward the medians';
   }
   const series = lines.map(({ key, label, median, count }) => ({ key, label, median, count }));
   return { tabs, view, jobs, title, note, series, chart };
