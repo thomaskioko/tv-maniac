@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +33,8 @@ import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItemModel
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.day_label
+import com.thomaskioko.tvmaniac.i18n.label_tbd
+import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.seasondetails.ui.episodeDetailsModel
 import com.thomaskioko.tvmaniac.testtags.seasondetails.SeasonDetailsTestTags
 import kotlinx.collections.immutable.ImmutableList
@@ -146,7 +149,7 @@ internal fun EpisodeItem(
                     }
                 } else {
                     Text(
-                        text = "TBD",
+                        text = MR.strings.label_tbd.resolve(LocalContext.current),
                         modifier = Modifier.padding(TvManiacSpacing.small),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
