@@ -114,7 +114,7 @@ extension SettingsScreenTest {
         ]
     }
 
-    var infoContent: SettingsInfoContent {
+    func infoContent(showsWhatsNew: Bool) -> SettingsInfoContent {
         SettingsInfoContent(
             icon: Image(systemName: "app.fill"),
             appName: "TvManiac",
@@ -123,6 +123,9 @@ extension SettingsScreenTest {
             sourceCodeLabel: "Source Code",
             sourceCodeValue: "GitHub",
             apiDisclaimer: "This product uses the TMDB, Trakt and Simkl APIs but is not endorsed or certified by any of them.",
+            whatsNewItem: showsWhatsNew
+                ? SettingsNavigationItem(id: "whats-new", icon: "list.bullet", title: "What's New", onTap: {})
+                : nil,
             onVersionTap: {},
             onSourceCodeTap: {}
         )
@@ -370,6 +373,7 @@ extension SettingsScreenTest {
         customPosterStyleItem: SettingsPosterStyleItem? = nil,
         customBackupContent: SettingsBackupContent? = nil,
         customWidgetAppearanceItem: SettingsWidgetAppearanceItem? = nil,
+        showsWhatsNew: Bool = false,
         customEpisodeCardStyleItem: SettingsEpisodeCardStyleItem? = nil
     ) -> SettingsScreen<ThemeItemModel>.State {
         SettingsScreen<ThemeItemModel>.State(
@@ -391,7 +395,7 @@ extension SettingsScreenTest {
             notificationToggles: customNotificationToggles ?? notificationToggles,
             privacyToggles: privacyToggles,
             privacyLinks: privacyLinks,
-            infoContent: infoContent,
+            infoContent: infoContent(showsWhatsNew: showsWhatsNew),
             licenseSections: licenseSections,
             accountContent: customAccountContent ?? accountContent(authenticated: authenticated),
             backupContent: customBackupContent ?? backupContent(),

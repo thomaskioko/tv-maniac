@@ -3,6 +3,7 @@ import SwiftUI
 public struct SettingsTags {
     let backButton: String?
     let infoVersion: String?
+    let infoWhatsNewRow: String?
     let backupLocationRow: String?
     let backupFileNameRow: String?
     let autoBackupToggle: String?
@@ -17,6 +18,7 @@ public struct SettingsTags {
     public init(
         backButton: String?,
         infoVersion: String?,
+        infoWhatsNewRow: String?,
         backupLocationRow: String?,
         backupFileNameRow: String?,
         autoBackupToggle: String?,
@@ -30,6 +32,7 @@ public struct SettingsTags {
     ) {
         self.backButton = backButton
         self.infoVersion = infoVersion
+        self.infoWhatsNewRow = infoWhatsNewRow
         self.backupLocationRow = backupLocationRow
         self.backupFileNameRow = backupFileNameRow
         self.autoBackupToggle = autoBackupToggle
@@ -45,6 +48,7 @@ public struct SettingsTags {
     static let none = SettingsTags(
         backButton: nil,
         infoVersion: nil,
+        infoWhatsNewRow: nil,
         backupLocationRow: nil,
         backupFileNameRow: nil,
         autoBackupToggle: nil,

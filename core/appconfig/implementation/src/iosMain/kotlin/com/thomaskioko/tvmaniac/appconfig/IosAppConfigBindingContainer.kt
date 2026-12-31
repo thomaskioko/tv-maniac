@@ -5,6 +5,9 @@ import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import platform.Foundation.NSBundle
+import platform.Foundation.NSProcessInfo
+
+private const val WHATS_NEW_ENV = "TVMANIAC_WHATS_NEW"
 
 @BindingContainer
 @ContributesTo(AppScope::class)
@@ -25,4 +28,9 @@ public object IosAppConfigBindingContainer {
             buildType = buildType ?: "release",
         )
     }
+
+    @Provides
+    @WhatsNewTextOverride
+    public fun provideWhatsNewTextOverride(): String? =
+        NSProcessInfo.processInfo.environment[WHATS_NEW_ENV] as String?
 }

@@ -14,13 +14,18 @@ import DesignSystem
 import SwiftUI
 import TvManiac
 
+public enum OverlayPresentation {
+    case sheet
+    case fullScreen
+}
+
 public final class ScreenRegistry {
     public typealias ScreenBuilder = (Any) -> AnyView?
     public typealias SheetBuilder = (Any) -> AnyView?
     public typealias SheetDismiss = (Any) -> Bool
 
     private var screenBuilders: [ScreenBuilder] = []
-    private var sheetBuilders: [(build: SheetBuilder, dismiss: SheetDismiss)] = []
+    private var sheetBuilders: [(presentation: OverlayPresentation, build: SheetBuilder, dismiss: SheetDismiss)] = []
 
     public init() {}
 
@@ -28,8 +33,16 @@ public final class ScreenRegistry {
         screenBuilders.append(builder)
     }
 
-    public func registerSheet(build: @escaping SheetBuilder, dismiss: @escaping SheetDismiss) {
-        sheetBuilders.append((build, dismiss))
+    public func registerSheet(
+        presentation: OverlayPresentation = .sheet,
+        build: @escaping SheetBuilder,
+        dismiss: @escaping SheetDismiss
+    ) {
+        sheetBuilders.append((presentation, build, dismiss))
+    }
+
+    public func presentation(for child: Any) -> OverlayPresentation {
+        sheetBuilders.first { $0.build(child) != nil }?.presentation ?? .sheet
     }
 
     @ViewBuilder

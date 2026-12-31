@@ -30,6 +30,7 @@ import Trailers
 import TvManiac
 import TvManiacKit
 import WatchDateSelection
+import WhatsNew
 
 public enum ScreenRegistryBootstrap {
     public static func makeRegistry() -> ScreenRegistry {
@@ -91,6 +92,12 @@ public enum ScreenRegistryBootstrap {
             for: WatchDateSelectionPresenter.self,
             builder: { WatchDateSelectionView(presenter: $0) },
             dismiss: { $0.dispatch(action: WatchDateSelectionActionDismissed()) }
+        )
+        registry.registerSheet(
+            for: WhatsNewPresenter.self,
+            presentation: .fullScreen,
+            builder: { WhatsNewView(presenter: $0) },
+            dismiss: { $0.dispatch(action: WhatsNewActionDismissed()) }
         )
     }
 }

@@ -7,6 +7,7 @@ extension SettingsTags {
         return SettingsTags(
             backButton: tags.BACK_BUTTON_TEST_TAG,
             infoVersion: tags.INFO_VERSION_TEXT_TEST_TAG,
+            infoWhatsNewRow: tags.INFO_WHATS_NEW_ROW_TEST_TAG,
             backupLocationRow: tags.AUTO_BACKUP_LOCATION_ROW_TEST_TAG,
             backupFileNameRow: tags.BACKUP_FILE_NAME_ROW_TEST_TAG,
             autoBackupToggle: tags.AUTO_BACKUP_TOGGLE_TEST_TAG,

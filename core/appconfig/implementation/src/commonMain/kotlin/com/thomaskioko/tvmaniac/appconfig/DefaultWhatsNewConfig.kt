@@ -6,6 +6,8 @@ import dev.zacsweers.metro.SingleIn
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
-public class DefaultWhatsNewConfig : WhatsNewConfig {
-    override val highlights: String = BuildConfig.WHATS_NEW
+public class DefaultWhatsNewConfig(
+    @WhatsNewTextOverride textOverride: String? = null,
+) : WhatsNewConfig {
+    override val highlights: String = textOverride ?: BuildConfig.WHATS_NEW
 }

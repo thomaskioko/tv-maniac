@@ -341,6 +341,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "WhatsNewTests"
+               BuildableName = "WhatsNewTests"
+               BlueprintName = "WhatsNewTests"
+               ReferencedContainer = "container:Packages/WhatsNew">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "OnboardingTests"
                BuildableName = "OnboardingTests"
                BlueprintName = "OnboardingTests"

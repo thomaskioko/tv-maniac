@@ -36,6 +36,7 @@ swift_package_library(
         "//ios/Packages/RatingSheet",
         "//ios/Packages/EpisodeTracking",
         "//ios/Packages/WatchDateSelection",
+        "//ios/Packages/WhatsNew",
         "//ios/Packages/Trailers",
         "//ios/Packages/Statistics",
         "//ios/Packages/Lists",
