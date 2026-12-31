@@ -5,6 +5,7 @@ import SwiftUI
 import TvManiacKit
 
 public struct ShowDetailsView: View {
+    @Environment(\.appTheme) private var theme
     private let presenter: ShowDetailsPresenter
     @StateValue private var hostState: ShowDetailsState
     @StateValue private var headerState: ShowDetailsHeaderState
@@ -23,7 +24,8 @@ public struct ShowDetailsView: View {
             state: ShowDetailsScreen.State(
                 title: headerState.title,
                 overview: headerState.overview,
-                backdropImageUrl: headerState.backdropImageUrl,
+                headerImageUrl: headerState.headerImageUrl,
+                logoImageUrl: headerState.logoImageUrl,
                 status: headerState.status,
                 year: headerState.year,
                 language: headerState.language,
@@ -45,6 +47,9 @@ public struct ShowDetailsView: View {
             onBack: { presenter.dispatch(action: ShowDetailsBackClicked()) },
             onRefresh: { presenter.dispatch(action: ShowDetailsReload()) }
         ) {
+            ShowDetailsHeaderSection(presenter: presenter.headerPresenter)
+                .padding(.top, theme.spacing.xSmall)
+        } content: {
             ShowDetailsContentSections(
                 presenter: presenter,
                 showStatus: headerState.status
@@ -64,7 +69,6 @@ private struct ShowDetailsContentSections: View {
 
     var body: some View {
         VStack(spacing: theme.spacing.medium) {
-            ShowDetailsHeaderSection(presenter: presenter.headerPresenter)
             ShowDetailsSeasonEpisodesSection(
                 presenter: presenter.seasonsEpisodesPresenter,
                 showStatus: showStatus
@@ -74,6 +78,5 @@ private struct ShowDetailsContentSections: View {
             ShowDetailsCastSection(presenter: presenter.castPresenter)
             ShowDetailsSimilarSection(presenter: presenter.similarPresenter)
         }
-        .padding(.top, theme.spacing.medium)
     }
 }

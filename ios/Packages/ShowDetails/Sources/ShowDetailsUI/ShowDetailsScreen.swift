@@ -3,11 +3,12 @@ import DesignSystem
 import Models
 import SwiftUI
 
-public struct ShowDetailsScreen<Content: View>: View {
+public struct ShowDetailsScreen<HeaderContent: View, Content: View>: View {
     public struct State {
         public let title: String
         public let overview: String
-        public let backdropImageUrl: String?
+        public let headerImageUrl: String?
+        public let logoImageUrl: String?
         public let status: String?
         public let year: String
         public let language: String?
@@ -19,7 +20,8 @@ public struct ShowDetailsScreen<Content: View>: View {
         public init(
             title: String,
             overview: String,
-            backdropImageUrl: String?,
+            headerImageUrl: String?,
+            logoImageUrl: String?,
             status: String?,
             year: String,
             language: String?,
@@ -30,7 +32,8 @@ public struct ShowDetailsScreen<Content: View>: View {
         ) {
             self.title = title
             self.overview = overview
-            self.backdropImageUrl = backdropImageUrl
+            self.headerImageUrl = headerImageUrl
+            self.logoImageUrl = logoImageUrl
             self.status = status
             self.year = year
             self.language = language
@@ -45,6 +48,7 @@ public struct ShowDetailsScreen<Content: View>: View {
 
     private let state: State
     @Binding private var toast: Toast?
+    private let headerContent: HeaderContent
     private let content: Content
     private let seasonCountFormat: (Int) -> String
     private let votesCountFormat: (Int) -> String
@@ -58,7 +62,7 @@ public struct ShowDetailsScreen<Content: View>: View {
     private let onBack: () -> Void
     private let onRefresh: () -> Void
 
-    @SwiftUI.State private var showGlass: Double = 0
+    @SwiftUI.State private var isTitleShown = false
 
     public init(
         state: State,
@@ -74,6 +78,7 @@ public struct ShowDetailsScreen<Content: View>: View {
         refreshButtonTag: String? = nil,
         onBack: @escaping () -> Void,
         onRefresh: @escaping () -> Void,
+        @ViewBuilder headerContent: () -> HeaderContent,
         @ViewBuilder content: () -> Content
     ) {
         self.state = state
@@ -89,41 +94,57 @@ public struct ShowDetailsScreen<Content: View>: View {
         self.refreshButtonTag = refreshButtonTag
         self.onBack = onBack
         self.onRefresh = onRefresh
+        self.headerContent = headerContent()
         self.content = content()
     }
 
     public var body: some View {
-        ParallaxView(
-            imageHeight: DimensionConstants.imageHeight,
-            collapsedImageHeight: DimensionConstants.collapsedImageHeight,
-            header: { proxy in
-                HeaderView(
-                    title: state.title,
-                    overview: state.overview,
-                    showMoreLabel: showMoreLabel,
-                    showLessLabel: showLessLabel,
-                    backdropImageUrl: state.backdropImageUrl,
-                    status: state.status,
-                    year: state.year,
-                    language: state.language,
-                    communityRating: state.communityRating,
-                    communityVotes: state.communityVotes,
-                    seasonCount: state.numberOfSeasons,
-                    seasonCountFormat: seasonCountFormat,
-                    votesCountFormat: votesCountFormat,
-                    progress: proxy.getTitleOpacity(
-                        geometry: proxy,
-                        imageHeight: DimensionConstants.imageHeight,
-                        collapsedImageHeight: DimensionConstants.collapsedImageHeight
-                    ),
-                    headerHeight: proxy.getHeightForHeaderImage(proxy)
-                )
+        GeometryReader { window in
+            screen(window: window)
+        }
+    }
+
+    private func screen(window: GeometryProxy) -> some View {
+        let insets = window.safeAreaInsets
+        let imageHeight = GlassHeaderDefaults.imageHeight(
+            width: window.size.width + insets.leading + insets.trailing,
+            windowHeight: window.size.height + insets.top + insets.bottom
+        )
+        let barScrollOffset = imageHeight * GlassHeaderDefaults.logoBottom - insets.top
+
+        return ParallaxView(
+            imageHeight: 0,
+            collapsedImageHeight: 0,
+            header: { _ in Color.clear },
+            content: {
+                VStack(spacing: 0) {
+                    HeaderView(
+                        title: state.title,
+                        overview: state.overview,
+                        showMoreLabel: showMoreLabel,
+                        showLessLabel: showLessLabel,
+                        headerImageUrl: state.headerImageUrl,
+                        logoImageUrl: state.logoImageUrl,
+                        status: state.status,
+                        year: state.year,
+                        language: state.language,
+                        communityRating: state.communityRating,
+                        communityVotes: state.communityVotes,
+                        seasonCount: state.numberOfSeasons,
+                        seasonCountFormat: seasonCountFormat,
+                        votesCountFormat: votesCountFormat,
+                        imageHeight: imageHeight
+                    ) {
+                        headerContent
+                    }
+
+                    content
+                }
             },
-            content: { content },
             onScroll: { offset in
-                let newValue = ParallaxConstants.glassOpacity(from: offset, triggerOffset: 170, divisor: 220)
-                if abs(newValue - showGlass) > 0.02 {
-                    showGlass = newValue
+                let isPassed = -offset >= barScrollOffset
+                if isPassed != isTitleShown {
+                    isTitleShown = isPassed
                 }
             }
         )
@@ -132,7 +153,7 @@ public struct ShowDetailsScreen<Content: View>: View {
         .navigationBarBackButtonHidden(true)
         .swipeBackGesture(onSwipe: onBack)
         .coordinateSpace(name: CoordinateSpaces.scrollView)
-        .navigationTitle(showGlass > 0 ? state.title : "")
+        .navigationTitle(isTitleShown ? state.title : "")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button(action: onBack) {
@@ -151,7 +172,7 @@ public struct ShowDetailsScreen<Content: View>: View {
                 .testTag(refreshButtonTag)
             }
         }
-        .scrollEdgeEffectHidden(showGlass == 0, for: .top)
+        .scrollEdgeEffectHidden(!isTitleShown, for: .top)
         .scrollEdgeEffectHidden(for: .bottom)
         .ignoresSafeArea(edges: .top)
         .toastView(toast: $toast)
@@ -162,17 +183,13 @@ public struct ShowDetailsScreen<Content: View>: View {
     }
 }
 
-private enum DimensionConstants {
-    static let imageHeight: CGFloat = 500
-    static let collapsedImageHeight: CGFloat = 120.0
-}
-
 #Preview {
     ShowDetailsScreen(
         state: ShowDetailsScreen.State(
             title: "Arcane",
             overview: "Set in Utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League of Legends champions and the power that will tear them apart.",
-            backdropImageUrl: nil,
+            headerImageUrl: nil,
+            logoImageUrl: nil,
             status: "Ended",
             year: "2024",
             language: "EN",
@@ -192,6 +209,8 @@ private enum DimensionConstants {
         onBack: {},
         onRefresh: {}
     ) {
+        EmptyView()
+    } content: {
         EmptyView()
     }
     .appPreview()

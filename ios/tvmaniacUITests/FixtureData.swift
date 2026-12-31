@@ -9,6 +9,7 @@ enum FixtureData {
     static let breakingBadThirdEpisodeId: Int64 = 73484
     static let breakingBadFirstSeasonLastEpisodeId: Int64 = 73488
     static let breakingBadSecondSeasonEpisodeId: Int64 = 73490
+    static let breakingBadTitle = "Breaking Bad"
     static let pilotTitle = "Pilot"
     static let secondEpisodeTitle = "Cat's in the Bag..."
     static let thirdEpisodeTitle = "...And the Bag's in the River"
