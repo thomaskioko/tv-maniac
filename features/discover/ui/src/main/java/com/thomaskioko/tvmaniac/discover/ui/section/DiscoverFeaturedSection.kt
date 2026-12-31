@@ -22,10 +22,8 @@ import com.thomaskioko.tvmaniac.discover.ui.discoverFeaturedContentSuccess
 @Composable
 public fun DiscoverFeaturedSection(presenter: DiscoverFeaturedPresenter) {
     val state by presenter.state.collectAsState()
-    val pagerState = rememberPagerState(pageCount = { state.featuredShows.size })
     DiscoverFeaturedSection(
         state = state,
-        pagerState = pagerState,
         onAction = presenter::dispatch,
     )
 }
@@ -33,8 +31,8 @@ public fun DiscoverFeaturedSection(presenter: DiscoverFeaturedPresenter) {
 @Composable
 internal fun DiscoverFeaturedSection(
     state: DiscoverFeaturedState,
-    pagerState: PagerState,
     onAction: (DiscoverFeaturedAction) -> Unit,
+    pagerState: PagerState = rememberPagerState(pageCount = { state.featuredShows.size }),
 ) {
     if (state.featuredShows.isEmpty()) {
         Spacer(modifier = Modifier.padding(top = 108.dp))
@@ -51,10 +49,8 @@ internal fun DiscoverFeaturedSection(
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)
 @Composable
 private fun DiscoverFeaturedSectionPreview() {
-    val pagerState = rememberPagerState(pageCount = { discoverFeaturedContentSuccess.featuredShows.size })
     DiscoverFeaturedSection(
         state = discoverFeaturedContentSuccess,
-        pagerState = pagerState,
         onAction = {},
     )
 }
