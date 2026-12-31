@@ -3939,6 +3939,7 @@ kmp_library(
         ":data_rewatch_api",
         ":data_user_api",
         ":domain_rewatch",
+        ":i18n_api",
         "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
         "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
