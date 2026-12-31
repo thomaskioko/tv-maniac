@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -14,12 +15,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
@@ -53,6 +56,7 @@ public fun CompactEpisodeCard(
     modifier: Modifier = Modifier,
     onMarkWatchedLongPress: (() -> Unit)? = null,
     isUpdating: Boolean = false,
+    showName: String? = null,
 ) {
     val tapLabel = MR.strings.title_go_to_episode.resolve(LocalContext.current)
 
@@ -95,7 +99,7 @@ public fun CompactEpisodeCard(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Text(
-                            text = episodeNumber,
+                            text = showName ?: episodeNumber,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -103,7 +107,7 @@ public fun CompactEpisodeCard(
                         )
 
                         Text(
-                            text = episodeTitle,
+                            text = if (showName == null) episodeTitle else "$episodeNumber · $episodeTitle",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2,
@@ -124,39 +128,57 @@ public fun CompactEpisodeCard(
                                 .testTag(markWatchedTestTag),
                         )
                     } else {
-                        if (daysUntilAir != null && daysUntilAir > 0) {
-                            Column(
-                                modifier = Modifier.padding(end = TvManiacSpacing.small),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Text(
-                                    text = daysUntilAir.toString(),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    text = pluralStringResource(
-                                        MR.plurals.day_label.resourceId,
-                                        daysUntilAir,
-                                    ),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        } else {
-                            Text(
-                                text = MR.strings.label_tbd.resolve(LocalContext.current),
-                                modifier = Modifier.padding(end = TvManiacSpacing.small),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        EpisodeAirCountdown(
+                            daysUntilAir = daysUntilAir,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .padding(end = TvManiacSpacing.small)
+                                .widthIn(max = COUNTDOWN_MAX_WIDTH),
+                        )
                     }
                 }
             }
         }
     }
 }
+
+@Composable
+internal fun EpisodeAirCountdown(
+    daysUntilAir: Int?,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    if (daysUntilAir != null && daysUntilAir > 0) {
+        Column(
+            modifier = modifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = daysUntilAir.toString(),
+                style = MaterialTheme.typography.titleLarge,
+                color = color,
+            )
+            Text(
+                text = pluralStringResource(
+                    MR.plurals.day_label.resourceId,
+                    daysUntilAir,
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = color,
+            )
+        }
+    } else {
+        Text(
+            text = MR.strings.label_tbd.resolve(LocalContext.current),
+            modifier = modifier,
+            style = MaterialTheme.typography.titleSmall,
+            color = color,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+private val COUNTDOWN_MAX_WIDTH = 88.dp
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)
@@ -239,5 +261,27 @@ private fun CompactEpisodeCardUnknownAirDatePreview() {
         markWatchedTestTag = "",
         onClick = {},
         onMarkWatched = {},
+    )
+}
+
+@ThemePreviews
+@PreviewWrapper(TvManiacPreviewWrapperProvider::class)
+@Composable
+private fun CompactEpisodeCardShowNamePreview() {
+    CompactEpisodeCard(
+        episodeId = 123L,
+        episodeNumber = "S02 | E03",
+        episodeTitle = "Re:start",
+        imageUrl = "/still.jpg",
+        isWatched = false,
+        hasAired = true,
+        daysUntilAir = null,
+        watchedLabel = null,
+        menuItems = persistentListOf(),
+        testTag = "",
+        markWatchedTestTag = "",
+        onClick = {},
+        onMarkWatched = {},
+        showName = "The Walking Dead: Daryl Dixon",
     )
 }

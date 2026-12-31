@@ -104,6 +104,25 @@ internal class EpisodeTrackingFlowTest : BaseAppFlowTest() {
     }
 
     @Test
+    fun givenContinueTrackingCard_whenItsMenuButtonIsTapped_thenOpensTheMenu() = runAppFlowTest {
+        scenarios.stubAuthenticatedSync()
+        rootRobot.dismissNotificationRationale()
+        discoverRobot.assertDiscoverScreenDisplayed()
+        homeRobot
+            .clickMyShowsTab()
+            .assertTabSelected(HomeTestTags.MY_SHOWS_TAB)
+        watchlistRobot.clickShowCard(breakingBadTmdbId)
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .assertContinueTrackingEpisodeDisplayed(secondEpisodeTraktId)
+            .clickContinueTrackingMenuButton(secondEpisodeTraktId)
+
+        episodeActionsRobot
+            .assertMenuDisplayed()
+            .assertMenuItemDisplayed(EpisodeMenuItem.MarkUpToHere)
+    }
+
+    @Test
     fun givenCalendarRow_whenHeld_thenOpensTheMenu() = runAppFlowTest {
         scenarios.stubAuthenticatedSync()
         scenarios.calendar.stubWeek()

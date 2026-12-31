@@ -27,6 +27,10 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
     }
 
     fun clickStopTrackingButton() = apply {
+        scrollToListTag(
+            listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,
+            itemTag = ShowDetailsTestTags.STOP_TRACKING_BUTTON_TEST_TAG,
+        )
         click(ShowDetailsTestTags.STOP_TRACKING_BUTTON_TEST_TAG)
     }
 
@@ -95,6 +99,38 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
             itemTag = tag,
         )
         assertExists(tag)
+    }
+
+    fun clickContinueTrackingCardStyle() = apply {
+        click(ShowDetailsTestTags.CONTINUE_TRACKING_CARD_STYLE_BUTTON_TEST_TAG)
+        waitForIdle()
+    }
+
+    fun clickContinueTrackingMenuButton(episodeId: Long) = apply {
+        click(ShowDetailsTestTags.continueTrackingMenuButton(episodeId))
+    }
+
+    fun assertContinueTrackingDetailedCard(episodeId: Long) = apply {
+        assertExists(ShowDetailsTestTags.continueTrackingMenuButton(episodeId))
+        assertExists(ShowDetailsTestTags.continueTrackingMarkWatchedButton(episodeId))
+    }
+
+    fun assertContinueTrackingCompactCard(episodeId: Long) = apply {
+        assertDoesNotExist(ShowDetailsTestTags.continueTrackingMenuButton(episodeId))
+        assertExists(ShowDetailsTestTags.continueTrackingMarkWatchedButton(episodeId))
+    }
+
+    fun scrollBackToContinueTracking() = apply {
+        scrollToListTag(
+            listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,
+            itemTag = ShowDetailsTestTags.CONTINUE_TRACKING_SECTION_TEST_TAG,
+        )
+    }
+
+    fun assertContinueTrackingPosterCard(episodeId: Long) = apply {
+        assertExists(ShowDetailsTestTags.continueTrackingCard(episodeId))
+        assertDoesNotExist(ShowDetailsTestTags.continueTrackingMenuButton(episodeId))
+        assertDoesNotExist(ShowDetailsTestTags.continueTrackingMarkWatchedButton(episodeId))
     }
 
     fun assertContinueTrackingCardAtStart(episodeId: Long) = apply {
