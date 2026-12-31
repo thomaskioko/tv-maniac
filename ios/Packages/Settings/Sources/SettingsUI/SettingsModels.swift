@@ -51,7 +51,7 @@ public struct SettingsInfoContent {
     public let sourceCodeLabel: String
     public let sourceCodeValue: String
     public let apiDisclaimer: String
-    public let whatsNewItem: SettingsNavigationItem?
+    public let changeLogItem: SettingsNavigationItem?
     public let onVersionTap: () -> Void
     public let onSourceCodeTap: () -> Void
 
@@ -63,7 +63,7 @@ public struct SettingsInfoContent {
         sourceCodeLabel: String,
         sourceCodeValue: String,
         apiDisclaimer: String,
-        whatsNewItem: SettingsNavigationItem? = nil,
+        changeLogItem: SettingsNavigationItem? = nil,
         onVersionTap: @escaping () -> Void,
         onSourceCodeTap: @escaping () -> Void
     ) {
@@ -74,7 +74,7 @@ public struct SettingsInfoContent {
         self.sourceCodeLabel = sourceCodeLabel
         self.sourceCodeValue = sourceCodeValue
         self.apiDisclaimer = apiDisclaimer
-        self.whatsNewItem = whatsNewItem
+        self.changeLogItem = changeLogItem
         self.onVersionTap = onVersionTap
         self.onSourceCodeTap = onSourceCodeTap
     }

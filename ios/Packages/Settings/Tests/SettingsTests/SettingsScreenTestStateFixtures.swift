@@ -122,7 +122,7 @@ extension SettingsScreenTest {
         ]
     }
 
-    func infoContent(showsWhatsNew: Bool) -> SettingsInfoContent {
+    func infoContent(showsChangeLog: Bool) -> SettingsInfoContent {
         SettingsInfoContent(
             icon: Image(systemName: "app.fill"),
             appName: "TvManiac",
@@ -131,8 +131,8 @@ extension SettingsScreenTest {
             sourceCodeLabel: "Source Code",
             sourceCodeValue: "GitHub",
             apiDisclaimer: "This product uses the TMDB, Trakt and Simkl APIs but is not endorsed or certified by any of them.",
-            whatsNewItem: showsWhatsNew
-                ? SettingsNavigationItem(id: "whats-new", icon: "list.bullet", title: "What's New", onTap: {})
+            changeLogItem: showsChangeLog
+                ? SettingsNavigationItem(id: "change-log", icon: "list.bullet", title: "Change log", onTap: {})
                 : nil,
             onVersionTap: {},
             onSourceCodeTap: {}
@@ -381,7 +381,7 @@ extension SettingsScreenTest {
         customPosterStyleItem: SettingsPosterStyleItem? = nil,
         customBackupContent: SettingsBackupContent? = nil,
         customWidgetAppearanceItem: SettingsWidgetAppearanceItem? = nil,
-        showsWhatsNew: Bool = false
+        showsChangeLog: Bool = false
     ) -> SettingsScreen<ThemeItemModel>.State {
         SettingsScreen<ThemeItemModel>.State(
             isLoading: isLoading,
@@ -400,7 +400,7 @@ extension SettingsScreenTest {
             notificationToggles: customNotificationToggles ?? notificationToggles,
             privacyToggles: privacyToggles,
             privacyLinks: privacyLinks,
-            infoContent: infoContent(showsWhatsNew: showsWhatsNew),
+            infoContent: infoContent(showsChangeLog: showsChangeLog),
             licenseSections: licenseSections,
             accountContent: customAccountContent ?? accountContent(authenticated: authenticated),
             backupContent: customBackupContent ?? backupContent(),

@@ -38,9 +38,9 @@ struct InfoPageView: View {
                 .multilineTextAlignment(.center)
 
             SettingsCard {
-                if let whatsNewItem = content.whatsNewItem {
-                    SettingsNavigationRow(whatsNewItem)
-                        .testTag(tags.infoWhatsNewRow)
+                if let changeLogItem = content.changeLogItem {
+                    SettingsNavigationRow(changeLogItem)
+                        .testTag(tags.infoChangeLogRow)
                     SettingsRowDivider()
                 }
                 SettingsLinkRow(

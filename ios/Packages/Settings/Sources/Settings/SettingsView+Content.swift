@@ -129,7 +129,7 @@ extension SettingsView {
             sourceCodeLabel: uiState.labels.sourceCode,
             sourceCodeValue: uiState.labels.github,
             apiDisclaimer: uiState.labels.apiDisclaimer,
-            whatsNewItem: whatsNewItem,
+            changeLogItem: changeLogItem,
             onVersionTap: { presenter.dispatch(action: VersionClicked()) },
             onSourceCodeTap: {
                 if let url = URL(string: uiState.githubUrl) {
@@ -139,13 +139,13 @@ extension SettingsView {
         )
     }
 
-    private var whatsNewItem: SettingsNavigationItem? {
-        guard uiState.whatsNewAvailable else { return nil }
+    private var changeLogItem: SettingsNavigationItem? {
+        guard uiState.changeLogAvailable else { return nil }
         return SettingsNavigationItem(
-            id: "whats-new",
+            id: "change-log",
             icon: "list.bullet",
-            title: uiState.labels.whatsNewTitle,
-            onTap: { presenter.dispatch(action: WhatsNewClicked()) }
+            title: uiState.labels.changeLogTitle,
+            onTap: { presenter.dispatch(action: ChangeLogClicked()) }
         )
     }
 
