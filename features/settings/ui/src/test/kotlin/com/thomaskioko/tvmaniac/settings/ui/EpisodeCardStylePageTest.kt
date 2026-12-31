@@ -95,7 +95,7 @@ internal class EpisodeCardStylePageTest {
     }
 
     @Test
-    fun `should reach each style and skip the preview given the down key is pressed`() {
+    fun `should reach a style and skip the preview given the down key is pressed`() {
         assertKeyReachesStyles(Key.DirectionDown, styles = 1)
     }
 
