@@ -2,10 +2,13 @@ package com.thomaskioko.tvmaniac.app.test.compose.robot
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
 import com.thomaskioko.tvmaniac.testing.integration.ui.TIMEOUT_MILLIS
 import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
@@ -48,6 +51,35 @@ internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot<DiscoverRobot
         val cardTag = DiscoverTestTags.upNextCard(traktId)
 
         awaitCondition(TIMEOUT_MILLIS) { !upNextRowHasCard(cardTag) }
+    }
+
+    fun assertUpNextCardAtStart(showId: Long, episodeId: Long) = apply {
+        val cardTag = DiscoverTestTags.upNextCard(showId)
+
+        scrollToUpNextCard(cardTag)
+        awaitMatcherAtLeastOne(
+            matcher = hasTestTag(cardTag) and
+                hasAnyDescendant(hasTestTag(DiscoverTestTags.upNextCheckButton(episodeId))) and
+                SemanticsMatcher("starts at the left margin") { node ->
+                    val left = with(node.layoutInfo.density) { node.positionInRoot.x.toDp() }
+                    left in 15.dp..17.dp
+                },
+            useUnmergedTree = true,
+        )
+    }
+
+    fun clickUpNextCheck(episodeId: Long) = apply {
+        click(DiscoverTestTags.upNextCheckButton(episodeId))
+    }
+
+    fun clickUpNextCardStyle() = apply {
+        scrollDownUntilTag(DiscoverTestTags.DISCOVER_LIST_TEST_TAG, DiscoverTestTags.UP_NEXT_CARD_STYLE_BUTTON_TEST_TAG)
+        click(DiscoverTestTags.UP_NEXT_CARD_STYLE_BUTTON_TEST_TAG)
+    }
+
+    fun assertUpNextCompactCard(episodeId: Long) = apply {
+        assertExists(DiscoverTestTags.upNextCheckButton(episodeId))
+        assertDoesNotExist(DiscoverTestTags.upNextMenuButton(episodeId))
     }
 
     fun scrollToFeaturedPager() = apply {
