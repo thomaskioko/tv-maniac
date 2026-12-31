@@ -60,8 +60,10 @@ import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewHighlight
 import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewPresenter
 import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewState
 import io.github.thomaskioko.codegen.annotations.SheetUi
+import kotlin.math.roundToInt
 
 private val MaxContentWidth = 500.dp
+private const val WORK_SANS_CAP_HEIGHT = 0.66f
 
 @SheetUi(presenter = WhatsNewPresenter::class, parentScope = ActivityScope::class)
 @Composable
@@ -272,6 +274,9 @@ private fun HighlightRow(
     highlight: WhatsNewHighlight,
     modifier: Modifier = Modifier,
 ) {
+    val titleStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+    val halfCapHeight = with(LocalDensity.current) { (titleStyle.fontSize.toPx() * WORK_SANS_CAP_HEIGHT / 2).roundToInt() }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -282,12 +287,18 @@ private fun HighlightRow(
             imageVector = Icons.AutoMirrored.Filled.FormatListBulleted,
             contentDescription = null,
             tint = TvManiacTheme.colorScheme.accent,
+            modifier = Modifier
+                .testTag(WhatsNewTestTags.HIGHLIGHT_ICON_TEST_TAG)
+                .alignBy { it.measuredHeight / 2 + halfCapHeight },
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxxSmall)) {
+        Column(
+            modifier = Modifier.alignByBaseline(),
+            verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxxSmall),
+        ) {
             Text(
                 text = highlight.title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = titleStyle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
 

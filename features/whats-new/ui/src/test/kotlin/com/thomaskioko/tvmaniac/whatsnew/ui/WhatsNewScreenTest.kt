@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -24,11 +25,13 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
@@ -41,9 +44,12 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.testtags.whatsnew.WhatsNewTestTags
 import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewAction
+import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewHighlight
 import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewState
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,6 +60,18 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowDialog
+
+private const val WORK_SANS_CAP_HEIGHT = 0.66f
+
+private val oneAndTwoLineTitleState = previewFourHighlightsState.copy(
+    highlights = persistentListOf(
+        previewFourHighlightsState.highlights.first(),
+        WhatsNewHighlight(
+            title = "Episode shortcuts for every show that you keep in your library",
+            subtitle = "Hold an episode to see what you can do.",
+        ),
+    ),
+)
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w411dp-h891dp")
@@ -89,6 +107,22 @@ class WhatsNewScreenTest {
                 .fetchSemanticsNode()
             row.config[SemanticsProperties.Text].map { it.text } shouldBe listOf(highlight.title, highlight.subtitle)
         }
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "w411dp-h891dp-xxhdpi")
+    fun `should level each icon with the capitals of the first title line given titles of one and two lines`() {
+        show(oneAndTwoLineTitleState)
+
+        assertIconsLevelWithCapitals()
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "w411dp-h891dp-xxhdpi")
+    fun `should level each icon with the capitals of the first title line given larger text`() {
+        show(oneAndTwoLineTitleState, fontScale = 1.5f)
+
+        assertIconsLevelWithCapitals()
     }
 
     @Test
@@ -249,6 +283,22 @@ class WhatsNewScreenTest {
         showDialog(fontSizePercent = 200)
 
         composeTestRule.onNodeWithText("What's New").assertHeightIsAtLeast(40.dp)
+    }
+
+    private fun assertIconsLevelWithCapitals() {
+        oneAndTwoLineTitleState.highlights.forEachIndexed { index, highlight ->
+            val icon = composeTestRule
+                .onAllNodesWithTag(WhatsNewTestTags.HIGHLIGHT_ICON_TEST_TAG, useUnmergedTree = true)[index]
+                .fetchSemanticsNode()
+            val title = composeTestRule.onNodeWithText(highlight.title, useUnmergedTree = true).fetchSemanticsNode()
+            val layouts = mutableListOf<TextLayoutResult>()
+            title.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            val layout = layouts.single()
+            val capHeight = with(layout.layoutInput.density) { layout.layoutInput.style.fontSize.toPx() } * WORK_SANS_CAP_HEIGHT
+
+            (layout.lineCount > 1) shouldBe (index == 1)
+            icon.boundsInRoot.center.y shouldBe (title.boundsInRoot.top + layout.firstBaseline - capHeight / 2 plusOrMinus 1f)
+        }
     }
 
     private fun assertClosedOnce() {
