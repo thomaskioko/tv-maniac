@@ -9,6 +9,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -21,6 +25,7 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isHeading
@@ -41,6 +46,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import com.thomaskioko.tvmaniac.compose.theme.toColorScheme
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.testtags.whatsnew.WhatsNewTestTags
 import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewAction
@@ -49,6 +55,7 @@ import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewState
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Rule
 import org.junit.Test
@@ -62,6 +69,10 @@ import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowDialog
 
 private const val WORK_SANS_CAP_HEIGHT = 0.66f
+private const val CLOSE_CIRCLE_ALPHA = 0.12f
+private const val MIN_ICON_CONTRAST = 3f
+
+private val scanlineThemes = setOf(Theme.TERMINAL_THEME, Theme.AMBER_THEME, Theme.SNOW_THEME, Theme.CRIMSON_THEME)
 
 private val oneAndTwoLineTitleState = previewFourHighlightsState.copy(
     highlights = persistentListOf(
@@ -133,6 +144,23 @@ class WhatsNewScreenTest {
             .assert(hasContentDescription("Dismiss"))
             .assertTouchWidthIsEqualTo(48.dp)
             .assertTouchHeightIsEqualTo(48.dp)
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "w411dp-h891dp-xxhdpi")
+    fun `should show the close icon in a circle that ends where the button ends given each theme`() {
+        var appTheme by mutableStateOf(Theme.LIGHT_THEME)
+        composeTestRule.setContent {
+            TvManiacTheme(appTheme = appTheme) {
+                WhatsNewScreen(state = previewFourHighlightsState, onAction = actions::add)
+            }
+        }
+
+        Theme.entries.forEach { theme ->
+            appTheme = theme
+            composeTestRule.waitForIdle()
+            assertCloseCircle(theme)
+        }
     }
 
     @Test
@@ -298,6 +326,30 @@ class WhatsNewScreenTest {
 
             (layout.lineCount > 1) shouldBe (index == 1)
             icon.boundsInRoot.center.y shouldBe (title.boundsInRoot.top + layout.firstBaseline - capHeight / 2 plusOrMinus 1f)
+        }
+    }
+
+    private fun assertCloseCircle(theme: Theme) {
+        val button = composeTestRule.onNodeWithTag(WhatsNewTestTags.CONTINUE_BUTTON_TEST_TAG).fetchSemanticsNode()
+        val close = composeTestRule.onNodeWithTag(WhatsNewTestTags.CLOSE_BUTTON_TEST_TAG).fetchSemanticsNode()
+        val pixels = composeTestRule.onNodeWithTag(WhatsNewTestTags.SCREEN_TEST_TAG).captureToImage().toPixelMap()
+        val y = close.boundsInRoot.center.y.toInt()
+
+        fun fromButtonEnd(dp: Int) = pixels[(button.boundsInRoot.right - dp * composeTestRule.density.density).toInt(), y]
+
+        val page = fromButtonEnd(-1)
+        val circle = fromButtonEnd(1)
+        val icon = fromButtonEnd(20)
+
+        (theme to circle) shouldNotBe (theme to page)
+        fromButtonEnd(39) shouldBe circle
+        fromButtonEnd(41) shouldBe page
+        val (darker, lighter) = listOf(icon.luminance(), circle.luminance()).sorted()
+        (lighter + 0.05f) / (darker + 0.05f) shouldBeGreaterThanOrEqualTo MIN_ICON_CONTRAST
+        if (theme !in scanlineThemes) {
+            val colors = theme.toColorScheme(isSystemInDarkTheme = false)
+            icon.toArgb() shouldBe colors.onSurface.toArgb()
+            circle.red shouldBe (colors.onSurface.copy(alpha = CLOSE_CIRCLE_ALPHA).compositeOver(colors.background).red plusOrMinus 0.01f)
         }
     }
 

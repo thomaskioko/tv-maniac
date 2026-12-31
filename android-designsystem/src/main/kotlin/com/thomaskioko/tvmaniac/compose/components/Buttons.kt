@@ -21,6 +21,7 @@ import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -370,16 +372,19 @@ public fun ScrimButton(
     show: Boolean = false,
     color: Color = MaterialTheme.colorScheme.surface,
     alpha: Float = 0.4f,
+    containerColor: Color = Color.Unspecified,
     content: @Composable () -> Unit,
 ) {
     val isLight = color.luminance() > 0.5
+    val scrimAlpha = if (containerColor.isSpecified) 0f else alpha
     val scrimEnabled = !show
     if (scrimEnabled) {
         val appTheme = if (isLight) Theme.LIGHT_THEME else Theme.DARK_THEME
         TvManiacTheme(appTheme = appTheme) {
             IconButton(
                 onClick = onClick,
-                modifier = modifier.iconButtonBackgroundScrim(enabled = true, alpha = alpha),
+                modifier = modifier.iconButtonBackgroundScrim(enabled = true, alpha = scrimAlpha),
+                colors = IconButtonDefaults.iconButtonColors(containerColor = containerColor),
             ) {
                 content()
             }
@@ -388,6 +393,7 @@ public fun ScrimButton(
         IconButton(
             onClick = onClick,
             modifier = modifier.iconButtonBackgroundScrim(enabled = false, alpha = alpha),
+            colors = IconButtonDefaults.iconButtonColors(containerColor = containerColor),
         ) {
             content()
         }
