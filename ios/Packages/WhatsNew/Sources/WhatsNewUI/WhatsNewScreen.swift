@@ -5,6 +5,7 @@ import SwiftUI
 public struct WhatsNewScreen: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .subheadline) private var titleScalePercent: CGFloat = 100
 
     private let state: State
     private let tags: Tags
@@ -80,12 +81,14 @@ public struct WhatsNewScreen: View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: theme.spacing.xxSmall))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: theme.spacing.medium))
+        let halfCapHeight = theme.typography.titleMedium.capHeight * titleScalePercent / 200
 
         return layout {
             Image(systemName: "list.bullet")
                 .textStyle(theme.typography.titleLarge)
                 .foregroundStyle(theme.colors.accent)
                 .accessibilityHidden(true)
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + halfCapHeight }
 
             VStack(alignment: .leading, spacing: theme.spacing.xxxSmall) {
                 Text(highlight.title)
