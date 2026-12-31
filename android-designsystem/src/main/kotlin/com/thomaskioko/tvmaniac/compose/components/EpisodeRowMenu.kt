@@ -48,12 +48,14 @@ public fun EpisodeRowMenu(
     items: ImmutableList<EpisodeRowMenuItem>,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    menuAnchor: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable (gestures: Modifier, openMenu: (() -> Unit)?) -> Unit,
 ) {
     var isExpanded by remember(episodeId, items.isEmpty()) { mutableStateOf(false) }
     var menuItems by remember(episodeId) { mutableStateOf(items) }
     if (items.isNotEmpty()) menuItems = items
-    val openMenu: (() -> Unit)? = if (items.isEmpty()) null else ({ isExpanded = true })
+    val openMenu: (() -> Unit)? = onLongClick ?: if (items.isEmpty()) null else ({ isExpanded = true })
     val targetScale = if (isExpanded) OPEN_ROW_SCALE else 1f
     val animatedScale = animateFloatAsState(targetValue = targetScale, animationSpec = tween(ROW_SCALE_MILLIS), label = "EpisodeRowScale")
     val isReduceMotion = rememberReduceMotionEnabled()
@@ -68,28 +70,30 @@ public fun EpisodeRowMenu(
         content(Modifier.rowGestures(onClick, openMenu), openMenu)
 
         key(episodeId) {
-            DropdownMenu(
-                expanded = isExpanded,
-                onDismissRequest = { isExpanded = false },
-                modifier = Modifier
-                    .semantics { testTagsAsResourceId = true }
-                    .testTag(EpisodeActionsTestTags.MENU),
-            ) {
-                menuItems.forEach { item ->
-                    if (item.startsGroup) HorizontalDivider()
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = item.label,
-                                color = if (item.isDestructive) MaterialTheme.colorScheme.error else Color.Unspecified,
-                            )
-                        },
-                        onClick = {
-                            isExpanded = false
-                            item.onClick()
-                        },
-                        modifier = Modifier.testTag(EpisodeActionsTestTags.menuItem(item.key)),
-                    )
+            Box(modifier = Modifier.matchParentSize().then(menuAnchor)) {
+                DropdownMenu(
+                    expanded = isExpanded,
+                    onDismissRequest = { isExpanded = false },
+                    modifier = Modifier
+                        .semantics { testTagsAsResourceId = true }
+                        .testTag(EpisodeActionsTestTags.MENU),
+                ) {
+                    menuItems.forEach { item ->
+                        if (item.startsGroup) HorizontalDivider()
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = item.label,
+                                    color = if (item.isDestructive) MaterialTheme.colorScheme.error else Color.Unspecified,
+                                )
+                            },
+                            onClick = {
+                                isExpanded = false
+                                item.onClick()
+                            },
+                            modifier = Modifier.testTag(EpisodeActionsTestTags.menuItem(item.key)),
+                        )
+                    }
                 }
             }
         }

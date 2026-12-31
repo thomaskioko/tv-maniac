@@ -12,7 +12,9 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowDetailsCardStyle
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.ImmutableList
@@ -82,6 +84,33 @@ class ContinueTrackingSectionScrollTest {
         card(202L).assertLeftPositionInRootIsEqualTo(16.dp)
     }
 
+    @Test
+    fun `should show the next episode at the margin given the first frame that shows the row`() {
+        composeTestRule.mainClock.autoAdvance = false
+        scrollIndex = 2
+
+        showSection()
+
+        card(103L).assertLeftPositionInRootIsEqualTo(16.dp)
+    }
+
+    @Test
+    fun `should move the row through the places between two cards given the index moves`() {
+        showSection()
+        val start = card(102L).getUnclippedBoundsInRoot().left.value
+        composeTestRule.mainClock.autoAdvance = false
+
+        scrollIndex = 1
+        val positions = List(SCROLL_FRAMES) {
+            composeTestRule.mainClock.advanceTimeByFrame()
+            card(102L).getUnclippedBoundsInRoot().left.value
+        }
+
+        positions.filter { it > 17f && it < start - 1f }.shouldNotBeEmpty()
+        composeTestRule.mainClock.autoAdvance = true
+        card(102L).assertLeftPositionInRootIsEqualTo(16.dp)
+    }
+
     private fun card(episodeId: Long) = composeTestRule.onNodeWithTag(ShowDetailsTestTags.continueTrackingCard(episodeId))
 
     private fun showSection() {
@@ -90,6 +119,9 @@ class ContinueTrackingSectionScrollTest {
                 ContinueTrackingSection(
                     episodes = episodes,
                     scrollIndex = scrollIndex,
+                    cardStyle = ShowDetailsCardStyle.Detailed,
+                    cardStyleLabel = "Toggle list style",
+                    onCardStyleClick = {},
                     onEpisodeClick = {},
                     onMarkWatched = {},
                     onMenuItemClick = { _, _ -> },
@@ -114,4 +146,8 @@ class ContinueTrackingSectionScrollTest {
             hasAired = true,
         )
     }.toImmutableList()
+
+    private companion object {
+        const val SCROLL_FRAMES = 30
+    }
 }

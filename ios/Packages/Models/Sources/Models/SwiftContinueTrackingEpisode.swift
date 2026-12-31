@@ -1,5 +1,20 @@
 import Foundation
 
+public struct SwiftEpisodeCardBadge: Equatable {
+    public enum BadgeType {
+        case upNext
+        case watched
+    }
+
+    public let type: BadgeType
+    public let label: String
+
+    public init(type: BadgeType, label: String) {
+        self.type = type
+        self.label = label
+    }
+}
+
 public struct SwiftContinueTrackingEpisode: Identifiable {
     public var id: Int64 {
         episodeId
@@ -16,6 +31,12 @@ public struct SwiftContinueTrackingEpisode: Identifiable {
     public let isWatched: Bool
     public let daysUntilAir: Int64?
     public let hasAired: Bool
+    public let badge: SwiftEpisodeCardBadge?
+    public let airDate: String?
+    public let overview: String?
+    public let runtime: String?
+    public let rating: Double?
+    public let isMarkPending: Bool
     public let watchedLabel: String?
 
     public init(
@@ -30,6 +51,12 @@ public struct SwiftContinueTrackingEpisode: Identifiable {
         isWatched: Bool,
         daysUntilAir: Int64?,
         hasAired: Bool,
+        badge: SwiftEpisodeCardBadge? = nil,
+        airDate: String? = nil,
+        overview: String? = nil,
+        runtime: String? = nil,
+        rating: Double? = nil,
+        isMarkPending: Bool = false,
         watchedLabel: String? = nil
     ) {
         self.episodeId = episodeId
@@ -43,6 +70,12 @@ public struct SwiftContinueTrackingEpisode: Identifiable {
         self.isWatched = isWatched
         self.daysUntilAir = daysUntilAir
         self.hasAired = hasAired
+        self.badge = badge
+        self.airDate = airDate
+        self.overview = overview
+        self.runtime = runtime
+        self.rating = rating
+        self.isMarkPending = isMarkPending
         self.watchedLabel = watchedLabel
     }
 }

@@ -21,7 +21,7 @@ public class MarkEpisodeWatchedInteractor(
                 useReleaseDate = params.useReleaseDate,
             )
         } else {
-            episodeMarkEvents.trackMark(showId = params.showId, episodeId = params.episodeId) {
+            episodeMarkEvents.trackMark(showId = params.showId, episodeId = params.episodeId) { onStored ->
                 episodeRepository.markEpisodeAsWatched(
                     showId = params.showId,
                     episodeId = params.episodeId,
@@ -30,6 +30,7 @@ public class MarkEpisodeWatchedInteractor(
                     watchedAt = params.watchedAt,
                     useReleaseDate = params.useReleaseDate,
                 )
+                onStored()
             }
         }
     }

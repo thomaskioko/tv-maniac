@@ -3,8 +3,10 @@ package com.thomaskioko.tvmaniac.datastore.implemetation
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
+import com.thomaskioko.tvmaniac.datastore.api.EpisodeCardStyle
 import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.datastore.implementation.DefaultDatastoreRepository
 import io.kotest.matchers.shouldBe
@@ -116,6 +118,25 @@ internal class DatastoreRepositoryTest {
             awaitItem() shouldBe false
             awaitItem() shouldBe true
         }
+    }
+
+    @Test
+    fun `should emit the detailed card style given nothing has been saved`() = runTest {
+        repository.observeEpisodeCardStyle().first() shouldBe EpisodeCardStyle.DETAILED
+    }
+
+    @Test
+    fun `should emit the saved card style given one has been saved`() = runTest {
+        repository.saveEpisodeCardStyle(EpisodeCardStyle.POSTER)
+
+        repository.observeEpisodeCardStyle().first() shouldBe EpisodeCardStyle.POSTER
+    }
+
+    @Test
+    fun `should emit the detailed card style given the saved one is not known`() = runTest {
+        dataStore.edit { it[DefaultDatastoreRepository.KEY_EPISODE_CARD_STYLE] = "MOSAIC" }
+
+        repository.observeEpisodeCardStyle().first() shouldBe EpisodeCardStyle.DETAILED
     }
 
     @Test

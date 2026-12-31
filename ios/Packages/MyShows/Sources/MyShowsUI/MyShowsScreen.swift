@@ -2,7 +2,6 @@ import Components
 import DesignSystem
 import Models
 import SwiftUI
-import UpNext
 
 public struct MyShowsScreen: View {
     public struct State {
@@ -182,19 +181,24 @@ public struct MyShowsScreen: View {
                 onEpisodeClicked(episode.showId, episode.episodeId)
             }
         case .grid, .list:
-            WatchListItemView(
-                episode: episode,
-                premiereLabel: state.premiereLabel,
-                newLabel: state.newLabel,
-                onItemClicked: onEpisodeClicked,
-                onShowTitleClicked: onShowTitleClicked,
+            BadgeEpisodeRow(
+                showName: episode.showName,
+                episodeNumber: episode.episodeNumber,
+                remainingEpisodes: Int64(episode.remainingEpisodes),
+                episodeTitle: episode.episodeTitle,
+                imageUrl: episode.imageUrl,
+                premiereLabel: episode.badge == .premiere ? state.premiereLabel : nil,
+                newLabel: episode.badge == .new ? state.newLabel : nil,
+                watchedLabel: episode.watchedLabel,
+                menuItems: episodeMenuItems(episode.episodeId),
+                watchedRowTag: watchedRowTag(episode.episodeId),
+                onClick: { onEpisodeClicked(episode.showId, episode.episodeId) },
+                onShowTitleClick: { onShowTitleClicked(episode.showId) },
                 onMarkWatched: { onMarkWatched(episode) },
                 onMarkWatchedLongPress: onMarkWatchedLongPress.map { longPress in
                     { longPress(episode) }
                 },
-                isUpdating: state.updatingEpisodeIds.contains(episode.episodeId),
-                menuItems: episodeMenuItems(episode.episodeId),
-                watchedRowTag: watchedRowTag(episode.episodeId)
+                isUpdating: state.updatingEpisodeIds.contains(episode.episodeId)
             )
         }
     }

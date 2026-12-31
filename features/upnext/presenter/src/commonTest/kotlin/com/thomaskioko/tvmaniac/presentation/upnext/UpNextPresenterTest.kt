@@ -44,6 +44,7 @@ import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerReposit
 import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepository
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
+import com.thomaskioko.tvmaniac.subscription.api.SubscriptionFeature
 import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.syncactivity.testing.FakeTraktActivityRepository
 import com.thomaskioko.tvmaniac.syncstate.testing.FakeSyncObserver
@@ -86,6 +87,7 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
     private val navigator = FakeNavigator()
     private val datastoreRepository = FakeDatastoreRepository()
     private val ratingsRepository = FakeRatingsRepository()
+    private val subscriptionManager = FakeSubscriptionManager()
     private val episodeMarkEvents = DefaultEpisodeMarkEvents()
     private val errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" }
 
@@ -687,7 +689,7 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
         presenter.state.value.isSyncing shouldBe true
         presenter.state.value.updatingEpisodeIds.shouldBeEmpty()
 
-        testDispatcher.scheduler.advanceTimeBy(2_400)
+        testDispatcher.scheduler.advanceTimeBy(800)
         testDispatcher.scheduler.runCurrent()
 
         val next = presenter.state.value.episodes.single()
@@ -784,6 +786,39 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
         presenter.state.value.episodes.single().watchedLabel.shouldBeNull()
     }
 
+    @Test
+    fun `should keep the watched label until the list drops the episode given the list arrives after a slow save`() = runTest {
+        val save = CompletableDeferred<Unit>()
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1"))
+        episodeRepository.setMarkEpisodeWatchedBehavior { save.await() }
+
+        tapCheck(presenter)
+        testDispatcher.scheduler.advanceTimeBy(1_000)
+        save.complete(Unit)
+        testDispatcher.scheduler.advanceTimeBy(9_000)
+        presenter.state.value.episodes.single().watchedLabel.shouldNotBeNull()
+
+        showEpisodes(nextEpisode)
+        testDispatcher.scheduler.runCurrent()
+        presenter.state.value.episodes.single().episodeId shouldBe 101L
+        presenter.state.value.episodes.single().watchedLabel.shouldBeNull()
+    }
+
+    @Test
+    fun `should show the next episode after 800 milliseconds given the rating check has not ended`() = runTest {
+        datastoreRepository.saveQuickRateEnabled(true)
+        subscriptionManager.setAccessUnknown(SubscriptionFeature.QuickRate)
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1"))
+        episodeRepository.setMarkEpisodeWatchedBehavior { showEpisodes(nextEpisode) }
+
+        tapCheck(presenter)
+        testDispatcher.scheduler.advanceTimeBy(800)
+        testDispatcher.scheduler.runCurrent()
+
+        presenter.state.value.updatingEpisodeIds shouldBe setOf(100L)
+        presenter.state.value.episodes.single().episodeId shouldBe 101L
+    }
+
     private val nextEpisode = createTestNextEpisode(showId = 1, showName = "Show 1", episodeId = 101)
 
     private fun showEpisodes(vararg episodes: NextEpisodeWithShow) {
@@ -867,7 +902,7 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
                 episodeRepository = episodeRepository,
                 datastoreRepository = datastoreRepository,
                 ratingsRepository = ratingsRepository,
-                subscriptionManager = FakeSubscriptionManager(),
+                subscriptionManager = subscriptionManager,
                 followedShowsRepository = followedShowsRepository,
                 libraryRepository = FakeLibraryRepository(),
                 appScopeLauncher = FakeAppScopeLauncher(scope = appCoroutineScope),

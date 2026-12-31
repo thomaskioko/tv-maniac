@@ -40,7 +40,7 @@ class DiscoverScreenTest: SnapshotTestCase {
             episodeId: 101,
             episodeTitle: "Pilot",
             episodeNumber: "S01E01",
-            runtime: "58 min",
+            runtime: "58m",
             overview: "A high school chemistry teacher turns to manufacturing methamphetamine.",
             badge: .premiere,
             remainingEpisodes: 7,
@@ -54,7 +54,7 @@ class DiscoverScreenTest: SnapshotTestCase {
             episodeId: 201,
             episodeTitle: "Winter Is Coming",
             episodeNumber: "S01E01",
-            runtime: "62 min",
+            runtime: "62m",
             overview: "Eddard Stark is torn between his family and an old friend.",
             badge: .new,
             remainingEpisodes: 9,
@@ -100,7 +100,8 @@ class DiscoverScreenTest: SnapshotTestCase {
             title: "Up Next",
             episodes: sampleEpisodes,
             onEpisodeClicked: { _ in },
-            onMoreClicked: {}
+            onMoreClicked: {},
+            cardStyle: .poster
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DiscoverScreen_UpNext")
@@ -163,7 +164,8 @@ class DiscoverScreenTest: SnapshotTestCase {
             title: "Up Next",
             episodes: sampleEpisodes,
             onEpisodeClicked: { _ in },
-            onMoreClicked: {}
+            onMoreClicked: {},
+            cardStyle: .poster
         )
         .appPreview()
         .environment(\.dynamicTypeSize, .xxxLarge)
@@ -179,7 +181,8 @@ class DiscoverScreenTest: SnapshotTestCase {
             title: "Up Next",
             episodes: sampleEpisodes,
             onEpisodeClicked: { _ in },
-            onMoreClicked: {}
+            onMoreClicked: {},
+            cardStyle: .poster
         )
         .appPreview()
         .environment(\.dynamicTypeSize, .accessibility3)

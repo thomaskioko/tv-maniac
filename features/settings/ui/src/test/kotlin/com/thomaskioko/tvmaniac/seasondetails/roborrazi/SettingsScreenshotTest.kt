@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsEpisodeCardStyle
 import com.thomaskioko.tvmaniac.settings.ui.SettingsScreen
 import com.thomaskioko.tvmaniac.settings.ui.accountLoggedOutState
 import com.thomaskioko.tvmaniac.settings.ui.accountLoggingOutState
@@ -32,6 +33,7 @@ import com.thomaskioko.tvmaniac.settings.ui.behaviorState
 import com.thomaskioko.tvmaniac.settings.ui.components.BackupFileNameDialog
 import com.thomaskioko.tvmaniac.settings.ui.defaultState
 import com.thomaskioko.tvmaniac.settings.ui.discoverSectionsState
+import com.thomaskioko.tvmaniac.settings.ui.episodeCardStyleState
 import com.thomaskioko.tvmaniac.settings.ui.fontSizeScaledLayoutState
 import com.thomaskioko.tvmaniac.settings.ui.infoState
 import com.thomaskioko.tvmaniac.settings.ui.infoWhatsNewState
@@ -176,6 +178,93 @@ class SettingsScreenshotTest {
                     state = posterStyleMixedState,
                     onAction = {},
                 )
+            }
+        }
+    }
+
+    @Test
+    fun settingsScreenEpisodeCardStylePageDetailed() {
+        composeTestRule.captureMultiDevice("SettingsScreenEpisodeCardStylePageDetailed") {
+            TvManiacBackground {
+                SettingsScreen(
+                    state = episodeCardStyleState.copy(episodeCardStyle = SettingsEpisodeCardStyle.DETAILED),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun settingsScreenEpisodeCardStylePageDetailedTextScaled() {
+        composeTestRule.captureMultiDevice("SettingsScreenEpisodeCardStylePageDetailedTextScaled") {
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = density.density, fontScale = LARGE_TEXT_SCALE),
+            ) {
+                TvManiacBackground {
+                    SettingsScreen(
+                        state = episodeCardStyleState.copy(episodeCardStyle = SettingsEpisodeCardStyle.DETAILED),
+                        onAction = {},
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun settingsScreenEpisodeCardStylePageCompact() {
+        composeTestRule.captureMultiDevice("SettingsScreenEpisodeCardStylePageCompact") {
+            TvManiacBackground {
+                SettingsScreen(
+                    state = episodeCardStyleState.copy(episodeCardStyle = SettingsEpisodeCardStyle.COMPACT),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun settingsScreenEpisodeCardStylePageCompactTextScaled() {
+        composeTestRule.captureMultiDevice("SettingsScreenEpisodeCardStylePageCompactTextScaled") {
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = density.density, fontScale = LARGE_TEXT_SCALE),
+            ) {
+                TvManiacBackground {
+                    SettingsScreen(
+                        state = episodeCardStyleState.copy(episodeCardStyle = SettingsEpisodeCardStyle.COMPACT),
+                        onAction = {},
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun settingsScreenEpisodeCardStylePagePoster() {
+        composeTestRule.captureMultiDevice("SettingsScreenEpisodeCardStylePagePoster") {
+            TvManiacBackground {
+                SettingsScreen(
+                    state = episodeCardStyleState.copy(episodeCardStyle = SettingsEpisodeCardStyle.POSTER),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun settingsScreenEpisodeCardStylePagePosterTextScaled() {
+        composeTestRule.captureMultiDevice("SettingsScreenEpisodeCardStylePagePosterTextScaled") {
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = density.density, fontScale = LARGE_TEXT_SCALE),
+            ) {
+                TvManiacBackground {
+                    SettingsScreen(
+                        state = episodeCardStyleState.copy(episodeCardStyle = SettingsEpisodeCardStyle.POSTER),
+                        onAction = {},
+                    )
+                }
             }
         }
     }
@@ -543,3 +632,4 @@ class SettingsScreenshotTest {
 }
 
 private const val FONT_SIZE_SCALE_PERCENT = 130
+private const val LARGE_TEXT_SCALE = 2f
