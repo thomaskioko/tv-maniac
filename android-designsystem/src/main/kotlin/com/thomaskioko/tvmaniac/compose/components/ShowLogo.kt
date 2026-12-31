@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -55,11 +57,18 @@ public fun ShowLogo(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth(GlassHeaderDefaults.LogoWidth)
+            .wrapContentWidth()
             .aspectRatio(GlassHeaderDefaults.LogoWidth / GlassHeaderDefaults.LogoHeightToHeaderWidth)
-            .semantics(mergeDescendants = true) {
-                contentDescription = title
-                heading()
-            },
+            .then(
+                if (title.isEmpty()) {
+                    Modifier
+                } else {
+                    Modifier.semantics(mergeDescendants = true) {
+                        contentDescription = title
+                        heading()
+                    }
+                },
+            ),
         contentAlignment = Alignment.BottomCenter,
     ) {
         val painter = rememberAsyncImagePainter(
@@ -84,7 +93,9 @@ public fun ShowLogo(
         if (logo == null) {
             Text(
                 text = title,
-                modifier = Modifier.wrapContentHeight(align = Alignment.Bottom, unbounded = true),
+                modifier = Modifier
+                    .wrapContentHeight(align = Alignment.Bottom, unbounded = true)
+                    .clearAndSetSemantics {},
                 style = textStyle.copy(shadow = Shadow(color = shadowColor, offset = Offset.Zero, blurRadius = shadowRadius)),
                 color = color,
                 textAlign = TextAlign.Center,
@@ -93,7 +104,7 @@ public fun ShowLogo(
             )
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (logo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Image(
                 painter = painter,
                 contentDescription = null,

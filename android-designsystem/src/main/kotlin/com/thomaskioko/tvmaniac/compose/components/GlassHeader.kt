@@ -50,6 +50,9 @@ public object GlassHeaderDefaults {
     }
 
     @Composable
+    public fun logoBottom(width: Dp): Dp = imageHeight(width) * LogoBottom
+
+    @Composable
     public fun Image(imageUrl: String?, modifier: Modifier = Modifier) {
         AsyncImageComposable(
             model = imageUrl,
@@ -72,14 +75,14 @@ public fun GlassHeader(
     image: @Composable BoxScope.() -> Unit = { GlassHeaderDefaults.Image(imageUrl) },
     content: @Composable BoxScope.() -> Unit = {},
 ) {
-    val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val hasBlurredCopy = imageUrl != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     BoxWithConstraints(modifier = modifier.background(pageColor)) {
         val imageArea = Modifier
             .fillMaxWidth()
-            .height(if (minHeight > 0.dp) minHeight else GlassHeaderDefaults.imageHeight(maxWidth))
+            .height(if (constraints.hasFixedHeight) minHeight else GlassHeaderDefaults.imageHeight(maxWidth))
 
-        if (canBlur) {
+        if (hasBlurredCopy) {
             Box(modifier = imageArea.fadeOut(blurredFade)) {
                 GlassHeaderDefaults.Image(
                     imageUrl = imageUrl,
@@ -94,7 +97,7 @@ public fun GlassHeader(
         }
 
         Box(
-            modifier = imageArea.fadeOut(if (canBlur) sharpFade else sharpFade.start..blurredFade.endInclusive),
+            modifier = imageArea.fadeOut(if (hasBlurredCopy) sharpFade else sharpFade.start..blurredFade.endInclusive),
             content = image,
         )
 

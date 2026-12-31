@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -91,14 +92,30 @@ internal class GlassHeaderTest {
     }
 
     @Test
-    fun `should draw the blurred copy behind the image given Android 12 or later`() {
-        showImage(composeTestRule.activity, Color.Blue)
+    fun `should draw a blurred copy behind the image given Android 12 or later`() {
+        showImage(composeTestRule.activity, Color.Red, rightColor = Color.Blue)
 
         setContent {
-            GlassHeader(imageUrl = IMAGE_URL, modifier = headerOf400(), pageColor = Color.Red, image = {})
+            GlassHeader(imageUrl = IMAGE_URL, modifier = headerOf400(), pageColor = Color.Black, image = {})
         }
 
-        assertImageOverPageColor(heightShare = 0.2f)
+        val besideTheEdge = header().colorAt(heightShare = 0.2f, fromCenter = -8)
+        besideTheEdge.red shouldBeGreaterThan 0f
+        besideTheEdge.blue shouldBeGreaterThan 0f
+    }
+
+    @Test
+    fun `should fade the image slot down to where the blurred copy ends given no image`() {
+        setContent {
+            GlassHeader(
+                imageUrl = null,
+                modifier = headerOf400(),
+                pageColor = Color.Red,
+                image = { Box(Modifier.fillMaxSize().background(Color.Blue)) },
+            )
+        }
+
+        assertImageOverPageColor(heightShare = 0.8f)
     }
 
     @Test
@@ -131,18 +148,45 @@ internal class GlassHeaderTest {
         showImage(composeTestRule.activity, Color.Blue)
 
         setContent {
-            Box(Modifier.height(500.dp).verticalScroll(rememberScrollState())) {
+            Box(Modifier.height(400.dp).verticalScroll(rememberScrollState())) {
                 GlassHeader(
                     imageUrl = IMAGE_URL,
-                    modifier = Modifier.testTag(HEADER_TAG).width(200.dp).heightIn(min = 200.dp),
+                    modifier = Modifier.testTag(HEADER_TAG).width(200.dp),
                     pageColor = Color.Red,
-                    content = { Box(Modifier.height(400.dp)) },
+                    content = { Box(Modifier.height(380.dp)) },
                 )
             }
         }
 
+        header().assertHeightIsEqualTo(380.dp)
         header().colorAt(0.1f) shouldBe Color.Blue
-        header().colorAt(0.6f) shouldBe Color.Red
+        header().colorAt(0.8f) shouldBe Color.Red
+    }
+
+    @Test
+    fun `should keep the height of the image area given a minimum height`() {
+        showImage(composeTestRule.activity, Color.Blue)
+
+        setContent {
+            Box(Modifier.height(400.dp).verticalScroll(rememberScrollState())) {
+                GlassHeader(
+                    imageUrl = IMAGE_URL,
+                    modifier = Modifier.testTag(HEADER_TAG).width(200.dp).heightIn(min = 390.dp),
+                    pageColor = Color.Red,
+                )
+            }
+        }
+
+        header().assertHeightIsEqualTo(390.dp)
+        header().colorAt(0.75f) shouldBe Color.Red
+    }
+
+    @Test
+    @Config(sdk = [33], qualifiers = "w914dp-h411dp")
+    fun `should take two thirds of the window height given a wide window`() {
+        setContent { GlassHeader(imageUrl = null, modifier = Modifier.testTag(HEADER_TAG)) }
+
+        header().assertHeightIsEqualTo(274.dp)
     }
 
     private fun assertImageOverPageColor(heightShare: Float) {

@@ -2,6 +2,8 @@ package com.thomaskioko.tvmaniac.compose.components
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -24,8 +26,12 @@ internal fun showImage(
     dataSource: DataSource = DataSource.NETWORK,
     loaded: CompletableDeferred<Unit> = CompletableDeferred(Unit),
     fails: Boolean = false,
+    rightColor: Color = color,
 ) {
-    val bitmap = Bitmap.createBitmap(280, 100, Bitmap.Config.ARGB_8888).apply { eraseColor(color.toArgb()) }
+    val bitmap = Bitmap.createBitmap(280, 100, Bitmap.Config.ARGB_8888).apply {
+        eraseColor(color.toArgb())
+        Canvas(this).drawRect(width / 2f, 0f, width.toFloat(), height.toFloat(), Paint().apply { this.color = rightColor.toArgb() })
+    }
     Coil.setImageLoader(
         ImageLoader.Builder(context)
             .components {
@@ -44,7 +50,13 @@ internal fun showImage(
     )
 }
 
-internal fun SemanticsNodeInteraction.colorAt(heightShare: Float): Color {
+internal fun SemanticsNodeInteraction.colorAt(heightShare: Float, fromCenter: Int = 0): Color {
     val bitmap = captureToImage().asAndroidBitmap()
-    return Color(bitmap.getPixel(bitmap.width / 2, (bitmap.height * heightShare).toInt()))
+    return Color(bitmap.getPixel(bitmap.width / 2 + fromCenter, (bitmap.height * heightShare).toInt()))
+}
+
+internal fun SemanticsNodeInteraction.hasPixelOf(color: Color): Boolean {
+    val bitmap = captureToImage().asAndroidBitmap()
+    val argb = color.toArgb()
+    return (0 until bitmap.width).any { x -> (0 until bitmap.height).any { y -> bitmap.getPixel(x, y) == argb } }
 }
