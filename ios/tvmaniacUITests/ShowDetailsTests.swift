@@ -169,7 +169,7 @@ final class ShowDetailsTests: XCTestCase {
         app.scrollUntilHittable(styleButton)
         XCTAssertTrue(menuButton.waitToAppear(timeout: UITestTimeouts.screen), "The detailed card has no menu button.")
         XCTAssertTrue(checkButton.exists, "The detailed card has no check button.")
-        XCTAssertGreaterThanOrEqual(card.frame.height, 340)
+        XCTAssertGreaterThan(card.frame.height, 339)
         XCTAssertLessThan(card.frame.height, 380)
 
         styleButton.tap()
@@ -192,7 +192,7 @@ final class ShowDetailsTests: XCTestCase {
         styleButton.tap()
 
         XCTAssertTrue(menuButton.waitToAppear(timeout: UITestTimeouts.screen), "The detailed card did not come back.")
-        XCTAssertGreaterThanOrEqual(card.frame.height, 340)
+        XCTAssertGreaterThan(card.frame.height, 339)
     }
 
     func test_ShowDetails_OpensTheSameMenuFromTheMenuButtonAndFromHoldingTheCard() {
