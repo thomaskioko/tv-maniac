@@ -8,6 +8,7 @@
 //
 
 import CastList
+import ChangeLog
 import Debug
 import DesignSystem
 import EpisodeDetail
@@ -55,6 +56,7 @@ public enum ScreenRegistryBootstrap {
         registry.registerScreen(for: ListDetailPresenter.self) { ListDetailView(presenter: $0) }
         registry.registerScreen(for: UpNextPresenter.self) { UpNextView(presenter: $0) }
         registry.registerScreen(for: EpisodeDetailsPresenter.self) { EpisodeDetailsView(presenter: $0) }
+        registry.registerScreen(for: ChangeLogPresenter.self) { ChangeLogView(presenter: $0) }
     }
 
     private static func registerSheets(into registry: ScreenRegistry) {
