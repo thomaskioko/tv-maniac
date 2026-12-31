@@ -38,58 +38,166 @@ final class DiscoverTests: XCTestCase {
     }
 
     func test_Discover_OpensTheEpisodeSheetAndNoMenuGivenAnUpNextCardIsHeld() {
+        assertTheSheetOpensGivenACardIsHeld(styleTaps: 0)
+    }
+
+    func test_Discover_OpensTheEpisodeSheetGivenACompactUpNextCardIsHeld() {
+        assertTheSheetOpensGivenACardIsHeld(styleTaps: 1)
+    }
+
+    func test_Discover_OpensTheEpisodeSheetGivenAPosterUpNextCardIsHeld() {
+        assertTheSheetOpensGivenACardIsHeld(styleTaps: 2)
+    }
+
+    func test_Discover_ScrollsTheUpNextRowGivenASidewaysSwipeStartsOnADetailedCard() {
+        assertTheRowScrollsGivenASwipeStartsOnACard(styleTaps: 0)
+    }
+
+    func test_Discover_ScrollsTheUpNextRowGivenASidewaysSwipeStartsOnACompactCard() {
+        assertTheRowScrollsGivenASwipeStartsOnACard(styleTaps: 1)
+    }
+
+    func test_Discover_ScrollsTheUpNextRowGivenASidewaysSwipeStartsOnAPosterCard() {
+        assertTheRowScrollsGivenASwipeStartsOnACard(styleTaps: 2)
+    }
+
+    func test_Discover_ShowsTheNextEpisodeInTheSamePlaceGivenAnEpisodeIsMarked() {
+        let app = XCUIApplication.launchTvManiac(
+            scenario: StubScenario.authenticatedTrakt,
+            environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"]
+        )
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        let card = awaitUpNextCard(in: app)
+        let checkButton = app.element(DiscoverTestTags.shared.upNextCheckButton(episodeId: FixtureData.breakingBadSecondEpisodeId))
+        app.scrollUntilHittable(checkButton)
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The up next card never stopped.")
+        let place = card.frame.minX
+
+        checkButton.tap()
+
+        let watched = app.element(EpisodeActionsTestTags.shared.watchedRow(episodeId: FixtureData.breakingBadSecondEpisodeId))
+        XCTAssertTrue(watched.pollForExistence(timeout: UITestTimeouts.screen), "The marked card never turned green.")
+        let nextButton = app.element(DiscoverTestTags.shared.upNextCheckButton(episodeId: FixtureData.breakingBadThirdEpisodeId))
+        XCTAssertTrue(nextButton.waitToAppear(timeout: UITestTimeouts.screen), "The next episode never took the card.")
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The row never stopped.")
+        XCTAssertEqual(card.frame.minX, place, accuracy: 1, "The row moved after the mark.")
+    }
+
+    func test_Discover_OpensTheEpisodeSheetFromTheMoreButtonOfAnUpNextCard() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+
+        app.tapAfterScrolling(app.element(DiscoverTestTags.shared.upNextMenuButton(episodeId: FixtureData.breakingBadSecondEpisodeId)))
+
+        app.awaitScreen(EpisodeSheetTestTags.shared.SHEET_TEST_TAG)
+        XCTAssertFalse(
+            app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).exists,
+            "The More button also opened the episode screen."
+        )
+    }
+
+    func test_Discover_OpensTheDateSheetGivenTheCheckButtonOfAnUpNextCardIsHeld() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        let checkButton = app.element(DiscoverTestTags.shared.upNextCheckButton(episodeId: FixtureData.breakingBadSecondEpisodeId))
+        app.scrollUntilHittable(checkButton)
+
+        checkButton.press(forDuration: 1.2)
+
+        XCTAssertTrue(
+            app.element(WatchDateSelectionTestTags.shared.JUST_NOW).waitToAppear(timeout: UITestTimeouts.screen),
+            "Holding the check button opened no date sheet."
+        )
+    }
+
+    func test_Discover_ShowsTheChosenCardStyleOnShowDetails() {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         let card = awaitUpNextCard(in: app)
-        app.scrollUntilHittable(card)
+        let styleButton = app.element(DiscoverTestTags.shared.UP_NEXT_CARD_STYLE_BUTTON_TEST_TAG)
+        app.scrollUntilHittable(styleButton)
+        XCTAssertGreaterThanOrEqual(card.frame.height, 340)
+
+        styleButton.tap()
+
         XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The up next card never stopped.")
+        XCTAssertEqual(card.frame.height, 120, accuracy: 1)
+
+        app.tapAfterScrolling(app.element(DiscoverTestTags.shared.showCard(
+            rowKey: DiscoverRow.trending.key,
+            traktId: FixtureData.breakingBadId
+        )))
+        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+        let trackingCard = app.element(ShowDetailsTestTags.shared.continueTrackingCard(
+            episodeId: FixtureData.breakingBadSecondEpisodeId
+        ))
+        XCTAssertTrue(trackingCard.waitToStopMoving(timeout: UITestTimeouts.screen), "Show details has no compact card.")
+        XCTAssertEqual(trackingCard.frame.height, 120, accuracy: 1)
+    }
+
+    private func assertTheSheetOpensGivenACardIsHeld(styleTaps: Int, file: StaticString = #filePath, line: UInt = #line) {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        let card = awaitUpNextCard(in: app, styleTaps: styleTaps)
 
         card.press(forDuration: 1)
 
-        let sheet = app.awaitScreen(EpisodeSheetTestTags.shared.SHEET_TEST_TAG)
-        XCTAssertFalse(app.buttons["Mark season watched"].exists, "The hold opened the context menu.")
+        let sheet = app.awaitScreen(EpisodeSheetTestTags.shared.SHEET_TEST_TAG, file: file, line: line)
+        XCTAssertFalse(app.buttons["Mark season watched"].exists, "The hold opened the context menu.", file: file, line: line)
 
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
             .press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
 
-        XCTAssertTrue(sheet.waitToDisappear(timeout: UITestTimeouts.screen), "The sheet never closed.")
+        XCTAssertTrue(sheet.waitToDisappear(timeout: UITestTimeouts.screen), "The sheet never closed.", file: file, line: line)
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         XCTAssertFalse(
             app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).exists,
-            "The hold also opened the episode screen."
+            "The hold also opened the episode screen.",
+            file: file,
+            line: line
         )
     }
 
-    func test_Discover_ScrollsTheUpNextRowGivenASidewaysSwipeStartsOnACard() {
+    private func assertTheRowScrollsGivenASwipeStartsOnACard(styleTaps: Int, file: StaticString = #filePath, line: UInt = #line) {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
-        let card = awaitUpNextCard(in: app)
-        app.scrollUntilHittable(card)
-        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The up next card never stopped.")
+        let card = awaitUpNextCard(in: app, styleTaps: styleTaps)
         let left = card.frame.minX
         let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
 
         start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: -150, dy: 0)))
 
-        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The row never stopped.")
-        XCTAssertLessThan(card.frame.minX, left, "A sideways swipe that started on a card did not move the row.")
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The row never stopped.", file: file, line: line)
+        XCTAssertLessThan(
+            card.frame.minX,
+            left,
+            "A sideways swipe that started on a card did not move the row.",
+            file: file,
+            line: line
+        )
         XCTAssertFalse(
             app.element(EpisodeSheetTestTags.shared.SHEET_TEST_TAG).waitToAppear(timeout: UITestTimeouts.shortProbe),
-            "The swipe opened the episode sheet."
+            "The swipe opened the episode sheet.",
+            file: file,
+            line: line
         )
         XCTAssertFalse(
             app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).exists,
-            "The swipe opened the episode screen."
+            "The swipe opened the episode screen.",
+            file: file,
+            line: line
         )
     }
 
-    private func awaitUpNextCard(in app: XCUIApplication) -> XCUIElement {
-        let episodeNumber = app.staticTexts.matching(NSPredicate(format: "label == %@", "S1E2")).firstMatch
-        XCTAssertTrue(
-            episodeNumber.waitToAppear(timeout: UITestTimeouts.launch),
-            "Discover never listed the next episode."
-        )
-        return episodeNumber
+    private func awaitUpNextCard(in app: XCUIApplication, styleTaps: Int = 0) -> XCUIElement {
+        let card = app.element(DiscoverTestTags.shared.upNextCard(showId: FixtureData.breakingBadId))
+        XCTAssertTrue(card.waitToAppear(timeout: UITestTimeouts.launch), "Discover never listed the next episode.")
+        for _ in 0 ..< styleTaps {
+            app.tapAfterScrolling(app.element(DiscoverTestTags.shared.UP_NEXT_CARD_STYLE_BUTTON_TEST_TAG))
+        }
+        app.scrollUntilHittable(card)
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The up next card never stopped.")
+        return card
     }
 
     func test_Discover_FeaturedCarouselOpensOnThePageOfItsTitle() throws {
