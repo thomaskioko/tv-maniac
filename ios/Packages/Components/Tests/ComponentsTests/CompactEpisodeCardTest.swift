@@ -1,11 +1,25 @@
+import Components
 import DesignSystem
-import Models
+import SnapshotTestingLib
 import SwiftUI
-import UpNext
 import XCTest
 
 @MainActor
-final class ContinueTrackingCardTest: XCTestCase {
+final class CompactEpisodeCardTest: SnapshotTestCase {
+    func test_CompactEpisodeCard() {
+        card(isWatched: false)
+            .padding()
+            .appPreview()
+            .assertSnapshot(testName: "CompactEpisodeCard")
+    }
+
+    func test_CompactEpisodeCard_WatchedCover() {
+        card(isWatched: true, watchedLabel: "Watched S06E01 · Circle of Life")
+            .padding()
+            .appPreview()
+            .assertSnapshot(testName: "CompactEpisodeCard_WatchedCover")
+    }
+
     func test_changesOnlyTheImageOfAnUnwatchedEpisodeWhenSpoilersAreHidden() throws {
         let shown = try render(isWatched: false, hidesSpoilers: false)
         let hidden = try render(isWatched: false, hidesSpoilers: true)
@@ -22,7 +36,7 @@ final class ContinueTrackingCardTest: XCTestCase {
     }
 
     func test_coversAMarkedCardWithItsWatchedRow() throws {
-        let marked = try render(isWatched: true, isMarkPending: true, watchedLabel: "Watched S06E01 · Circle of Life")
+        let marked = try render(isWatched: true, watchedLabel: "Watched S06E01 · Circle of Life")
         let watched = try render(isWatched: true)
 
         for area in [episodeImage, episodeText, checkButton] {
@@ -30,14 +44,14 @@ final class ContinueTrackingCardTest: XCTestCase {
         }
     }
 
-    func test_showsASpinnerGivenASaveWithNoPendingMark() throws {
+    func test_showsASpinnerGivenItIsUpdating() throws {
         let saving = try render(isWatched: true, isUpdating: true)
         let watched = try render(isWatched: true)
 
         XCTAssertNotEqual(try pixels(of: saving, in: checkButton), try pixels(of: watched, in: checkButton))
     }
 
-    func test_shouldDisableTheCheckOnlyGivenASaveWithNoPendingMark() throws {
+    func test_shouldDisableTheCheckOnlyGivenItIsUpdating() throws {
         try setAccessibilityAutomation(true)
         defer { try? setAccessibilityAutomation(false) }
 
@@ -50,7 +64,7 @@ final class ContinueTrackingCardTest: XCTestCase {
         defer { try? setAccessibilityAutomation(false) }
         let label = "Watched S06E01 · Circle of Life"
 
-        let shown = try withNodes(of: card(isWatched: true, isMarkPending: true, isUpdating: true, watchedLabel: label)) { nodes in
+        let shown = try withNodes(of: card(isWatched: true, isUpdating: true, watchedLabel: label)) { nodes in
             (labels: nodes.compactMap(\.accessibilityLabel), hasCheck: nodes.contains { identifier(of: $0) == "check" })
         }
 
@@ -69,14 +83,13 @@ final class ContinueTrackingCardTest: XCTestCase {
     private func render(
         isWatched: Bool,
         hidesSpoilers: Bool = false,
-        isMarkPending: Bool = false,
         isUpdating: Bool = false,
         watchedLabel: String? = nil
     ) throws -> UIImage {
-        let card = card(isWatched: isWatched, isMarkPending: isMarkPending, isUpdating: isUpdating, watchedLabel: watchedLabel)
+        let card = card(isWatched: isWatched, isUpdating: isUpdating, watchedLabel: watchedLabel)
         let image = try XCTUnwrap(ImageRenderer(content: card.appPreview().blurImage(hidesSpoilers)).uiImage)
         let attachment = XCTAttachment(image: image)
-        attachment.name = "watched-\(isWatched)-hides-\(hidesSpoilers)-pending-\(isMarkPending)-updating-\(isUpdating)"
+        attachment.name = "watched-\(isWatched)-hides-\(hidesSpoilers)-covered-\(watchedLabel != nil)-updating-\(isUpdating)"
         attachment.lifetime = .keepAlways
         add(attachment)
         return image
@@ -84,42 +97,34 @@ final class ContinueTrackingCardTest: XCTestCase {
 
     private func card(
         isWatched: Bool,
-        isMarkPending: Bool,
-        isUpdating: Bool,
+        isUpdating: Bool = false,
         watchedLabel: String? = nil
-    ) -> ContinueTrackingCard {
-        ContinueTrackingCard(
-            episode: SwiftContinueTrackingEpisode(
-                episodeId: 1,
-                seasonId: 1,
-                showId: 1,
-                episodeNumber: 1,
-                seasonNumber: 6,
-                episodeNumberFormatted: "S06 | E01",
-                episodeTitle: "Circle of Life",
-                imageUrl: nil,
-                isWatched: isWatched,
-                daysUntilAir: nil,
-                hasAired: true,
-                isMarkPending: isMarkPending,
-                watchedLabel: watchedLabel
-            ),
+    ) -> CompactEpisodeCard {
+        CompactEpisodeCard(
+            episodeNumber: "S06 | E01",
+            episodeTitle: "Circle of Life",
+            imageUrl: nil,
+            isWatched: isWatched,
+            hasAired: true,
+            daysUntilAir: nil,
+            watchedLabel: watchedLabel,
             dayLabelFormat: { _ in "days" },
             tbdLabel: "TBD",
+            markWatchedTestTag: "check",
+            onClick: {},
             onMarkWatched: {},
-            isUpdating: isUpdating,
-            watchedButtonTag: "check"
+            isUpdating: isUpdating
         )
     }
 
     private func checkTraits(isUpdating: Bool = false) throws -> UIAccessibilityTraits {
-        try withNodes(of: card(isWatched: true, isMarkPending: false, isUpdating: isUpdating)) { nodes in
+        try withNodes(of: card(isWatched: true, isUpdating: isUpdating)) { nodes in
             let check = nodes.first { identifier(of: $0) == "check" }
             return try XCTUnwrap(check, "The check button is not in the accessibility tree.").accessibilityTraits
         }
     }
 
-    private func withNodes<Result>(of card: ContinueTrackingCard, read: ([NSObject]) throws -> Result) rethrows -> Result {
+    private func withNodes<Result>(of card: CompactEpisodeCard, read: ([NSObject]) throws -> Result) rethrows -> Result {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
         window.rootViewController = UIHostingController(rootView: card.appPreview())
         window.makeKeyAndVisible()
