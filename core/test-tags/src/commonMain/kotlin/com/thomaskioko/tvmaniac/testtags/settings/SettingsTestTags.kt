@@ -24,6 +24,7 @@ public object SettingsTestTags {
     public const val CUSTOM_WATCH_DATE_TOGGLE_TEST_TAG: String = "settings_custom_watch_date_toggle"
     public const val QUICK_RATE_TOGGLE_TEST_TAG: String = "settings_quick_rate_toggle"
     public const val MULTIPLE_PLAYS_TOGGLE_TEST_TAG: String = "settings_multiple_plays_toggle"
+    public const val WHATS_NEW_TOGGLE_TEST_TAG: String = "settings_whats_new_toggle"
     public const val DISCOVER_SECTIONS_ROW_TEST_TAG: String = "settings_discover_sections_row"
     public const val FONT_SIZE_SLIDER_TEST_TAG: String = "settings_font_size_slider"
     public const val FONT_SIZE_RESET_BUTTON_TEST_TAG: String = "settings_font_size_reset_button"

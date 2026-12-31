@@ -21,6 +21,10 @@ internal class WhatsNewRobot(composeUi: ComposeUiTest) : BaseRobot<WhatsNewRobot
         assertTextContains(WhatsNewTestTags.highlight(index), title)
     }
 
+    fun assertSettingsHint(hint: String) = apply {
+        assertTextDisplayed(hint)
+    }
+
     fun clickClose() = apply {
         click(WhatsNewTestTags.CLOSE_BUTTON_TEST_TAG)
     }

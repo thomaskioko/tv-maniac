@@ -335,6 +335,25 @@ internal class SettingsRobot(composeUi: ComposeUiTest) : BaseRobot<SettingsRobot
         click(SettingsTestTags.QUICK_RATE_TOGGLE_TEST_TAG)
     }
 
+    fun scrollToWhatsNewToggle() = apply {
+        scrollToListTag(
+            SettingsTestTags.LIST_TEST_TAG,
+            SettingsTestTags.WHATS_NEW_TOGGLE_TEST_TAG,
+        )
+    }
+
+    fun assertWhatsNewEnabled() = apply {
+        assertChecked(SettingsTestTags.WHATS_NEW_TOGGLE_TEST_TAG)
+    }
+
+    fun assertWhatsNewDisabled() = apply {
+        assertUnchecked(SettingsTestTags.WHATS_NEW_TOGGLE_TEST_TAG)
+    }
+
+    fun clickWhatsNewToggle() = apply {
+        click(SettingsTestTags.WHATS_NEW_TOGGLE_TEST_TAG)
+    }
+
     fun scrollToSwitchProviderButton() = apply {
         scrollToListTag(SettingsTestTags.LIST_TEST_TAG, SettingsTestTags.SWITCH_PROVIDER_BUTTON_TEST_TAG)
     }
