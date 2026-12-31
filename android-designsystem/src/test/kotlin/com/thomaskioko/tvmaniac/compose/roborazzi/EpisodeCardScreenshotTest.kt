@@ -21,6 +21,7 @@ import com.thomaskioko.tvmaniac.compose.components.ProgressEpisodeRow
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.compose.components.showAsEveryImage
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.After
@@ -62,6 +63,11 @@ internal class EpisodeCardScreenshotTest {
         capture("CompactEpisodeCard_UnknownAirDateFrench") {
             French { CompactCard(hasAired = false) }
         }
+    }
+
+    @Test
+    fun compactEpisodeCardNotAiredDays() {
+        capture("CompactEpisodeCard_NotAiredDays") { CompactCard(hasAired = false, daysUntilAir = 7) }
     }
 
     @Test
@@ -116,6 +122,36 @@ internal class EpisodeCardScreenshotTest {
         captureDetailed("DetailedEpisodeCard_LargeText") {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                 DetailedCard(badge = "Watched", isWatched = true)
+            }
+        }
+    }
+
+    @Test
+    fun detailedEpisodeCardSaving() {
+        captureDetailed("DetailedEpisodeCard_Saving") { DetailedCard(badge = null, isWatched = true, isUpdating = true) }
+    }
+
+    @Test
+    fun detailedEpisodeCardHideSpoilers() {
+        captureDetailed("DetailedEpisodeCard_HideSpoilers") {
+            CompositionLocalProvider(LocalBlurUnwatchedEnabled provides true) { DetailedCard() }
+        }
+    }
+
+    @Test
+    fun posterEpisodeCardNotAiredUnknownDate() {
+        capture("PosterEpisodeCard_NotAiredTbd") {
+            Box {
+                PosterEpisodeCard(
+                    title = "Solitude",
+                    episodeNumber = "S01 | E05",
+                    imageUrl = null,
+                    runtime = null,
+                    testTag = "",
+                    onClick = {},
+                    onLongClick = {},
+                    hasAired = false,
+                )
             }
         }
     }
@@ -178,6 +214,7 @@ internal class EpisodeCardScreenshotTest {
         overview: String? = "Determined to find answers, Jonah pieces together a chilling theory about Jurek's true motive.",
         runtime: String? = "54m",
         rating: Double? = 7.5,
+        isUpdating: Boolean = false,
     ) {
         DetailedEpisodeCard(
             imageUrl = imageUrl,
@@ -197,6 +234,7 @@ internal class EpisodeCardScreenshotTest {
             airDate = airDate,
             runtime = runtime,
             rating = rating,
+            isUpdating = isUpdating,
             onMenuClick = {},
         )
     }
@@ -213,6 +251,7 @@ internal class EpisodeCardScreenshotTest {
         hasAired: Boolean = true,
         watchedLabel: String? = null,
         showName: String? = null,
+        daysUntilAir: Int? = null,
     ) {
         CompactEpisodeCard(
             episodeId = 2L,
@@ -221,7 +260,7 @@ internal class EpisodeCardScreenshotTest {
             imageUrl = null,
             isWatched = isWatched,
             hasAired = hasAired,
-            daysUntilAir = null,
+            daysUntilAir = daysUntilAir,
             watchedLabel = watchedLabel,
             menuItems = persistentListOf(),
             testTag = "",

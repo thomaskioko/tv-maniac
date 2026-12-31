@@ -352,12 +352,8 @@ private fun CardCheck(
                     if (hapticEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onClick()
                 },
-                onLongClick = onLongClick?.let { longClick ->
-                    {
-                        if (hapticEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        longClick()
-                    }
-                },
+                onLongClick = onLongClick,
+                hapticFeedbackEnabled = hapticEnabled,
             )
             .semantics {
                 contentDescription = label

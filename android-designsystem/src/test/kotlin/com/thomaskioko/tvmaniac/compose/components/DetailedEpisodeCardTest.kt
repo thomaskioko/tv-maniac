@@ -10,6 +10,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -32,6 +35,8 @@ import androidx.compose.ui.unit.height
 import coil.Coil
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
+import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.floats.shouldBeGreaterThan
@@ -57,6 +62,7 @@ internal class DetailedEpisodeCardTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private val events = mutableListOf<String>()
+    private val pulses = mutableListOf<HapticFeedbackType>()
 
     @After
     fun tearDown() {
@@ -97,6 +103,20 @@ internal class DetailedEpisodeCardTest {
         composeTestRule.onNodeWithTag(CHECK_TAG).performTouchInput { longClick() }
 
         events.shouldContainExactly("hold check")
+    }
+
+    @Test
+    fun `should vibrate once given the check button is held`() {
+        holdCheckButton(isHapticEnabled = true)
+
+        pulses.shouldContainExactly(HapticFeedbackType.LongPress)
+    }
+
+    @Test
+    fun `should not vibrate given the check button is held and haptics are off`() {
+        holdCheckButton(isHapticEnabled = false)
+
+        pulses.shouldBeEmpty()
     }
 
     @Test
@@ -204,6 +224,19 @@ internal class DetailedEpisodeCardTest {
         showStripes(isWatched = true) { true }
 
         stripeContrast(IMAGE_HEIGHT) shouldBeGreaterThan 0.9f
+    }
+
+    private fun holdCheckButton(isHapticEnabled: Boolean) {
+        val haptics = object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                pulses.add(hapticFeedbackType)
+            }
+        }
+        show {
+            CompositionLocalProvider(LocalHapticFeedback provides haptics, LocalHapticFeedbackEnabled provides isHapticEnabled) { Card() }
+        }
+
+        composeTestRule.onNodeWithTag(CHECK_TAG).performTouchInput { longClick() }
     }
 
     private fun showStripes(isWatched: Boolean = false, hidesSpoilers: () -> Boolean) {

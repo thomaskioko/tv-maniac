@@ -162,9 +162,15 @@ class ContinueTrackingWatchedRowTest {
 
     @Test
     fun `should show a spinner on a disabled button given a save has no pending mark`() {
-        state = state.copy(updatingEpisodeIds = persistentSetOf(EPISODE_ID))
         showSection()
 
+        listOf(ShowDetailsCardStyle.Compact, ShowDetailsCardStyle.Detailed).forEach { style ->
+            state = state.copy(updatingEpisodeIds = persistentSetOf(EPISODE_ID), cardStyle = style)
+            assertSpinnerOnDisabledButton()
+        }
+    }
+
+    private fun assertSpinnerOnDisabledButton() {
         composeTestRule.onNodeWithTag(ShowDetailsTestTags.continueTrackingMarkWatchedButton(EPISODE_ID)).assertIsNotEnabled()
         composeTestRule.onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate), useUnmergedTree = true)
             .assertCountEquals(1)

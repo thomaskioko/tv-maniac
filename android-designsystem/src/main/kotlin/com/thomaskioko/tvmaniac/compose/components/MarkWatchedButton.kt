@@ -40,12 +40,8 @@ public fun MarkWatchedButton(
                     if (hapticEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onToggle()
                 },
-                onLongClick = onLongPress?.let { longPress ->
-                    {
-                        if (hapticEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        longPress()
-                    }
-                },
+                onLongClick = onLongPress,
+                hapticFeedbackEnabled = hapticEnabled,
             ),
         shape = CircleShape,
         color = if (isWatched) TvManiacTheme.colorScheme.success else TvManiacTheme.colorScheme.grey,

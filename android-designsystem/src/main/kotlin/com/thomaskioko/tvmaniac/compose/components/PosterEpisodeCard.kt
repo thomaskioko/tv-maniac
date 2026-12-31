@@ -45,6 +45,7 @@ import com.thomaskioko.tvmaniac.i18n.label_action_more
 import com.thomaskioko.tvmaniac.i18n.label_tbd
 import com.thomaskioko.tvmaniac.i18n.label_watched
 import com.thomaskioko.tvmaniac.i18n.resolve
+import com.thomaskioko.tvmaniac.i18n.title_go_to_episode
 
 @Composable
 public fun PosterEpisodeCard(
@@ -76,6 +77,7 @@ public fun PosterEpisodeCard(
             modifier = Modifier
                 .fillMaxSize()
                 .combinedClickable(
+                    onClickLabel = MR.strings.title_go_to_episode.resolve(LocalContext.current),
                     onClick = onClick,
                     onLongClickLabel = onLongClick?.let { longClickLabel },
                     onLongClick = onLongClick,
@@ -119,7 +121,7 @@ public fun PosterEpisodeCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
+                    color = TvManiacTheme.colorScheme.onScrim,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -127,7 +129,7 @@ public fun PosterEpisodeCard(
                 Text(
                     text = episodeNumber,
                     style = MaterialTheme.typography.labelLarge,
-                    color = Color.White.copy(alpha = 0.8f),
+                    color = TvManiacTheme.colorScheme.onScrim.copy(alpha = 0.8f),
                     maxLines = 1,
                 )
             }
@@ -165,7 +167,7 @@ public fun PosterEpisodeCard(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
+                        color = TvManiacTheme.colorScheme.onScrim,
                     )
                 }
             }
