@@ -1,12 +1,10 @@
 import Components
 import DesignSystem
-import Models
 import SwiftUI
-import UpNext
 import XCTest
 
 @MainActor
-final class UpNextWatchedRowTest: XCTestCase {
+final class ProgressEpisodeRowWatchedRowTest: XCTestCase {
     private let points = [
         CGPoint(x: 60, y: 70),
         CGPoint(x: 200, y: 70),
@@ -59,25 +57,20 @@ private struct RowHost: View {
     @ObservedObject var row: RowModel
 
     var body: some View {
-        UpNextListItemView(
-            episode: SwiftNextEpisode(
-                showId: 1,
-                showName: "The Lion King",
-                imageUrl: nil,
-                episodeId: 1,
-                episodeTitle: "Circle of Life",
-                episodeNumber: "S06 | E01",
-                runtime: "45 min",
-                overview: "",
-                remainingEpisodes: 7,
-                watchedCount: 3,
-                totalCount: 10,
-                watchedLabel: row.watchedLabel
-            ),
-            onItemClicked: { _, _ in },
-            onShowTitleClicked: { _ in },
-            onMarkWatched: {},
-            menuItems: [EpisodeRowMenuItem(id: "OpenShow", label: "Open show")]
+        ProgressEpisodeRow(
+            showName: "The Lion King",
+            episodeNumber: "S06 | E01",
+            remainingEpisodes: 7,
+            runtime: "45 min",
+            episodeTitle: "Circle of Life",
+            imageUrl: nil,
+            watchedCount: 3,
+            totalCount: 10,
+            watchedLabel: row.watchedLabel,
+            menuItems: [EpisodeRowMenuItem(id: "OpenShow", label: "Open show")],
+            onClick: {},
+            onShowTitleClick: {},
+            onMarkWatched: {}
         )
     }
 }

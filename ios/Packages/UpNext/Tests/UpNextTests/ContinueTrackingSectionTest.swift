@@ -19,6 +19,36 @@ class ContinueTrackingSectionTest: SnapshotTestCase {
             .assertSnapshot(testName: "ContinueTrackingSection_MarkedCardLargeText")
     }
 
+    @MainActor
+    func test_shouldShowASpinnerOnlyGivenASaveWithNoPendingMark() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 700, height: 400))
+        window.rootViewController = UIHostingController(
+            rootView: ContinueTrackingSection(
+                title: "Continue tracking",
+                episodes: [
+                    episode(number: 1, isMarked: true, watchedLabel: nil),
+                    episode(number: 2, isMarked: false),
+                ],
+                scrollIndex: 0,
+                dayLabelFormat: { _ in "days" },
+                tbdLabel: "TBD",
+                onMarkWatched: { _ in },
+                updatingEpisodeIds: [1, 2]
+            )
+            .appPreview()
+        )
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+
+        XCTAssertEqual(spinners(in: window), 1)
+    }
+
+    private func spinners(in view: UIView) -> Int {
+        (view is UIActivityIndicatorView ? 1 : 0) + view.subviews.reduce(0) { $0 + spinners(in: $1) }
+    }
+
     private func section() -> some View {
         ContinueTrackingSection(
             title: "Continue tracking",
@@ -35,6 +65,10 @@ class ContinueTrackingSectionTest: SnapshotTestCase {
     }
 
     private func episode(number: Int64, isMarked: Bool) -> SwiftContinueTrackingEpisode {
+        episode(number: number, isMarked: isMarked, watchedLabel: isMarked ? "Watched S06E0\(number) · Circle of Life" : nil)
+    }
+
+    private func episode(number: Int64, isMarked: Bool, watchedLabel: String?) -> SwiftContinueTrackingEpisode {
         SwiftContinueTrackingEpisode(
             episodeId: number,
             seasonId: 1,
@@ -48,7 +82,7 @@ class ContinueTrackingSectionTest: SnapshotTestCase {
             daysUntilAir: nil,
             hasAired: true,
             isMarkPending: isMarked,
-            watchedLabel: isMarked ? "Watched S06E0\(number) · Circle of Life" : nil
+            watchedLabel: watchedLabel
         )
     }
 }

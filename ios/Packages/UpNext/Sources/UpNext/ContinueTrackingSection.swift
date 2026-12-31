@@ -72,21 +72,27 @@ public struct ContinueTrackingSection: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: theme.spacing.xSmall) {
                             ForEach(episodes) { episode in
-                                ContinueTrackingCard(
-                                    episode: episode,
+                                CompactEpisodeCard(
+                                    episodeNumber: episode.episodeNumberFormatted,
+                                    episodeTitle: episode.episodeTitle,
+                                    imageUrl: episode.imageUrl,
+                                    isWatched: episode.isWatched,
+                                    hasAired: episode.hasAired,
+                                    daysUntilAir: episode.daysUntilAir.map { Int($0) },
+                                    watchedLabel: episode.watchedLabel,
                                     dayLabelFormat: dayLabelFormat,
                                     tbdLabel: tbdLabel,
                                     openHint: openHint,
-                                    onOpen: { onOpen(episode) },
+                                    menuItems: episodeMenuItems(episode.episodeId),
+                                    testTag: cardTag(episode.episodeId),
+                                    markWatchedTestTag: watchedButtonTag(episode.episodeId),
+                                    watchedRowTag: watchedRowTag(episode.episodeId),
+                                    onClick: { onOpen(episode) },
                                     onMarkWatched: { onMarkWatched(episode) },
                                     onMarkWatchedLongPress: onMarkWatchedLongPress.map { longPress in
                                         { longPress(episode) }
                                     },
-                                    isUpdating: updatingEpisodeIds.contains(episode.episodeId),
-                                    menuItems: episodeMenuItems(episode.episodeId),
-                                    watchedButtonTag: watchedButtonTag(episode.episodeId),
-                                    watchedRowTag: watchedRowTag(episode.episodeId),
-                                    cardTag: cardTag(episode.episodeId)
+                                    isUpdating: updatingEpisodeIds.contains(episode.episodeId) && !episode.isMarkPending
                                 )
                                 .id(episode.id)
                             }
