@@ -500,5 +500,20 @@
       "ios_configuration_time_reference/median": 65.63,
       "ios_configuration_time_reference/p90": 70.39
     }
+  },
+  {
+    "date": "2026-12-31T09:43:09Z",
+    "commit": "01c9df87d4e5cbc85e4431b393d556fa51754590",
+    "event": "schedule",
+    "values": {
+      "clean_build/median": 102.8,
+      "clean_build/p90": 109.76,
+      "configuration_time/median": 13.08,
+      "configuration_time/p90": 13.79,
+      "configuration_cache_reused/median": 0.57,
+      "configuration_cache_reused/p90": 0.74,
+      "configuration_time_reference/median": 12.07,
+      "configuration_time_reference/p90": 14.02
+    }
   }
 ]
