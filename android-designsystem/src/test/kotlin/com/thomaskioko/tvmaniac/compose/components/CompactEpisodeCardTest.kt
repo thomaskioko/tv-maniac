@@ -4,13 +4,17 @@ import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import io.kotest.matchers.booleans.shouldBeFalse
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Rule
 import org.junit.Test
@@ -65,6 +69,26 @@ internal class CompactEpisodeCardTest {
         composeTestRule.onNodeWithText("À déterminer", useUnmergedTree = true).assertIsDisplayed()
     }
 
+    @Test
+    @Config(qualifiers = "fr")
+    fun `should show the whole episode number given the French text for an unknown air date`() {
+        composeTestRule.setContent { TvManiacTheme { Card(isWatched = false, hasAired = false) } }
+
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeTestRule.onNodeWithText("S01 | E01", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+
+        layouts.single().isLineEllipsized(0).shouldBeFalse()
+    }
+
+    @Test
+    fun `should show the number with the title under the show name given a show name`() {
+        composeTestRule.setContent { TvManiacTheme { Card(isWatched = false, showName = "Loki") } }
+
+        composeTestRule.onNodeWithText("Loki", useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("S01 | E01 · Pilot", useUnmergedTree = true).assertIsDisplayed()
+    }
+
     private fun markWatchedAccessibilityInfo(): AccessibilityNodeInfo {
         val node = composeTestRule.onNodeWithTag(BUTTON_TAG).fetchSemanticsNode()
         val provider = checkNotNull((node.root as View).accessibilityNodeProvider)
@@ -72,7 +96,7 @@ internal class CompactEpisodeCardTest {
     }
 
     @Composable
-    private fun Card(isWatched: Boolean, hasAired: Boolean = true) {
+    private fun Card(isWatched: Boolean, hasAired: Boolean = true, showName: String? = null) {
         CompactEpisodeCard(
             episodeId = 123L,
             episodeNumber = "S01 | E01",
@@ -87,6 +111,7 @@ internal class CompactEpisodeCardTest {
             markWatchedTestTag = BUTTON_TAG,
             onClick = {},
             onMarkWatched = {},
+            showName = showName,
         )
     }
 

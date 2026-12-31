@@ -71,7 +71,7 @@ internal fun NextEpisodesSection(
                         contentType = { "NextEpisode" },
                     ) { episode ->
                         PosterEpisodeCard(
-                            showName = episode.showName,
+                            title = episode.showName,
                             episodeNumber = episode.episodeNumberFormatted,
                             imageUrl = episode.imageUrl,
                             runtime = episode.runtime,
