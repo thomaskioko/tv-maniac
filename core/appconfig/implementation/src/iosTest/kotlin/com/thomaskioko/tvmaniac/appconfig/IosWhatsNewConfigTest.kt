@@ -26,6 +26,7 @@ class IosWhatsNewConfigTest {
     fun `should use the text of the build given the variable is not set`() {
         unsetenv(WHATS_NEW_ENV)
 
+        IosAppConfigBindingContainer.provideWhatsNewTextOverride() shouldBe null
         config().highlights shouldBe BuildConfig.WHATS_NEW
     }
 

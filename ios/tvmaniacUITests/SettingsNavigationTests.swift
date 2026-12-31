@@ -8,7 +8,7 @@ final class SettingsNavigationTests: XCTestCase {
     }
 
     func test_Settings_WalksItsPagesAndOpensAgainAfterReturningToProfile() {
-        let app = XCUIApplication.launchTvManiac()
+        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_WHATS_NEW": ""])
         app.openTab(.profile)
 
         let settingsButton = app.buttons[ProfileTestTags.shared.SETTINGS_BUTTON_TEST_TAG]
@@ -42,6 +42,10 @@ final class SettingsNavigationTests: XCTestCase {
                 .waitToAppear(timeout: UITestTimeouts.screen),
             "The about page never showed the version."
         )
+        XCTAssertFalse(
+            app.element(SettingsTestTags.shared.INFO_WHATS_NEW_ROW_TEST_TAG).exists,
+            "The about page showed What's New for a build without highlights."
+        )
         app.leaveSettingsPage()
 
         app.buttons[SettingsTestTags.shared.BACK_BUTTON_TEST_TAG].tap()
@@ -53,8 +57,10 @@ final class SettingsNavigationTests: XCTestCase {
 
     func test_Settings_OpensWhatsNewFromTheInfoPageAndClosesItBothWays() {
         let title = "Meet the cast"
+        let sentence = "Tap a person to see their other shows."
+        let lines = ["\(title) | \(sentence)"] + (2 ... 12).map { "Highlight \($0) | \(sentence)" }
         let app = XCUIApplication.launchTvManiac(
-            environment: ["TVMANIAC_WHATS_NEW": "\(title) | Tap a person to see their other shows."]
+            environment: ["TVMANIAC_WHATS_NEW": lines.joined(separator: "\n")]
         )
         app.openTab(.profile)
 
@@ -69,13 +75,27 @@ final class SettingsNavigationTests: XCTestCase {
 
         app.openSettingsPage(SettingsTestTags.shared.INFO_WHATS_NEW_ROW_TEST_TAG)
         let screen = app.awaitScreen(WhatsNewTestTags.shared.SCREEN_TEST_TAG)
+        XCTAssertTrue(
+            screen.waitToStopMoving(timeout: UITestTimeouts.screen),
+            "What's New never stopped moving."
+        )
+        XCTAssertEqual(screen.frame, app.windows.firstMatch.frame, "What's New does not cover the whole screen.")
         let highlight = app.element(WhatsNewTestTags.shared.highlight(index: 0))
         XCTAssertTrue(
-            highlight.waitToAppear(timeout: UITestTimeouts.screen) && highlight.label.contains(title),
+            highlight.waitToAppear(timeout: UITestTimeouts.screen),
             "What's New never showed the highlight \"\(title)\"."
         )
+        XCTAssertEqual(highlight.label, "\(title), \(sentence)")
 
-        app.buttons[WhatsNewTestTags.shared.CONTINUE_BUTTON_TEST_TAG].tap()
+        let continueButton = app.buttons[WhatsNewTestTags.shared.CONTINUE_BUTTON_TEST_TAG]
+        let continueFrame = continueButton.frame
+        let lastHighlight = app.element(WhatsNewTestTags.shared.highlight(index: Int32(lines.count - 1)))
+        XCTAssertFalse(lastHighlight.isHittable, "Every highlight fits on the screen, so nothing is left to scroll to.")
+        app.scrollUntilHittable(lastHighlight)
+        XCTAssertTrue(continueButton.isHittable, "Continue left the screen when the highlights scrolled.")
+        XCTAssertEqual(continueButton.frame, continueFrame, "Continue moved when the highlights scrolled.")
+
+        continueButton.tap()
         XCTAssertTrue(
             screen.waitToDisappear(timeout: UITestTimeouts.screen),
             "Continue did not close What's New."

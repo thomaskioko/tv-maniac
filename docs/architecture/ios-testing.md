@@ -52,7 +52,7 @@ The `Snapshots` scheme runs them, and `ios/Packages/SnapshotTestingLib` holds th
 Either build system writes the images again, replacing the committed PNGs.
 
 - **Fastlane**: `bundle exec fastlane ios record_snapshots` builds with the `SNAPSHOT_RECORD` compilation condition, so it compiles every Swift target again.
-- **Bazel**: `SNAPSHOT_TESTING_RECORD=all SNAPSHOT_SOURCE_ROOT=$PWD bazel test --config=record //ios/Packages:snapshot_tests` records all 24 targets, one at a time. Name one target to record one package, such as `//ios/Packages/Settings:SettingsTests`. `swift-snapshot-testing` reads `SNAPSHOT_TESTING_RECORD` when the test runs, so the run compiles no Swift target again. `SNAPSHOT_SOURCE_ROOT` makes the run write into the source folder instead of the runfiles.
+- **Bazel**: `SNAPSHOT_TESTING_RECORD=all SNAPSHOT_SOURCE_ROOT=$PWD bazel test --config=record //ios/Packages:snapshot_tests` records every target, one at a time. Name one target to record one package, such as `//ios/Packages/Settings:SettingsTests`. `swift-snapshot-testing` reads `SNAPSHOT_TESTING_RECORD` when the test runs, so the run compiles no Swift target again. `SNAPSHOT_SOURCE_ROOT` makes the run write into the source folder instead of the runfiles.
 
 `bazel-ios-snapshot-test` runs with `SNAPSHOT_TESTING_RECORD=never`, so a missing or different image fails the job.
 
@@ -100,7 +100,7 @@ The UI tests `import TvManiacTestTags` and use its constants, so they read the s
 | `TVMANIAC_CLEAR_STATE` | Set to `1` to delete the database, the preferences, the feature flag overrides and the SwiftUI settings at launch, as [UI Tests](#ui-tests) describes. The keychain keeps saved credentials. |
 | `TVMANIAC_CAROUSEL_AUTOSCROLL` | Set to turn the featured carousel's autoscroll back on. Under `TVMANIAC_STUB_SCENARIO` the carousel holds still, so that tests can assert which show is on screen. |
 | `TVMANIAC_DISABLE_ANIMATIONS` | Set to `1` to turn off UIKit animations and the SwiftUI animations of the root view. `launchTvManiac` sets it. The tests of the featured carousel and the test that replaces the cast list with the person sheet set it to `0`, because they check movement. |
-| `TVMANIAC_WHATS_NEW` | Takes the place of the What's New highlights of the build, one `Title \| Sentence` for each line. Without it the app shows the highlights of the build, and a test build has none. |
+| `TVMANIAC_WHATS_NEW` | Takes the place of the What's New highlights of the build, one `Title \| Sentence` for each line. Without it the app shows the highlights that it was compiled with, and a build that was compiled without highlights shows none. |
 
 XCUITest runs in a separate process from the app, so the launch environment is the only channel between them.
 
