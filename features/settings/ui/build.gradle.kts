@@ -38,4 +38,6 @@ dependencies {
     implementation(libs.coroutines.core)
     implementation(libs.kotlinx.collections)
     implementation(libs.moko.resources)
+
+    testImplementation(libs.kotest.assertions)
 }

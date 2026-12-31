@@ -46,6 +46,7 @@ import com.thomaskioko.tvmaniac.settings.ui.components.AppearancePage
 import com.thomaskioko.tvmaniac.settings.ui.components.BackupPage
 import com.thomaskioko.tvmaniac.settings.ui.components.BehaviorPage
 import com.thomaskioko.tvmaniac.settings.ui.components.DiscoverSectionsPage
+import com.thomaskioko.tvmaniac.settings.ui.components.EpisodeCardStylePage
 import com.thomaskioko.tvmaniac.settings.ui.components.InfoPage
 import com.thomaskioko.tvmaniac.settings.ui.components.LayoutPage
 import com.thomaskioko.tvmaniac.settings.ui.components.LicensesPage
@@ -173,7 +174,10 @@ internal fun SettingsScreen(
                             state = state,
                             onAction = onAction,
                         )
-                        SettingsPage.EPISODE_CARD_STYLE -> Unit
+                        SettingsPage.EPISODE_CARD_STYLE -> EpisodeCardStylePage(
+                            state = state,
+                            onAction = onAction,
+                        )
                         SettingsPage.BEHAVIOR -> BehaviorPage(state = state, onAction = onAction)
                         SettingsPage.NOTIFICATIONS -> NotificationsPage(
                             state = state,
