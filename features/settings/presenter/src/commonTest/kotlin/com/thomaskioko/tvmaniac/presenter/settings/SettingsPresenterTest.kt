@@ -105,6 +105,7 @@ import com.thomaskioko.tvmaniac.settings.presenter.ThemeSelected
 import com.thomaskioko.tvmaniac.settings.presenter.UpgradeToPremiumClicked
 import com.thomaskioko.tvmaniac.settings.presenter.VersionClicked
 import com.thomaskioko.tvmaniac.settings.presenter.WhatsNewClicked
+import com.thomaskioko.tvmaniac.settings.presenter.WhatsNewToggled
 import com.thomaskioko.tvmaniac.settings.presenter.WidgetThemeSelected
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsBackupInterval
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsDiscoverSection
@@ -1142,6 +1143,24 @@ class SettingsPresenterTest {
             expectMostRecentItem().quickRateEnabled shouldBe false
         }
         datastoreRepository.observeQuickRateEnabled().first() shouldBe false
+    }
+
+    @Test
+    fun `should switch What's New off given the toggle is switched off`() = runTest {
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+            val state = expectMostRecentItem()
+            state.whatsNewEnabled shouldBe true
+            state.labels.showWhatsNewTitle shouldBe localizer.getString(StringResourceKey.LabelSettingsShowWhatsNew)
+            state.labels.showWhatsNewDescription shouldBe
+                localizer.getString(StringResourceKey.LabelSettingsShowWhatsNewDescription)
+
+            presenter.dispatch(WhatsNewToggled(false))
+            testScheduler.advanceUntilIdle()
+
+            expectMostRecentItem().whatsNewEnabled shouldBe false
+        }
+        datastoreRepository.observeWhatsNewEnabled().first() shouldBe false
     }
 
     @Test

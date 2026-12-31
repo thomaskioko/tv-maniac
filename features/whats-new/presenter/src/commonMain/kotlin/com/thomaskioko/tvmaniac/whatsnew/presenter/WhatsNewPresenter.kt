@@ -46,6 +46,11 @@ public class WhatsNewPresenter internal constructor(
         title = localizer.getString(StringResourceKey.LabelWhatsNewTitle),
         version = localizer.getString(StringResourceKey.SettingsAboutVersion, appMetadata.versionName),
         continueLabel = localizer.getString(StringResourceKey.ButtonWhatsNewContinue),
+        settingsHint = localizer.getString(
+            StringResourceKey.LabelWhatsNewSettingsHint,
+            localizer.getString(StringResourceKey.LabelSettingsTitle),
+            localizer.getString(StringResourceKey.LabelSettingsSectionBehavior),
+        ),
         closeLabel = localizer.getString(StringResourceKey.CdDismiss),
     )
 

@@ -25,6 +25,8 @@ public data class SettingsLabels(
     val customWatchDateDescription: String = "",
     val multiplePlaysTitle: String = "",
     val multiplePlaysDescription: String = "",
+    val showWhatsNewTitle: String = "",
+    val showWhatsNewDescription: String = "",
     val youtubeTitle: String = "",
     val youtubeDescription: String = "",
     val episodeNotificationsTitle: String = "",

@@ -15,6 +15,7 @@ import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.util.testing.FakeAppMetadata
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -68,7 +69,12 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
             state.title shouldBe localizer.getString(StringResourceKey.LabelWhatsNewTitle)
             state.version shouldBe localizer.getString(StringResourceKey.SettingsAboutVersion, FakeAppMetadata.DEFAULT.versionName)
             state.continueLabel shouldBe localizer.getString(StringResourceKey.ButtonWhatsNewContinue)
-            state.settingsHint shouldBe ""
+            val settingsPage = localizer.getString(StringResourceKey.LabelSettingsTitle)
+            val behaviorPage = localizer.getString(StringResourceKey.LabelSettingsSectionBehavior)
+            state.settingsHint shouldBe
+                localizer.getString(StringResourceKey.LabelWhatsNewSettingsHint, settingsPage, behaviorPage)
+            state.settingsHint shouldContain settingsPage
+            state.settingsHint shouldContain behaviorPage
             state.closeLabel shouldBe localizer.getString(StringResourceKey.CdDismiss)
             state.highlights shouldBe listOf(newHighlight, seenHighlight)
         }
