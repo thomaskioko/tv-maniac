@@ -99,6 +99,7 @@ internal class SettingsLabelsMapper(
         appName = localizer.getString(StringResourceKey.SettingsAboutAppName),
         version = localizer.getString(StringResourceKey.SettingsAboutVersion, versionName),
         aboutDescription = localizer.getString(StringResourceKey.SettingsAboutDescription),
+        whatsNewTitle = localizer.getString(StringResourceKey.LabelWhatsNewTitle),
         sourceCode = localizer.getString(StringResourceKey.SettingsAboutSourceCode),
         github = localizer.getString(StringResourceKey.SettingsAboutGithub),
         apiDisclaimer = localizer.getString(StringResourceKey.SettingsAboutApiDisclaimer),
@@ -108,19 +109,15 @@ internal class SettingsLabelsMapper(
         tmdbBody = localizer.getString(StringResourceKey.LabelSettingsLicensesTmdbBody),
         traktBody = localizer.getString(StringResourceKey.LabelSettingsLicensesTraktBody),
         traktTitle = localizer.getString(StringResourceKey.SettingsTitleTraktApp),
-        traktDescription = localizer.getString(StringResourceKey.TraktDescription),
+        simklTitle = localizer.getString(StringResourceKey.LabelSettingsLicensesSimklTitle),
+        simklBody = localizer.getString(StringResourceKey.LabelSettingsLicensesSimklBody),
         traktAuthentication = localizer.getString(StringResourceKey.LabelSettingsTraktAuthentication),
         connectTitle = localizer.getString(StringResourceKey.LabelSettingsConnectTitle),
         accountSyncDescription = localizer.getString(StringResourceKey.LabelSettingsAccountSyncDescription),
-        traktConnected = when {
-            !isAuthenticated -> localizer.getString(StringResourceKey.LabelSettingsTraktConnect)
-            username != null -> localizer.getString(StringResourceKey.LabelSettingsTraktConnectedAs, username)
-            else -> localizer.getString(StringResourceKey.LabelSettingsTraktConnected)
-        },
-        traktConnectedDescription = if (isAuthenticated) {
-            localizer.getString(StringResourceKey.LabelSettingsTraktConnectedDescription)
+        traktConnected = if (username != null) {
+            localizer.getString(StringResourceKey.LabelSettingsTraktConnectedAs, username)
         } else {
-            localizer.getString(StringResourceKey.SettingsTraktDetailDescription)
+            localizer.getString(StringResourceKey.LabelSettingsTraktConnected)
         },
         logout = localizer.getString(StringResourceKey.Logout),
         login = localizer.getString(StringResourceKey.Login),

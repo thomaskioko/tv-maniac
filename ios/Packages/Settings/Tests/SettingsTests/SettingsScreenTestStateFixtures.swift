@@ -122,7 +122,7 @@ extension SettingsScreenTest {
             description: "A Kotlin Multiplatform app for discovering and tracking your favorite TV shows.",
             sourceCodeLabel: "Source Code",
             sourceCodeValue: "GitHub",
-            apiDisclaimer: "This product uses the TMDB and Trakt API but is not endorsed or certified by either.",
+            apiDisclaimer: "This product uses the TMDB, Trakt and Simkl APIs but is not endorsed or certified by any of them.",
             onVersionTap: {},
             onSourceCodeTap: {}
         )
@@ -156,6 +156,14 @@ extension SettingsScreenTest {
                     link: "https://trakt.tv",
                     onOpen: {}
                 ),
+                SettingsLinkItem(
+                    id: "simkl",
+                    leadingAsset: "SimklLogo",
+                    title: "Simkl",
+                    body: "Syncs your watch history, watchlist, and episode progress.",
+                    link: "https://simkl.com",
+                    onOpen: {}
+                ),
             ]),
         ]
     }
@@ -171,15 +179,11 @@ extension SettingsScreenTest {
             ? "Switch to Simkl"
             : nil
         return SettingsAccountContent(
-            title: "Trakt",
-            description: "Sync your watchlist, watch progress, continue watching, and personal lists with Trakt.",
             authenticationLabel: "Connect & Sync Your Content",
             connectTitle: "Connect",
             syncDescription: "Save your progress, discover new titles, and sync your content across all devices.",
-            connectedTitle: authenticated ? "Connected" : "Connect to Trakt",
-            connectedDescription: authenticated
-                ? "Your watch history, watchlist, and episode progress sync with Trakt."
-                : "Sign in with Trakt to sync your watch history, watchlist, and episode progress across your devices.",
+            connectedTitle: "Connected",
+            connectedDescription: "Your watch history, watchlist, and episode progress sync with Trakt.",
             isAuthenticated: authenticated,
             isProcessingAuth: isProcessingAuth,
             logoutLabel: "Logout",
@@ -302,7 +306,7 @@ extension SettingsScreenTest {
         var sections: [SettingsRootSection] = []
         if authenticated {
             sections.append(SettingsRootSection(id: "account", label: "Account", items: [
-                navItem(.account, "Trakt Account", "Manage your Trakt connection"),
+                navItem(.account, "Account", "Manage your connected account"),
             ]))
         }
         sections.append(SettingsRootSection(id: "general", label: "General", items: [

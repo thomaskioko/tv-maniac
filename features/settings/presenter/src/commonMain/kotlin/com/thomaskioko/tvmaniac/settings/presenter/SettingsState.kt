@@ -47,6 +47,7 @@ public data class SettingsState(
     val lastSyncDate: String? = null,
     val showLastSyncDate: Boolean = false,
     val versionName: String,
+    val whatsNewAvailable: Boolean = false,
     val episodeNotificationsEnabled: Boolean = false,
     val crashReportingEnabled: Boolean = true,
     val hapticFeedbackEnabled: Boolean = true,

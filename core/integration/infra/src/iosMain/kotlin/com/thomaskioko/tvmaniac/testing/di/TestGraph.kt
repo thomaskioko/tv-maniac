@@ -35,6 +35,7 @@ public interface TestGraph {
     public val subscriptionManager: SubscriptionManager
     public val fakeInternetConnectionChecker: FakeInternetConnectionChecker
     public val fakeTraktAuthRepository: FakeTraktAuthRepository
+    public val fakeWhatsNewConfig: FakeWhatsNewConfig
 
     @DependencyGraph.Factory
     public fun interface Factory {

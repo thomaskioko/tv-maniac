@@ -24,6 +24,10 @@ buildConfig {
 
     stringField("TMDB_BASE_URL", "https://api.themoviedb.org/3")
     stringField("TRAKT_BASE_URL", "https://api.trakt.tv")
+    stringFields.put(
+        "WHATS_NEW",
+        providers.fileContents(layout.settingsDirectory.file("build/release-notes/whats-new.txt")).asText.orElse(""),
+    )
 
     buildConfigField("TMDB_ACCESS_TOKEN")
     buildConfigField("TRAKT_CLIENT_ID")

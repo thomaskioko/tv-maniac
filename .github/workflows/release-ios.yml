@@ -46,6 +46,9 @@ jobs:
       - name: Checkout tag
         uses: actions/checkout@v7
 
+      - name: Download release notes
+        uses: ./.github/actions/download-release-notes
+
       - name: Setup iOS Release
         timeout-minutes: 10
         id: setup
