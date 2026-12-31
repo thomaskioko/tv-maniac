@@ -45,7 +45,9 @@ internal class UserListFlowTests : BaseAppFlowTest() {
         scenarios.discover.stubBrowseGraph()
         scenarios.stubAuthenticatedSimklProfile()
 
-        discoverRobot.assertUpNextCardDisplayed(breakingBadTmdbId)
+        discoverRobot
+            .assertUpNextCardDisplayed(breakingBadTmdbId)
+            .scrollToFeaturedPager()
         openListSheet()
 
         showListRobot

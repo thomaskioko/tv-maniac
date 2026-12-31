@@ -63,8 +63,6 @@ import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.label_action_more
-import com.thomaskioko.tvmaniac.i18n.label_episode_action_mark_unwatched
-import com.thomaskioko.tvmaniac.i18n.label_episode_action_mark_watched
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.i18n.title_go_to_episode
 
@@ -341,11 +339,7 @@ private fun CardCheck(
 ) {
     val haptics = LocalHapticFeedback.current
     val hapticEnabled = LocalHapticFeedbackEnabled.current
-    val label = if (isWatched) {
-        MR.strings.label_episode_action_mark_unwatched.resolve(LocalContext.current)
-    } else {
-        MR.strings.label_episode_action_mark_watched.resolve(LocalContext.current)
-    }
+    val label = markWatchedLabel(isWatched)
 
     Box(
         modifier = Modifier

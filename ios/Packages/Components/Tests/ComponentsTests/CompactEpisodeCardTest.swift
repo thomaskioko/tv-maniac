@@ -118,6 +118,20 @@ final class CompactEpisodeCardTest: SnapshotTestCase {
         XCTAssertEqual(holds, 1)
     }
 
+    func test_shouldOfferTheLongPressFromVoiceOverGivenALongPressAction() throws {
+        var holds = 0
+
+        try withNodes(of: card(isWatched: false, onLongClick: { holds += 1 }).appPreview()) { nodes in
+            let episode = try XCTUnwrap(
+                nodes.first { $0.accessibilityCustomActions?.contains { $0.name == "More" } == true },
+                "The card offers no More action."
+            )
+            try perform("More", on: episode)
+        }
+
+        XCTAssertEqual(holds, 1)
+    }
+
     private let episodeImage = CGRect(x: 0, y: 0, width: 100, height: 120)
     private let checkButton = CGRect(x: 230, y: 30, width: 60, height: 60)
     private let episodeText = CGRect(x: 110, y: 0, width: 190, height: 120)
@@ -146,7 +160,8 @@ final class CompactEpisodeCardTest: SnapshotTestCase {
         isUpdating: Bool = false,
         watchedLabel: String? = nil,
         showName: String? = nil,
-        onLongPress: (() -> Void)? = nil
+        onLongPress: (() -> Void)? = nil,
+        onLongClick: (() -> Void)? = nil
     ) -> CompactEpisodeCard {
         CompactEpisodeCard(
             episodeNumber: "S06 | E01",
@@ -165,7 +180,9 @@ final class CompactEpisodeCardTest: SnapshotTestCase {
             onMarkWatched: {},
             onMarkWatchedLongPress: onLongPress,
             isUpdating: isUpdating,
-            showName: showName
+            showName: showName,
+            longPressLabel: "More",
+            onLongClick: onLongClick
         )
     }
 

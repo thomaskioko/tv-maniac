@@ -194,7 +194,7 @@ private enum DimensionConstants {
             title: "The Walking Dead: Daryl Dixon",
             episodeNumber: "S02E01",
             imageUrl: "/still.jpg",
-            runtime: "45 min",
+            runtime: "45m",
             longPressLabel: "More",
             onClick: {},
             onLongClick: {}
@@ -205,7 +205,7 @@ private enum DimensionConstants {
             title: "Circle of Life",
             episodeNumber: "S02E02",
             imageUrl: nil,
-            runtime: "45 min",
+            runtime: "45m",
             isWatched: true,
             watchedMarkLabel: "Watched",
             onClick: {}

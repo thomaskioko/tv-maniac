@@ -49,12 +49,13 @@ public fun EpisodeRowMenu(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     menuAnchor: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable (gestures: Modifier, openMenu: (() -> Unit)?) -> Unit,
 ) {
     var isExpanded by remember(episodeId, items.isEmpty()) { mutableStateOf(false) }
     var menuItems by remember(episodeId) { mutableStateOf(items) }
     if (items.isNotEmpty()) menuItems = items
-    val openMenu: (() -> Unit)? = if (items.isEmpty()) null else ({ isExpanded = true })
+    val openMenu: (() -> Unit)? = onLongClick ?: if (items.isEmpty()) null else ({ isExpanded = true })
     val targetScale = if (isExpanded) OPEN_ROW_SCALE else 1f
     val animatedScale = animateFloatAsState(targetValue = targetScale, animationSpec = tween(ROW_SCALE_MILLIS), label = "EpisodeRowScale")
     val isReduceMotion = rememberReduceMotionEnabled()

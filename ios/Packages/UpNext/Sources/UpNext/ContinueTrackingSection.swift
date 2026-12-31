@@ -142,25 +142,13 @@ public struct ContinueTrackingSection: View {
             .padding(.leading, theme.spacing.medium)
             .padding(.trailing, theme.spacing.xxLarge)
             .overlay(alignment: .trailing) {
-                Button(action: onCardStyleClick) {
-                    Image(systemName: nextStyleIcon)
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                        .frame(width: DimensionConstants.touchTarget, height: DimensionConstants.touchTarget)
-                        .contentShape(Rectangle())
-                }
-                .foregroundStyle(.appOnSurface)
-                .accessibilityLabel(cardStyleLabel)
-                .testTag(cardStyleButtonTag)
-                .padding(.trailing, theme.spacing.xxSmall)
+                CardStyleButton(
+                    cardStyle: cardStyle,
+                    label: cardStyleLabel,
+                    testTag: cardStyleButtonTag,
+                    action: onCardStyleClick
+                )
             }
-    }
-
-    private var nextStyleIcon: String {
-        switch cardStyle {
-        case .detailed: "list.bullet"
-        case .compact: "photo"
-        case .poster: "rectangle.grid.2x2"
-        }
     }
 
     @ViewBuilder
@@ -264,10 +252,6 @@ public struct ContinueTrackingSection: View {
     private var nextEpisodeId: SwiftContinueTrackingEpisode.ID? {
         episodes.indices.contains(scrollIndex) ? episodes[scrollIndex].id : nil
     }
-}
-
-private enum DimensionConstants {
-    static let touchTarget: CGFloat = 44
 }
 
 #Preview {
