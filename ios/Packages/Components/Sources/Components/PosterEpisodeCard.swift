@@ -1,16 +1,17 @@
-import Components
 import DesignSystem
-import Models
 import SwiftUI
 
-public struct NextEpisodeCard: View {
+public struct PosterEpisodeCard: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.hapticFeedbackEnabled) private var hapticFeedbackEnabled
 
-    private let episode: SwiftNextEpisode
-    private let onEpisodeClick: () -> Void
+    private let showName: String
+    private let episodeNumber: String
+    private let imageUrl: String?
+    private let runtime: String?
     private let longPressLabel: String
-    private let onEpisodeLongPress: () -> Void
+    private let onClick: () -> Void
+    private let onLongClick: () -> Void
 
     private var scaledImageWidth: CGFloat {
         DimensionConstants.imageWidth * ImageDimens.landscapeWidthScale
@@ -21,33 +22,39 @@ public struct NextEpisodeCard: View {
     }
 
     public init(
-        episode: SwiftNextEpisode,
-        onEpisodeClick: @escaping () -> Void,
+        showName: String,
+        episodeNumber: String,
+        imageUrl: String?,
+        runtime: String?,
         longPressLabel: String,
-        onEpisodeLongPress: @escaping () -> Void
+        onClick: @escaping () -> Void,
+        onLongClick: @escaping () -> Void
     ) {
-        self.episode = episode
-        self.onEpisodeClick = onEpisodeClick
+        self.showName = showName
+        self.episodeNumber = episodeNumber
+        self.imageUrl = imageUrl
+        self.runtime = runtime
         self.longPressLabel = longPressLabel
-        self.onEpisodeLongPress = onEpisodeLongPress
+        self.onClick = onClick
+        self.onLongClick = onLongClick
     }
 
     public var body: some View {
         card
             .onTapGesture {
-                onEpisodeClick()
+                onClick()
             }
             .onLongPressGesture {
                 Haptics.impact(isEnabled: hapticFeedbackEnabled, style: .medium)
-                onEpisodeLongPress()
+                onLongClick()
             }
-            .accessibilityAction(named: Text(longPressLabel), onEpisodeLongPress)
+            .accessibilityAction(named: Text(longPressLabel), onLongClick)
     }
 
     private var card: some View {
         ZStack {
             LazyResizableImage(
-                url: episode.imageUrl,
+                url: imageUrl,
                 imageType: .backdrop,
                 size: CGSize(width: scaledImageWidth, height: scaledImageHeight)
             )
@@ -68,7 +75,7 @@ public struct NextEpisodeCard: View {
                 alignment: .bottom
             )
 
-            if let runtime = episode.runtime {
+            if let runtime {
                 VStack {
                     HStack {
                         Spacer()
@@ -89,12 +96,12 @@ public struct NextEpisodeCard: View {
                 Spacer()
                 HStack {
                     VStack(alignment: .leading, spacing: theme.spacing.xxSmall) {
-                        Text(episode.showName)
+                        Text(showName)
                             .textStyle(theme.typography.titleMedium)
                             .foregroundStyle(.appOnScrim)
                             .lineLimit(1)
 
-                        Text(episode.episodeNumber)
+                        Text(episodeNumber)
                             .textStyle(theme.typography.labelLarge)
                             .foregroundStyle(.appOnScrim.opacity(0.8))
                             .lineLimit(1)
@@ -118,22 +125,16 @@ private enum DimensionConstants {
 
 #Preview {
     VStack {
-        NextEpisodeCard(
-            episode: SwiftNextEpisode(
-                showId: 1,
-                showName: "The Walking Dead: Daryl Dixon",
-                imageUrl: "/still.jpg",
-                episodeId: 123,
-                episodeTitle: "L'âme Perdue",
-                episodeNumber: "S02E01",
-                runtime: "45 min",
-                overview: "Daryl washes ashore in France and struggles to piece together how he got there and why.",
-                badge: .new
-            ),
-            onEpisodeClick: {},
+        PosterEpisodeCard(
+            showName: "The Walking Dead: Daryl Dixon",
+            episodeNumber: "S02E01",
+            imageUrl: "/still.jpg",
+            runtime: "45 min",
             longPressLabel: "More",
-            onEpisodeLongPress: {}
+            onClick: {},
+            onLongClick: {}
         )
         .padding()
     }
+    .appPreview()
 }

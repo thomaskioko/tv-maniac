@@ -48,11 +48,14 @@ public struct NextEpisodesSection: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
                         ForEach(episodes, id: \.episodeId) { episode in
-                            NextEpisodeCard(
-                                episode: episode,
-                                onEpisodeClick: { onEpisodeClick(episode) },
+                            PosterEpisodeCard(
+                                showName: episode.showName,
+                                episodeNumber: episode.episodeNumber,
+                                imageUrl: episode.imageUrl,
+                                runtime: episode.runtime,
                                 longPressLabel: longPressLabel,
-                                onEpisodeLongPress: { onEpisodeLongPress(episode) }
+                                onClick: { onEpisodeClick(episode) },
+                                onLongClick: { onEpisodeLongPress(episode) }
                             )
                             .padding([.leading, .trailing], theme.spacing.xxSmall + 2)
                             .padding(
