@@ -53,7 +53,51 @@ final class ShowDetailsTests: XCTestCase {
     }
 
     func test_ShowDetails_MarksTheEpisodeFromTheCheckButtonOfAContinueTrackingCard() {
-        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        let app = XCUIApplication.launchTvManiac(
+            scenario: StubScenario.authenticatedTrakt,
+            environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"]
+        )
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        app.tapAfterScrolling(app.element(DiscoverTestTags.shared.showCard(
+            rowKey: DiscoverRow.trending.key,
+            traktId: FixtureData.breakingBadId
+        )))
+        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+        app.tapAfterScrolling(app.element(ShowDetailsTestTags.shared.CONTINUE_TRACKING_CARD_STYLE_BUTTON_TEST_TAG))
+
+        let row = app.element(ShowDetailsTestTags.shared.CONTINUE_TRACKING_SECTION_TEST_TAG)
+            .descendants(matching: .any)
+            .matching(identifier: ShowDetailsTestTags.shared.CONTINUE_TRACKING_LIST_TEST_TAG)
+            .firstMatch
+        let checkButton = row.descendants(matching: .any)
+            .matching(identifier: ShowDetailsTestTags.shared.continueTrackingCard(
+                episodeId: FixtureData.breakingBadSecondEpisodeId
+            ))
+            .descendants(matching: .button)
+            .matching(identifier: ShowDetailsTestTags.shared.continueTrackingMarkWatchedButton(
+                episodeId: FixtureData.breakingBadSecondEpisodeId
+            ))
+            .firstMatch
+        XCTAssertTrue(checkButton.waitToStopMoving(timeout: UITestTimeouts.screen), "The cards never stopped scrolling.")
+        app.tapAfterScrolling(checkButton)
+
+        let nextCard = app.continueTrackingCard(FixtureData.breakingBadThirdEpisodeId)
+        XCTAssertTrue(
+            nextCard.waitToReachTheMargin(timeout: UITestTimeouts.screen),
+            "The row did not move to the next episode. Its card is at \(nextCard.frame.minX)."
+        )
+        XCTAssertTrue(checkButton.isSelected, "The check button did not mark the episode.")
+        XCTAssertFalse(
+            app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).waitToAppear(timeout: UITestTimeouts.refresh),
+            "A tap on the check button opened the episode screen."
+        )
+    }
+
+    func test_ShowDetails_StopsWithACardAtTheMarginGivenTheContinueTrackingRowIsDragged() {
+        let app = XCUIApplication.launchTvManiac(
+            scenario: StubScenario.authenticatedTrakt,
+            environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"]
+        )
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         app.tapAfterScrolling(app.element(DiscoverTestTags.shared.showCard(
             rowKey: DiscoverRow.trending.key,
@@ -61,19 +105,136 @@ final class ShowDetailsTests: XCTestCase {
         )))
         app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
 
+        let card = app.continueTrackingCard(FixtureData.breakingBadSecondEpisodeId)
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The cards never stopped scrolling.")
+        app.scrollUntilHittable(card)
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The screen never stopped scrolling.")
+
+        let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        start.press(
+            forDuration: 0.05,
+            thenDragTo: start.withOffset(CGVector(dx: -220, dy: 0)),
+            withVelocity: .slow,
+            thenHoldForDuration: 0.3
+        )
+
+        let nextCard = app.continueTrackingCard(FixtureData.breakingBadThirdEpisodeId)
+        XCTAssertTrue(
+            nextCard.waitToReachTheMargin(timeout: UITestTimeouts.screen),
+            "The row did not stop with a card at the margin. The next card is at \(nextCard.frame.minX)."
+        )
+    }
+
+    func test_ShowDetails_ShowsTheWatchedBadgeOnAMarkedCard() {
+        let app = XCUIApplication.launchShowDetailsWithATrackedShow(environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"])
+        let card = app.continueTrackingCard(FixtureData.breakingBadSecondEpisodeId)
+        let checkButton = card.buttons.matching(identifier: ShowDetailsTestTags.shared.continueTrackingMarkWatchedButton(
+            episodeId: FixtureData.breakingBadSecondEpisodeId
+        )).firstMatch
+        XCTAssertTrue(checkButton.waitToStopMoving(timeout: UITestTimeouts.screen), "The cards never stopped scrolling.")
+        let watched = card.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Watched")).firstMatch
+        XCTAssertFalse(watched.exists, "The card had the Watched badge before the mark.")
+
+        app.tapAfterScrolling(checkButton)
+
+        XCTAssertTrue(watched.pollForExistence(timeout: UITestTimeouts.screen), "The marked card has no Watched badge.")
+        let nextCard = app.continueTrackingCard(FixtureData.breakingBadThirdEpisodeId)
+        XCTAssertTrue(
+            nextCard.waitToReachTheMargin(timeout: UITestTimeouts.screen),
+            "The row did not move to the next episode. Its card is at \(nextCard.frame.minX)."
+        )
+    }
+
+    func test_ShowDetails_ShowsTheCardsOfEachStyleFromTheIconOfTheTitleRow() {
+        let app = XCUIApplication.launchShowDetailsWithATrackedShow()
+        let episodeId = FixtureData.breakingBadSecondEpisodeId
+        let styleButton = app.element(ShowDetailsTestTags.shared.CONTINUE_TRACKING_CARD_STYLE_BUTTON_TEST_TAG)
+        let card = app.continueTrackingCard(episodeId)
+        let checkButton = app.element(ShowDetailsTestTags.shared.continueTrackingMarkWatchedButton(episodeId: episodeId))
+        let menuButton = app.element(ShowDetailsTestTags.shared.continueTrackingMenuButton(episodeId: episodeId))
+
+        app.scrollUntilHittable(styleButton)
+        XCTAssertTrue(menuButton.waitToAppear(timeout: UITestTimeouts.screen), "The detailed card has no menu button.")
+        XCTAssertTrue(checkButton.exists, "The detailed card has no check button.")
+        XCTAssertGreaterThanOrEqual(card.frame.height, 340)
+        XCTAssertLessThan(card.frame.height, 380)
+
+        styleButton.tap()
+
+        XCTAssertTrue(menuButton.waitToDisappear(timeout: UITestTimeouts.screen), "The compact card has a menu button.")
+        XCTAssertTrue(checkButton.exists, "The compact card has no check button.")
+        XCTAssertEqual(checkButton.label, "Mark watched")
+        XCTAssertEqual(
+            app.element(ShowDetailsTestTags.shared.continueTrackingMarkWatchedButton(episodeId: FixtureData.breakingBadFirstEpisodeId)).label,
+            "Mark unwatched"
+        )
+        XCTAssertEqual(card.frame.height, 120, accuracy: 1)
+
+        styleButton.tap()
+
+        XCTAssertTrue(checkButton.waitToDisappear(timeout: UITestTimeouts.screen), "The poster card has a check button.")
+        XCTAssertFalse(menuButton.exists, "The poster card has a menu button.")
+        XCTAssertEqual(card.frame.height, 160, accuracy: 1)
+
+        styleButton.tap()
+
+        XCTAssertTrue(menuButton.waitToAppear(timeout: UITestTimeouts.screen), "The detailed card did not come back.")
+        XCTAssertGreaterThanOrEqual(card.frame.height, 340)
+    }
+
+    func test_ShowDetails_OpensTheSameMenuFromTheMenuButtonAndFromHoldingTheCard() {
+        let app = XCUIApplication.launchShowDetailsWithATrackedShow()
+        let episodeId = FixtureData.breakingBadSecondEpisodeId
+        let menuButton = app.element(ShowDetailsTestTags.shared.continueTrackingMenuButton(episodeId: episodeId))
+        let markWatched = app.element(EpisodeActionsTestTags.shared.menuItem(item: "MarkWatched"))
+        let items = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "episode_actions_menu_item_"))
+
+        app.tapAfterScrolling(menuButton)
+        XCTAssertTrue(markWatched.waitToAppear(timeout: UITestTimeouts.screen), "The menu button opened no menu.")
+        let fromButton = items.allElementsBoundByIndex.map(\.identifier)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        XCTAssertTrue(markWatched.waitToDisappear(timeout: UITestTimeouts.screen), "The menu stayed open.")
+
+        app.continueTrackingCard(episodeId).press(forDuration: 1.2)
+
+        XCTAssertTrue(markWatched.waitToAppear(timeout: UITestTimeouts.screen), "Holding the card opened no menu.")
+        XCTAssertEqual(items.allElementsBoundByIndex.map(\.identifier), fromButton)
+        XCTAssertGreaterThan(fromButton.count, 1)
+    }
+
+    func test_ShowDetails_MarksTheEpisodeFromTheMenuOfAHeldPosterCard() {
+        let app = XCUIApplication.launchShowDetailsWithATrackedShow(environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"])
+        let styleButton = app.element(ShowDetailsTestTags.shared.CONTINUE_TRACKING_CARD_STYLE_BUTTON_TEST_TAG)
+        app.tapAfterScrolling(styleButton)
+        styleButton.tap()
+        let card = app.continueTrackingCard(FixtureData.breakingBadSecondEpisodeId)
+        app.scrollUntilHittable(card)
+        XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The cards never stopped scrolling.")
+
+        card.press(forDuration: 1.2)
+        let markWatched = app.element(EpisodeActionsTestTags.shared.menuItem(item: "MarkWatched"))
+        XCTAssertTrue(markWatched.waitToAppear(timeout: UITestTimeouts.screen), "Holding the poster card opened no menu.")
+        markWatched.tap()
+
+        let nextCard = app.continueTrackingCard(FixtureData.breakingBadThirdEpisodeId)
+        XCTAssertTrue(
+            nextCard.waitToReachTheMargin(timeout: UITestTimeouts.screen),
+            "The row did not move to the next episode. Its card is at \(nextCard.frame.minX)."
+        )
+    }
+
+    func test_ShowDetails_OpensTheDateSheetWhenTheCheckButtonOfACardIsHeld() {
+        let app = XCUIApplication.launchShowDetailsWithATrackedShow()
         let checkButton = app.element(ShowDetailsTestTags.shared.continueTrackingMarkWatchedButton(
             episodeId: FixtureData.breakingBadSecondEpisodeId
         ))
-        XCTAssertTrue(checkButton.waitToStopMoving(timeout: UITestTimeouts.screen), "The cards never stopped scrolling.")
-        app.tapAfterScrolling(checkButton)
+        app.scrollUntilHittable(checkButton)
 
-        let markedCard = app.element(
-            EpisodeActionsTestTags.shared.watchedRow(episodeId: FixtureData.breakingBadSecondEpisodeId)
-        )
-        XCTAssertTrue(markedCard.pollForExistence(timeout: UITestTimeouts.screen), "The check button did not mark the episode.")
-        XCTAssertFalse(
-            app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).waitToAppear(timeout: UITestTimeouts.refresh),
-            "A tap on the check button opened the episode screen."
+        checkButton.press(forDuration: 1.2)
+
+        XCTAssertTrue(
+            app.element(WatchDateSelectionTestTags.shared.JUST_NOW).waitToAppear(timeout: UITestTimeouts.screen),
+            "Holding the check button opened no date sheet."
         )
     }
 
@@ -371,7 +532,32 @@ final class ShowDetailsTests: XCTestCase {
     }
 }
 
+private extension XCUIElement {
+    func waitToReachTheMargin(timeout: TimeInterval) -> Bool {
+        let atMargin = XCTNSPredicateExpectation(
+            predicate: NSPredicate { [self] _, _ in exists && abs(frame.minX - 16) < 1 },
+            object: nil
+        )
+        return XCTWaiter().wait(for: [atMargin], timeout: timeout) == .completed
+    }
+}
+
 private extension XCUIApplication {
+    static func launchShowDetailsWithATrackedShow(environment: [String: String] = [:]) -> XCUIApplication {
+        let app = launchTvManiac(scenario: StubScenario.authenticatedTrakt, environment: environment)
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        app.tapAfterScrolling(app.element(DiscoverTestTags.shared.showCard(
+            rowKey: DiscoverRow.trending.key,
+            traktId: FixtureData.breakingBadId
+        )))
+        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+        return app
+    }
+
+    func continueTrackingCard(_ episodeId: Int64) -> XCUIElement {
+        element(ShowDetailsTestTags.shared.continueTrackingCard(episodeId: episodeId))
+    }
+
     @discardableResult
     func awaitPersonSheet(
         name expectedName: String,

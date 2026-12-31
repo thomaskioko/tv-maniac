@@ -266,4 +266,36 @@ extension SettingsScreenTest {
             onTap: {}
         )
     }
+
+    var episodeCardStyleNavItem: SettingsNavigationItem {
+        SettingsNavigationItem(
+            id: SettingsPageRoute.episodeCardStyle.rawValue,
+            icon: SettingsPageRoute.episodeCardStyle.iconName,
+            title: "Episode cards",
+            subtitle: "Choose how the next episode looks",
+            onTap: {}
+        )
+    }
+
+    func episodeCardStyleItem(
+        style: SwiftEpisodeCardStyle = .detailed,
+        onSelect: @escaping (String) -> Void = { _ in }
+    ) -> SettingsEpisodeCardStyleItem {
+        SettingsEpisodeCardStyleItem(
+            title: "Episode cards",
+            description: "Choose how the next episode looks",
+            sectionsLabel: "Shown on show details and Discover",
+            livePreviewLabel: "Live preview",
+            previewDescription: "Preview of the chosen episode card",
+            sampleEpisodeNumber: "S01 | E04",
+            sampleEpisodeTitle: "A New Beginning",
+            sampleOverview: "An old friend returns with news that changes everything.",
+            sampleRuntime: "45m",
+            style: style,
+            options: ["Detailed", "Compact", "Poster"].map { label in
+                SettingsPosterStyleOption(id: label, label: label, onSelect: { onSelect(label) })
+            },
+            selectedOptionId: "\(style)".capitalized
+        )
+    }
 }

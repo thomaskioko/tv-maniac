@@ -1664,8 +1664,8 @@
     "extension": "jar",
     "group": "com.abovevacant",
     "module": "epitaph",
-    "sha256": "13a329149ac36efc2bc4f5529f2d857887c3e60eacf93f2bf3dce5cb2ebea148",
-    "version": "0.1.1"
+    "sha256": "83c73b7b47813eb846ee6396c519f651c1678c5586200b4c09e0d36f55164f81",
+    "version": "0.2.0"
   },
   {
     "deps": [
@@ -2533,8 +2533,8 @@
     "extension": "jar",
     "group": "io.sentry",
     "module": "sentry",
-    "sha256": "6f216e48f46146bad58091a77b740791cd793bff6e6cb3e42b719bcb82631f27",
-    "version": "8.61.0"
+    "sha256": "6b50f82a8c13aa36ccae5f515a5f84d3c3254b3b83ca2796069dfc337ec561fa",
+    "version": "8.69.1"
   },
   {
     "deps": [
@@ -2547,8 +2547,8 @@
     "extension": "aar",
     "group": "io.sentry",
     "module": "sentry-android-core",
-    "sha256": "0e8106c37c34cc0b7fff67e6278a93dcb2e0f70fcd89d775dfb3f89f441cbadc",
-    "version": "8.61.0"
+    "sha256": "032fc23fba78db0ada92a71ca43f1d5b697e5d6769ba765c152b3b5e1f36763b",
+    "version": "8.69.1"
   },
   {
     "deps": [],

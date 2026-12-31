@@ -24,6 +24,7 @@ swift_package_test(
     srcs = glob(["Tests/TvManiacKitMappingTests/**/*.swift"]),
     deps = [
         ":TvManiacKit",
+        "//ios/Packages/Models",
         "//ios:TvManiac",
     ],
     visibility = ["//visibility:public"],

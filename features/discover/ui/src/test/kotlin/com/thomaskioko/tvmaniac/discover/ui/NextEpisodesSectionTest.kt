@@ -94,7 +94,7 @@ class NextEpisodesSectionTest {
             seasonId = showId * 100,
             seasonNumber = 1,
             episodeNumber = 1,
-            runtime = "45 min",
+            runtime = "45m",
             overview = "",
             isNew = false,
         )

@@ -26,6 +26,7 @@ public class FakeRewatchRepository : RewatchRepository {
     private var addEpisodeToSessionUploadBehavior: suspend () -> Unit = {}
     private var openSessionForShowBehavior: suspend () -> Unit = {}
     private val sessionIdsOfAddedEpisodes = mutableListOf<Long>()
+    private var canStartSession = true
 
     public var lastAddEpisodeSessionId: Long? = null
     public var lastAddEpisodeWatchedAt: Long? = null
@@ -76,11 +77,16 @@ public class FakeRewatchRepository : RewatchRepository {
         openSessionForShowBehavior = behavior
     }
 
+    public fun setCanStartSession(canStart: Boolean) {
+        canStartSession = canStart
+    }
+
     public fun sessionIdsOfAddedEpisodes(): List<Long> = sessionIdsOfAddedEpisodes.toList()
 
     public fun hasSentPendingRewatches(): Boolean = pendingRewatchesSent
 
-    override suspend fun startSession(showId: Long, startedAt: Long): Long {
+    override suspend fun startSession(showId: Long, startedAt: Long): Long? {
+        if (!canStartSession) return null
         findOpenSession(showId)?.let { return it.id }
         val sessionId = nextSessionId++
         val session = RewatchSession(id = sessionId, showId = showId, startedAt = startedAt, closedAt = null)

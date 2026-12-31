@@ -269,7 +269,9 @@ public extension TvManiac.NextEpisodeUiModel {
             overview: overview,
             badge: isNew ? .new : .none,
             rating: rating?.doubleValue,
-            voteCount: voteCount?.int64Value
+            voteCount: voteCount?.int64Value,
+            watchedLabel: watchedLabel,
+            airDate: airDate
         )
     }
 }
@@ -300,8 +302,50 @@ public extension TvManiac.ContinueTrackingEpisodeModel {
             isWatched: isWatched,
             daysUntilAir: daysUntilAir?.int64Value,
             hasAired: hasAired,
+            badge: badge?.toSwift(),
+            airDate: airDate,
+            overview: overview,
+            runtime: runtime,
+            rating: rating?.doubleValue,
+            isMarkPending: isMarkPending,
             watchedLabel: watchedLabel
         )
+    }
+}
+
+public extension TvManiac.SettingsEpisodeCardStyle {
+    func toSwift() -> SwiftEpisodeCardStyle {
+        switch self {
+        case .compact: .compact
+        case .poster: .poster
+        default: .detailed
+        }
+    }
+}
+
+public extension TvManiac.ShowDetailsCardStyle {
+    func toSwift() -> SwiftEpisodeCardStyle {
+        switch self {
+        case .compact: .compact
+        case .poster: .poster
+        default: .detailed
+        }
+    }
+}
+
+public extension TvManiac.DiscoverCardStyle {
+    func toSwift() -> SwiftEpisodeCardStyle {
+        switch self {
+        case .compact: .compact
+        case .poster: .poster
+        default: .detailed
+        }
+    }
+}
+
+public extension TvManiac.EpisodeCardBadge {
+    func toSwift() -> SwiftEpisodeCardBadge {
+        .init(type: type == .watched ? .watched : .upNext, label: label)
     }
 }
 

@@ -230,6 +230,49 @@ public struct SettingsPosterStyleItem: Equatable {
     }
 }
 
+public struct SettingsEpisodeCardStyleItem: Equatable {
+    public let title: String
+    public let description: String
+    public let sectionsLabel: String
+    public let livePreviewLabel: String
+    public let previewDescription: String
+    public let sampleEpisodeNumber: String
+    public let sampleEpisodeTitle: String
+    public let sampleOverview: String
+    public let sampleRuntime: String
+    public let style: SwiftEpisodeCardStyle
+    public let options: [SettingsPosterStyleOption]
+    public let selectedOptionId: String
+
+    public init(
+        title: String,
+        description: String,
+        sectionsLabel: String,
+        livePreviewLabel: String,
+        previewDescription: String,
+        sampleEpisodeNumber: String,
+        sampleEpisodeTitle: String,
+        sampleOverview: String,
+        sampleRuntime: String,
+        style: SwiftEpisodeCardStyle,
+        options: [SettingsPosterStyleOption],
+        selectedOptionId: String
+    ) {
+        self.title = title
+        self.description = description
+        self.sectionsLabel = sectionsLabel
+        self.livePreviewLabel = livePreviewLabel
+        self.previewDescription = previewDescription
+        self.sampleEpisodeNumber = sampleEpisodeNumber
+        self.sampleEpisodeTitle = sampleEpisodeTitle
+        self.sampleOverview = sampleOverview
+        self.sampleRuntime = sampleRuntime
+        self.style = style
+        self.options = options
+        self.selectedOptionId = selectedOptionId
+    }
+}
+
 public struct SettingsWidgetThemeOption: Identifiable, Equatable {
     public let id: String
     public let label: String

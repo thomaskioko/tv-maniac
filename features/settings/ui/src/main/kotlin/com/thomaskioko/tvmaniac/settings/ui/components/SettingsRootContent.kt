@@ -80,7 +80,7 @@ private fun rootRowTestTag(page: SettingsPage): String = when (page) {
     SettingsPage.LICENSES -> SettingsTestTags.ABOUT_LICENSES_ROW_TEST_TAG
     SettingsPage.ACCOUNT -> SettingsTestTags.ACCOUNT_TRAKT_ROW_TEST_TAG
     SettingsPage.WIDGET_APPEARANCE -> SettingsTestTags.WIDGET_APPEARANCE_ROW_TEST_TAG
-    SettingsPage.ROOT, SettingsPage.DISCOVER_SECTIONS, SettingsPage.POSTER_STYLE -> ""
+    SettingsPage.ROOT, SettingsPage.DISCOVER_SECTIONS, SettingsPage.POSTER_STYLE, SettingsPage.EPISODE_CARD_STYLE -> ""
 }
 
 private fun rootRowIcon(page: SettingsPage): ImageVector = when (page) {
@@ -94,7 +94,7 @@ private fun rootRowIcon(page: SettingsPage): ImageVector = when (page) {
     SettingsPage.LICENSES -> Icons.Filled.Description
     SettingsPage.ACCOUNT -> Icons.Filled.Person
     SettingsPage.WIDGET_APPEARANCE -> Icons.Filled.Widgets
-    SettingsPage.ROOT, SettingsPage.DISCOVER_SECTIONS, SettingsPage.POSTER_STYLE -> Icons.Filled.Info
+    SettingsPage.ROOT, SettingsPage.DISCOVER_SECTIONS, SettingsPage.POSTER_STYLE, SettingsPage.EPISODE_CARD_STYLE -> Icons.Filled.Info
 }
 
 @ThemePreviews

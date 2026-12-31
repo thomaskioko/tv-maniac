@@ -48,6 +48,17 @@ class MarkEpisodeWatchedInteractorTest {
     }
 
     @Test
+    fun `should send saved given the episode is stored`() = runTest {
+        episodeMarkEvents.events.test {
+            interactor.executeSync(params)
+
+            awaitItem() shouldBe EpisodeMarkEvent.Marked(showId = 84958, episodeId = 123456)
+            awaitItem() shouldBe EpisodeMarkEvent.Saved(showId = 84958, episodeId = 123456)
+            expectNoEvents()
+        }
+    }
+
+    @Test
     fun `should send nothing given the earlier episodes are marked too`() = runTest {
         episodeMarkEvents.events.test {
             interactor.executeSync(params.copy(markPreviousEpisodes = true))

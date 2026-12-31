@@ -26,6 +26,7 @@ import com.thomaskioko.tvmaniac.data.backup.api.model.RestoreSummary
 import com.thomaskioko.tvmaniac.datastore.api.AppTheme
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.api.DiscoverSection
+import com.thomaskioko.tvmaniac.datastore.api.EpisodeCardStyle
 import com.thomaskioko.tvmaniac.datastore.api.ImageQuality
 import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.datastore.api.PosterCornerStyle
@@ -264,6 +265,7 @@ public class DefaultBackupRepository(
         multiplePlaysEnabled = datastoreRepository.observeMultiplePlaysEnabled().first(),
         customWatchDateEnabled = datastoreRepository.observeCustomWatchDateEnabled().first(),
         castListStyle = datastoreRepository.observeCastListStyle().first().name,
+        episodeCardStyle = datastoreRepository.observeEpisodeCardStyle().first().name,
         whatsNewEnabled = datastoreRepository.observeWhatsNewEnabled().first(),
     )
 
@@ -272,6 +274,7 @@ public class DefaultBackupRepository(
         preferences.language?.let { datastoreRepository.saveLanguage(it) }
         enumOrNull<ListStyle>(preferences.listStyle)?.let { datastoreRepository.saveListStyle(it) }
         enumOrNull<ListStyle>(preferences.castListStyle)?.let { datastoreRepository.saveCastListStyle(it) }
+        enumOrNull<EpisodeCardStyle>(preferences.episodeCardStyle)?.let { datastoreRepository.saveEpisodeCardStyle(it) }
         enumOrNull<ImageQuality>(preferences.imageQuality)?.let { datastoreRepository.saveImageQuality(it) }
         preferences.openTrailersInYoutube?.let { datastoreRepository.saveOpenTrailersInYoutube(it) }
         preferences.includeSpecials?.let { datastoreRepository.saveIncludeSpecials(it) }
