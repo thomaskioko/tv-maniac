@@ -509,7 +509,7 @@ private fun CalendarScreenNotLoggedInPreview() {
             weekLabel = "Jan 31, 2026 - Feb 6, 2026",
             canNavigateNext = false,
             loginTitle = "Nothing to see here",
-            loginMessage = "Login to Trakt to see your calendar",
+            loginMessage = "Sign in to see your calendar",
         ),
         onAction = {},
     )

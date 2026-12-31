@@ -80,15 +80,12 @@ final class ShowDetailsTests: XCTestCase {
         XCTAssertTrue(checkButton.waitToStopMoving(timeout: UITestTimeouts.screen), "The cards never stopped scrolling.")
         app.tapAfterScrolling(checkButton)
 
-        let markedCard = app.element(
-            EpisodeActionsTestTags.shared.watchedRow(episodeId: FixtureData.breakingBadSecondEpisodeId)
-        )
-        XCTAssertTrue(markedCard.pollForExistence(timeout: UITestTimeouts.screen), "The check button did not mark the episode.")
         let nextCard = app.continueTrackingCard(FixtureData.breakingBadThirdEpisodeId)
         XCTAssertTrue(
             nextCard.waitToReachTheMargin(timeout: UITestTimeouts.screen),
             "The row did not move to the next episode. Its card is at \(nextCard.frame.minX)."
         )
+        XCTAssertTrue(checkButton.isSelected, "The check button did not mark the episode.")
         XCTAssertFalse(
             app.element(EpisodeDetailsTestTags.shared.SCREEN_TEST_TAG).waitToAppear(timeout: UITestTimeouts.refresh),
             "A tap on the check button opened the episode screen."

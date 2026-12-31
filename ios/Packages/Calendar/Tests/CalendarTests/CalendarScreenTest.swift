@@ -47,7 +47,7 @@ class CalendarScreenTest: SnapshotTestCase {
         let view = makeScreen(
             state: .loginRequired(
                 title: "Nothing to see here",
-                message: "Login to Trakt to see your calendar"
+                message: "Sign in to see your calendar"
             ),
             canNavigateNext: false
         )

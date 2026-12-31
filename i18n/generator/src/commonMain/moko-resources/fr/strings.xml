@@ -48,7 +48,6 @@
 
     <string name="label_settings_title">Paramètres</string>
     <string name="label_settings_change_theme">Changer de thème</string>
-    <string name="label_settings_section_trakt_account">Compte Trakt</string>
     <string name="label_settings_section_app_theme">Thème de l\'application</string>
     <string name="label_settings_section_appearance">Apparence</string>
     <string name="label_settings_section_behavior">Comportement</string>
@@ -61,6 +60,8 @@
     <string name="label_settings_licenses_tmdb_title">The Movie Database (TMDB)</string>
     <string name="label_settings_licenses_tmdb_body">TvManiac utilise l\'API TMDB pour les métadonnées, les visuels, les bandes-annonces et la distribution des séries. Ce produit utilise l\'API TMDB mais n\'est ni approuvé ni certifié par TMDB.</string>
     <string name="label_settings_licenses_trakt_body">TvManiac utilise Trakt pour synchroniser votre historique de visionnage, votre liste de suivi et votre progression des épisodes sur tous vos appareils.</string>
+    <string name="label_settings_licenses_simkl_title">Simkl</string>
+    <string name="label_settings_licenses_simkl_body">TvManiac utilise Simkl pour synchroniser votre historique de visionnage, votre liste de suivi et votre progression des épisodes sur tous vos appareils.</string>
     <string name="label_settings_appearance_description">Thème et qualité d\'image</string>
     <string name="label_settings_behavior_description">Sync, épisodes spéciaux et bandes-annonces</string>
     <string name="label_settings_notifications_description">Alertes de sortie d\'épisodes</string>
@@ -112,11 +113,6 @@
     <string name="label_settings_section_info">Info</string>
     <string name="label_settings_youtube">Bandes-annonces</string>
     <string name="label_settings_youtube_description">Ouvrir les bandes-annonces dans l\'application Youtube</string>
-    <string name="label_settings_trakt_connect">Se connecter à Trakt</string>
-    <string name="label_settings_trakt_dialog_title">Se connecter à Trakt</string>
-    <string name="label_settings_trakt_dialog_message">Trakt est une plateforme qui fait beaucoup de choses, mais qui
-        suit principalement les émissions de télévision et les films que vous regardez.
-    </string>
     <string name="label_settings_trakt_dialog_button_primary">Connexion</string>
     <string name="label_settings_trakt_dialog_button_secondary">Annuler</string>
     <string name="label_settings_about">À propos de TvManiac</string>
@@ -270,9 +266,6 @@
     <string name="trakt_user_name">Bonjour %s !</string>
     <string name="trakt_dialog_login_title">Se connecter au compte</string>
     <string name="trakt_dialog_logout_title">Se déconnecter du compte</string>
-    <string name="trakt_dialog_login_message">Gardez une trace de ce que vous regardez. L'inscription à Trakt est
-        gratuite et facile
-    </string>
     <string name="trakt_dialog_logout_message">Êtes-vous sûr de vouloir vous déconnecter ? Ne vous inquiétez pas, votre
         contenu restera stocké sur votre appareil.
     </string>
@@ -280,21 +273,19 @@
     <string name="settings_theme_description">Choisissez entre des palettes de couleurs claires et sombres pour les
         arrière-plans, les en-têtes et le texte.
     </string>
-    <string name="settings_about_description">TvManiac est une application Kotlin Multiplatform magnifiquement conçue pour découvrir et suivre vos séries préférées. Parcourez les séries tendances, populaires et les mieux notées, gérez votre liste de suivi, suivez les épisodes regardés et synchronisez tout avec votre compte Trakt sur Android et iOS.</string>
-    <string name="settings_about_api_disclaimer">Ce produit utilise les API TMDB et Trakt mais n\'est ni approuvé ni certifié par l\'un ou l\'autre.</string>
+    <string name="settings_about_description">TvManiac est une application Kotlin Multiplatform magnifiquement conçue pour découvrir et suivre vos séries préférées. Parcourez les séries tendances, populaires et les mieux notées, gérez votre liste de suivi, suivez les épisodes regardés et synchronisez tout avec votre compte Trakt ou Simkl sur Android et iOS.</string>
+    <string name="settings_about_api_disclaimer">Ce produit utilise les API de TMDB, de Trakt et de Simkl. Aucun de ces services ne l\'a approuvé ni certifié.</string>
     <string name="settings_about_app_name">TvManiac</string>
     <string name="settings_about_version">Version %s</string>
     <string name="settings_about_github">GitHub</string>
     <string name="settings_about_source_code">Code source</string>
+    <string name="label_whats_new_title">Nouveautés</string>
+    <string name="button_whats_new_continue">Continuer</string>
     <string name="settings_about_website">Site web</string>
     <string name="settings_about_section_title">À propos</string>
-    <string name="trakt_description">Synchronisez votre watchlist, votre progression, vos lectures en cours et vos listes personnelles avec Trakt.</string>
-    <string name="settings_trakt_detail_description">Connectez-vous à Trakt pour synchroniser votre historique de visionnage, votre liste de suivi et votre progression des épisodes sur tous vos appareils.</string>
 
     <string name="settings_title_ui">Interface utilisateur</string>
     <string name="settings_title_account">Compte</string>
-    <string name="settings_title_connect_trakt">Se connecter à Trakt</string>
-    <string name="settings_title_disconnect_trakt">Se déconnecter de Trakt %s</string>
     <string name="settings_title_info">Info</string>
     <string name="settings_title_about">À propos de Tv Maniac</string>
     <string name="settings_title_trakt_app">Trakt</string>
@@ -432,7 +423,7 @@
     <string name="label_debug_upnext_sync_title">Synchroniser UpNext</string>
     <string name="label_debug_upnext_sync_description">Forcer l\'actualisation des données UpNext</string>
     <string name="label_debug_never_synced">Jamais synchronisé</string>
-    <string name="label_debug_sync_login_required">Connectez-vous à Trakt pour synchroniser les données</string>
+    <string name="label_debug_sync_login_required">Connectez-vous à Trakt ou à Simkl pour synchroniser les données</string>
     <string name="label_debug_trigger_crash_title">Test de crash</string>
     <string name="label_debug_trigger_crash_description">Déclencher un crash de test pour les rapports de crash</string>
     <string name="label_debug_trigger_native_crash_title">Crash natif</string>

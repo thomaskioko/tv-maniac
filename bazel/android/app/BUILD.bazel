@@ -4626,6 +4626,35 @@ kmp_library(
 )
 
 kmp_library(
+    name = "domain_whats-new",
+    module_name = "tv-maniac.domain.whats-new",
+    targets = ["android"],
+    conventions = _CONVENTIONS,
+    android = android_options(
+        namespace = "com.thomaskioko.tvmaniac.domain.whatsnew",
+    ),
+    extra_srcs = {
+        "commonMain": ["//domain/whats-new:whats-new_commonMain"],
+    },
+    platform_srcs = {"androidMain": []},
+    kotlinc_opts = _OPTIONS,
+    opt_ins = [
+        "kotlin.time.ExperimentalTime",
+        "kotlin.uuid.ExperimentalUuidApi",
+    ],
+    plugins = [":metro"],
+    visibility = ["//visibility:private"],
+    deps = {"androidMain": [
+        ":core_appconfig_api",
+        ":core_base",
+        ":data_datastore_api",
+        "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
+        "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+    ]},
+)
+
+kmp_library(
     name = "domain_widget",
     module_name = "tv-maniac.domain.widget",
     targets = ["android"],
@@ -8461,6 +8490,7 @@ kmp_ksp(
         ":domain_episode_android",
         ":domain_logout_android",
         ":domain_user_android",
+        ":domain_whats-new_android",
         ":features_debug_nav_android",
         ":features_episode-details_nav_android",
         ":features_home_nav_android",
@@ -8518,6 +8548,7 @@ kmp_library(
         ":domain_episode",
         ":domain_logout",
         ":domain_user",
+        ":domain_whats-new",
         ":features_debug_nav",
         ":features_episode-details_nav",
         ":features_home_nav",
@@ -9106,8 +9137,10 @@ kmp_ksp(
         ":domain_rewatch_android",
         ":domain_settings_android",
         ":domain_user_android",
+        ":domain_whats-new_android",
         ":features_debug_nav_android",
         ":features_settings_nav_android",
+        ":features_whats-new_nav_android",
         ":i18n_api_android",
         ":i18n_generator_android",
         ":navigation_api_android",
@@ -9164,8 +9197,10 @@ kmp_library(
         ":domain_rewatch",
         ":domain_settings",
         ":domain_user",
+        ":domain_whats-new",
         ":features_debug_nav",
         ":features_settings_nav",
+        ":features_whats-new_nav",
         ":i18n_api",
         ":i18n_generator",
         ":navigation_api",
@@ -10667,6 +10702,101 @@ kmp_library(
 )
 
 kmp_library(
+    name = "features_whats-new_nav",
+    module_name = "tv-maniac.features.whats-new.nav",
+    targets = ["android"],
+    conventions = _CONVENTIONS,
+    android = android_options(
+        namespace = "com.thomaskioko.tvmaniac.features.whatsnew.nav",
+    ),
+    extra_srcs = {
+        "commonMain": ["//features/whats-new/nav:nav_commonMain"],
+    },
+    platform_srcs = {"androidMain": []},
+    kotlinc_opts = _OPTIONS,
+    opt_ins = [
+        "kotlin.time.ExperimentalTime",
+        "kotlin.uuid.ExperimentalUuidApi",
+    ],
+    plugins = [":serialization"],
+    visibility = ["//visibility:private"],
+    deps = {"androidMain": [
+        ":navigation_api",
+        "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_serialization_core_jvm",
+    ]},
+)
+
+kmp_ksp(
+    name = "features_whats-new_presenter_ksp_commonMain",
+    module_name = "tv-maniac.features.whats-new.presenter",
+    mode = "jvm",
+    language_version = LANGUAGE_VERSION,
+    srcs = ["//features/whats-new/presenter:presenter_commonMain"],
+    processors = ["@maven//tools:io_github_thomaskioko_gradle_plugins_codegen_processor"],
+    deps = [
+        ":core_appconfig_api_android",
+        ":core_base_android",
+        ":domain_whats-new_android",
+        ":features_whats-new_nav_android",
+        ":i18n_api_android",
+        ":i18n_generator_android",
+        ":navigation_api_android",
+        "@android_app_maven//:com_arkivanov_decompose_decompose_android",
+        "@android_app_maven//:com_arkivanov_essenty_lifecycle_android",
+        "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
+        "@android_app_maven//:io_github_thomaskioko_gradle_plugins_codegen_annotations_jvm",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_collections_immutable_jvm",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_serialization_core_jvm",
+        "@rules_kmp//kotlin/toolchains:compiler_stdlib",
+    ],
+    visibility = ["//visibility:private"],
+)
+
+kmp_library(
+    name = "features_whats-new_presenter",
+    module_name = "tv-maniac.features.whats-new.presenter",
+    targets = ["android"],
+    conventions = _CONVENTIONS,
+    android = android_options(
+        namespace = "com.thomaskioko.tvmaniac.features.whatsnew.presenter",
+    ),
+    extra_srcs = {
+        "commonMain": ["//features/whats-new/presenter:presenter_commonMain"],
+    },
+    platform_srcs = {"androidMain": []},
+    srcjars = {
+        "commonMain": [":features_whats-new_presenter_ksp_commonMain"],
+    },
+    kotlinc_opts = _OPTIONS,
+    opt_ins = [
+        "kotlin.time.ExperimentalTime",
+        "kotlin.uuid.ExperimentalUuidApi",
+    ],
+    plugins = [
+        ":metro",
+        ":serialization",
+    ],
+    visibility = ["//visibility:private"],
+    deps = {"androidMain": [
+        ":core_appconfig_api",
+        ":core_base",
+        ":domain_whats-new",
+        ":features_whats-new_nav",
+        ":i18n_api",
+        ":i18n_generator",
+        ":navigation_api",
+        "@android_app_maven//:com_arkivanov_decompose_decompose_android",
+        "@android_app_maven//:com_arkivanov_essenty_lifecycle_android",
+        "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
+        "@android_app_maven//:io_github_thomaskioko_gradle_plugins_codegen_annotations_jvm",
+        "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_collections_immutable_jvm",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_serialization_core_jvm",
+    ]},
+)
+
+kmp_library(
     name = "features_widget_implementation",
     module_name = "tv-maniac.features.widget.implementation",
     targets = ["android"],
@@ -11118,6 +11248,7 @@ kmp_library(
         ":domain_sync-activity",
         ":domain_telemetry",
         ":domain_user",
+        ":domain_whats-new",
         ":domain_widget",
         ":features_calendar_presenter",
         ":features_calendar_ui",
@@ -11205,6 +11336,8 @@ kmp_library(
         ":features_watchdate-selection_nav",
         ":features_watchdate-selection_presenter",
         ":features_watchdate-selection_ui",
+        ":features_whats-new_nav",
+        ":features_whats-new_presenter",
         ":features_widget_implementation",
         ":i18n_api",
         ":i18n_generator",
@@ -11383,6 +11516,7 @@ filegroup(
         ":domain_sync-activity",
         ":domain_telemetry",
         ":domain_user",
+        ":domain_whats-new",
         ":domain_widget",
         ":features_calendar_presenter",
         ":features_calendar_ui",
@@ -11470,6 +11604,8 @@ filegroup(
         ":features_watchdate-selection_nav",
         ":features_watchdate-selection_presenter",
         ":features_watchdate-selection_ui",
+        ":features_whats-new_nav",
+        ":features_whats-new_presenter",
         ":features_widget_implementation",
         ":i18n_api",
         ":i18n_generator",

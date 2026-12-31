@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.settings.ui.components
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -21,6 +22,7 @@ import com.thomaskioko.tvmaniac.settings.ui.SettingsSectionLabel
 import com.thomaskioko.tvmaniac.settings.ui.licensesState
 import com.thomaskioko.tvmaniac.settings.ui.openInCustomTab
 import com.thomaskioko.tvmaniac.testtags.settings.SettingsTestTags
+import com.thomaskioko.tvmaniac.android.designsystem.R as DesignSystemR
 
 @Composable
 internal fun LicensesPage(
@@ -66,6 +68,15 @@ internal fun LicensesPage(
                     link = TRAKT_URL,
                     onClick = { openInCustomTab(context, TRAKT_URL) },
                 )
+                SettingsGroupDivider()
+                SettingsLinkRow(
+                    leadingIcon = painterResource(id = DesignSystemR.drawable.ic_simkl_mono),
+                    leadingIconTint = MaterialTheme.colorScheme.onSurface,
+                    title = state.labels.simklTitle,
+                    body = state.labels.simklBody,
+                    link = SIMKL_URL,
+                    onClick = { openInCustomTab(context, SIMKL_URL) },
+                )
             }
         }
 
@@ -75,6 +86,7 @@ internal fun LicensesPage(
 
 private const val TMDB_URL = "https://www.themoviedb.org"
 private const val TRAKT_URL = "https://trakt.tv"
+private const val SIMKL_URL = "https://simkl.com"
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)

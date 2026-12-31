@@ -582,4 +582,19 @@ public interface DatastoreRepository {
      * @return A Flow of Boolean, true when more than one play is allowed. Defaults to true.
      */
     public fun observeMultiplePlaysEnabled(): Flow<Boolean>
+
+    /**
+     * Saves the What's New highlights that the viewer has seen. Replaces the saved ones.
+     *
+     * @param highlights The whole line of each highlight.
+     */
+    public suspend fun saveSeenHighlights(highlights: Set<String>)
+
+    /**
+     * Observes the What's New highlights that the viewer has seen.
+     *
+     * @return A Flow of the saved lines. Null when nothing was ever saved: a new install, or the first start of a
+     * build with What's New. An empty set when a build with What's New has started before and had no highlights.
+     */
+    public fun observeSeenHighlights(): Flow<Set<String>?>
 }

@@ -331,6 +331,7 @@ graph TB
     :domain:sync-activity[sync-activity]:::multiplatform
     :domain:telemetry[telemetry]:::multiplatform
     :domain:user[user]:::multiplatform
+    :domain:whats-new[whats-new]:::multiplatform
     :domain:widget[widget]:::multiplatform
   end
   subgraph :features:calendar
@@ -508,6 +509,11 @@ graph TB
     :features:watchdate-selection:nav[nav]:::multiplatform
     :features:watchdate-selection:presenter[presenter]:::multiplatform
     :features:watchdate-selection:ui[ui]:::android-library
+  end
+  subgraph :features:whats-new
+    direction TB
+    :features:whats-new:nav[nav]:::multiplatform
+    :features:whats-new:presenter[presenter]:::multiplatform
   end
   subgraph :features:widget
     direction TB
@@ -698,6 +704,7 @@ graph TB
   :app -.-> :domain:sync-activity
   :app -.-> :domain:telemetry
   :app -.-> :domain:user
+  :app -.-> :domain:whats-new
   :app -.-> :domain:widget
   :app -.-> :features:calendar:presenter
   :app -.-> :features:calendar:ui
@@ -785,6 +792,8 @@ graph TB
   :app -.-> :features:watchdate-selection:nav
   :app -.-> :features:watchdate-selection:presenter
   :app -.-> :features:watchdate-selection:ui
+  :app -.-> :features:whats-new:nav
+  :app -.-> :features:whats-new:presenter
   :app -.-> :features:widget:implementation
   :app -.-> :i18n:api
   :app -.-> :i18n:generator
@@ -1397,6 +1406,9 @@ graph TB
   :domain:user --> :data:lists:api
   :domain:user --> :data:user:api
   :domain:user --> :i18n:api
+  :domain:whats-new --> :core:appconfig:api
+  :domain:whats-new --> :core:base
+  :domain:whats-new --> :data:datastore:api
   :domain:widget --> :core:base
   :domain:widget --> :core:files:api
   :domain:widget --> :core:logger:api
@@ -1828,6 +1840,7 @@ graph TB
   :features:root:presenter --> :domain:episode
   :features:root:presenter --> :domain:logout
   :features:root:presenter --> :domain:user
+  :features:root:presenter --> :domain:whats-new
   :features:root:presenter -.-> :features:debug:nav
   :features:root:presenter -.-> :features:episode-details:nav
   :features:root:presenter --> :features:home:nav
@@ -1914,8 +1927,10 @@ graph TB
   :features:settings:presenter --> :domain:rewatch
   :features:settings:presenter --> :domain:settings
   :features:settings:presenter -.-> :domain:user
+  :features:settings:presenter --> :domain:whats-new
   :features:settings:presenter -.-> :features:debug:nav
   :features:settings:presenter --> :features:settings:nav
+  :features:settings:presenter -.-> :features:whats-new:nav
   :features:settings:presenter --> :i18n:api
   :features:settings:presenter --> :i18n:generator
   :features:settings:presenter --> :navigation:api
@@ -2095,6 +2110,14 @@ graph TB
   :features:watchdate-selection:ui -.-> :i18n:generator
   :features:watchdate-selection:ui --> :navigation:api
   :features:watchdate-selection:ui --> :navigation:ui
+  :features:whats-new:nav --> :navigation:api
+  :features:whats-new:presenter --> :core:appconfig:api
+  :features:whats-new:presenter --> :core:base
+  :features:whats-new:presenter --> :domain:whats-new
+  :features:whats-new:presenter --> :features:whats-new:nav
+  :features:whats-new:presenter --> :i18n:api
+  :features:whats-new:presenter -.-> :i18n:generator
+  :features:whats-new:presenter --> :navigation:api
   :features:widget:implementation -.-> :android-designsystem
   :features:widget:implementation --> :core:base
   :features:widget:implementation --> :core:deeplink:api

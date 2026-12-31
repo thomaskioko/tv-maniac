@@ -28,6 +28,7 @@ import com.thomaskioko.tvmaniac.settings.nav.SettingsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.trailers.nav.TrailersRoute
+import com.thomaskioko.tvmaniac.whatsnew.nav.WhatsNewRoute
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import kotlin.test.Test
@@ -53,6 +54,7 @@ internal class NavigationRouteTest : BaseAppFlowTest() {
             PersonSheetRoute(personId = 1L, showId = 1L),
             MarkConfirmationRoute(MarkConfirmationParam(kind = MarkConfirmationKind.SEASON, showId = 1L, seasonNumber = 1L)),
             EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = 1L)),
+            WhatsNewRoute(unseenOnly = false),
         )
 
         val destinations = activityGraph.navDestinations
@@ -100,6 +102,7 @@ internal class NavigationRouteTest : BaseAppFlowTest() {
             PersonSheetRoute::class,
             MarkConfirmationRoute::class,
             EpisodeDetailsRoute::class,
+            WhatsNewRoute::class,
         )
 
         val bindings = activityGraph.navRouteBindings

@@ -12,6 +12,10 @@ graph TB
     :core:test-tags[test-tags]:::multiplatform
     :core:view[view]:::multiplatform
   end
+  subgraph :core:appconfig
+    direction TB
+    :core:appconfig:api[api]:::multiplatform
+  end
   subgraph :core:connectivity
     direction TB
     :core:connectivity:api[api]:::multiplatform
@@ -102,6 +106,7 @@ graph TB
     :domain:logout[logout]:::multiplatform
     :domain:rewatch[rewatch]:::multiplatform
     :domain:user[user]:::multiplatform
+    :domain:whats-new[whats-new]:::multiplatform
   end
   subgraph :features:debug
     direction TB
@@ -209,6 +214,9 @@ graph TB
   :domain:user --> :data:lists:api
   :domain:user --> :data:user:api
   :domain:user --> :i18n:api
+  :domain:whats-new --> :core:appconfig:api
+  :domain:whats-new --> :core:base
+  :domain:whats-new --> :data:datastore:api
   :features:debug:nav --> :navigation:api
   :features:episode-details:nav --> :navigation:api
   :features:home:nav --> :navigation:api
@@ -227,6 +235,7 @@ graph TB
   :features:root:presenter --> :domain:episode
   :features:root:presenter --> :domain:logout
   :features:root:presenter --> :domain:user
+  :features:root:presenter --> :domain:whats-new
   :features:root:presenter -.-> :features:debug:nav
   :features:root:presenter -.-> :features:episode-details:nav
   :features:root:presenter --> :features:home:nav

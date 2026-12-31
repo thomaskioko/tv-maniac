@@ -64,7 +64,7 @@ final class CompactEpisodeCardTest: SnapshotTestCase {
         defer { try? setAccessibilityAutomation(false) }
         let label = "Watched S06E01 · Circle of Life"
 
-        let shown = try withNodes(of: card(isWatched: true, isUpdating: true, watchedLabel: label)) { nodes in
+        let shown = try withNodes(of: card(isWatched: true, watchedLabel: label)) { nodes in
             (labels: nodes.compactMap(\.accessibilityLabel), hasCheck: nodes.contains { identifier(of: $0) == "check" })
         }
 
