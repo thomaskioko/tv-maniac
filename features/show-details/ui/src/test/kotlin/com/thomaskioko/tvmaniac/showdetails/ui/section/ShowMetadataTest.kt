@@ -58,12 +58,20 @@ internal class ShowMetadataTest {
         composeTestRule.onNodeWithText(" Returning   •  en").assertIsDisplayed()
     }
 
-    private fun setContent(language: String?, rating: Double?, year: String = "2022") {
+    @Test
+    fun `should have no divider before the rating given no other details`() {
+        setContent(language = null, rating = 8.5, year = "", status = null)
+
+        composeTestRule.onNodeWithText("8.5").assertIsDisplayed()
+        composeTestRule.onNodeWithText("•", substring = true).assertDoesNotExist()
+    }
+
+    private fun setContent(language: String?, rating: Double?, year: String = "2022", status: String? = "Returning") {
         composeTestRule.setContent {
             TvManiacTheme {
                 ShowMetadata(
                     releaseYear = year,
-                    status = "Returning",
+                    status = status,
                     language = language,
                     communityRating = rating,
                     communityVotes = null,
