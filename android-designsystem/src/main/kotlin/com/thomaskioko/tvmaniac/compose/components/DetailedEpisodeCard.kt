@@ -70,6 +70,11 @@ import com.thomaskioko.tvmaniac.i18n.title_go_to_episode
 
 public val DetailedEpisodeCardWidth: Dp = 300.dp
 
+public val DetailedEpisodeCardMenuAnchor: Modifier = Modifier
+    .wrapContentSize(Alignment.BottomEnd)
+    .padding(end = TvManiacSpacing.medium, bottom = TvManiacSpacing.small)
+    .size(TvManiacSpacing.xxLarge)
+
 @Composable
 public fun DetailedEpisodeCard(
     imageUrl: String?,
