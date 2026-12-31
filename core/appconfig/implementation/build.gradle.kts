@@ -28,6 +28,10 @@ buildConfig {
         "WHATS_NEW",
         providers.fileContents(layout.settingsDirectory.file("build/release-notes/whats-new.txt")).asText.orElse(""),
     )
+    stringFields.put(
+        "CHANGE_LOG",
+        providers.fileContents(layout.settingsDirectory.file("build/release-notes/change-log.txt")).asText.orElse(""),
+    )
 
     buildConfigField("TMDB_ACCESS_TOKEN")
     buildConfigField("TRAKT_CLIENT_ID")

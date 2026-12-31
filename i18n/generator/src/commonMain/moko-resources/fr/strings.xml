@@ -288,6 +288,11 @@
     <string name="label_whats_new_title">Nouveautés</string>
     <string name="button_whats_new_continue">Continuer</string>
     <string name="label_whats_new_settings_hint">Vous pouvez désactiver cette option dans %1$s > %2$s.</string>
+    <string name="label_change_log_title">Journal des modifications</string>
+    <string name="label_change_log_latest">Dernière version</string>
+    <string name="label_change_log_new">Nouveau</string>
+    <string name="label_change_log_improved">Amélioré</string>
+    <string name="label_change_log_fixed">Corrigé</string>
     <string name="settings_about_website">Site web</string>
     <string name="settings_about_section_title">À propos</string>
 

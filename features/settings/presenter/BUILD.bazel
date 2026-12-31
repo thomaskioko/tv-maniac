@@ -26,6 +26,7 @@ kmp_module(
         "//domain/settings",
         "//domain/user",
         "//domain/whats-new",
+        "//features/change-log/nav",
         "//features/debug/nav",
         "//features/settings/nav",
         "//features/whats-new/nav",

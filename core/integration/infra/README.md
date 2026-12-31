@@ -298,6 +298,10 @@ graph TB
     :domain:user[user]:::multiplatform
     :domain:whats-new[whats-new]:::multiplatform
   end
+  subgraph :features:change-log
+    direction TB
+    :features:change-log:nav[nav]:::multiplatform
+  end
   subgraph :features:debug
     direction TB
     :features:debug:nav[nav]:::multiplatform
@@ -958,6 +962,7 @@ graph TB
   :domain:whats-new --> :core:appconfig:api
   :domain:whats-new --> :core:base
   :domain:whats-new --> :data:datastore:api
+  :features:change-log:nav --> :navigation:api
   :features:debug:nav --> :navigation:api
   :features:discover:nav --> :navigation:api
   :features:episode-details:nav --> :navigation:api
@@ -1034,6 +1039,7 @@ graph TB
   :features:settings:presenter --> :domain:settings
   :features:settings:presenter -.-> :domain:user
   :features:settings:presenter --> :domain:whats-new
+  :features:settings:presenter -.-> :features:change-log:nav
   :features:settings:presenter -.-> :features:debug:nav
   :features:settings:presenter --> :features:settings:nav
   :features:settings:presenter -.-> :features:whats-new:nav

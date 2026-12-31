@@ -65,7 +65,7 @@ build_config = use_repo_rule("//bazel/rules/codegen:build_config.bzl", "build_co
 build_config(
     name = "build_config_core_appconfig_implementation",
     package_name = "com.thomaskioko.tvmaniac.appconfig",
-    strings = {"TMDB_BASE_URL": "https://api.themoviedb.org/3", "TRAKT_BASE_URL": "https://api.trakt.tv", "WHATS_NEW": ""},
+    strings = {"CHANGE_LOG": "", "TMDB_BASE_URL": "https://api.themoviedb.org/3", "TRAKT_BASE_URL": "https://api.trakt.tv", "WHATS_NEW": ""},
     secrets = ["SENTRY_DSN_ANDROID", "SENTRY_DSN_IOS", "SIMKL_CLIENT_ID", "SIMKL_CLIENT_SECRET", "SIMKL_REDIRECT_URI", "TMDB_ACCESS_TOKEN", "TRAKT_CLIENT_ID", "TRAKT_CLIENT_SECRET", "TRAKT_REDIRECT_URI"],
     booleans = {"IS_DEBUG": "false"},
     ints = {},

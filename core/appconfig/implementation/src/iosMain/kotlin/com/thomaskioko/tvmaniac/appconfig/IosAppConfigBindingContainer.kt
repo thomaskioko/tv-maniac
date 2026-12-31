@@ -8,6 +8,7 @@ import platform.Foundation.NSBundle
 import platform.Foundation.NSProcessInfo
 
 private const val WHATS_NEW_ENV = "TVMANIAC_WHATS_NEW"
+private const val CHANGE_LOG_ENV = "TVMANIAC_CHANGE_LOG"
 
 @BindingContainer
 @ContributesTo(AppScope::class)
@@ -33,4 +34,9 @@ public object IosAppConfigBindingContainer {
     @WhatsNewTextOverride
     public fun provideWhatsNewTextOverride(): String? =
         NSProcessInfo.processInfo.environment[WHATS_NEW_ENV] as String?
+
+    @Provides
+    @ChangeLogTextOverride
+    public fun provideChangeLogTextOverride(): String? =
+        NSProcessInfo.processInfo.environment[CHANGE_LOG_ENV] as String?
 }

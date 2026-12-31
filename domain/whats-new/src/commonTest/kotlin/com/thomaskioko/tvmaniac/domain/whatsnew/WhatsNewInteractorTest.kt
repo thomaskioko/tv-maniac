@@ -140,6 +140,7 @@ internal class WhatsNewInteractorTest {
     ): WhatsNewInteractor = WhatsNewInteractor(
         whatsNewConfig = object : WhatsNewConfig {
             override val highlights: String = lines.joinToString(separator = "") { "$it\n" }
+            override val changeLog: String = ""
         },
         datastoreRepository = repository,
     )

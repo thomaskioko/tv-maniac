@@ -290,6 +290,11 @@
     <string name="label_whats_new_title">Neuigkeiten</string>
     <string name="button_whats_new_continue">Weiter</string>
     <string name="label_whats_new_settings_hint">Du kannst das unter %1$s > %2$s ausschalten.</string>
+    <string name="label_change_log_title">Änderungsprotokoll</string>
+    <string name="label_change_log_latest">Aktuell</string>
+    <string name="label_change_log_new">Neu</string>
+    <string name="label_change_log_improved">Verbessert</string>
+    <string name="label_change_log_fixed">Behoben</string>
     <string name="settings_about_website">Webseite</string>
     <string name="settings_about_section_title">Über</string>
 

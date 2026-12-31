@@ -8,6 +8,8 @@ kotlin {
             dependencies {
                 api(projects.core.appconfig.api)
                 api(projects.data.datastore.api)
+
+                api(libs.kotlinx.datetime)
             }
         }
 

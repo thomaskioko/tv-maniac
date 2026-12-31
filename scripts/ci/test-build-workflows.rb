@@ -436,7 +436,7 @@ artifact_position(YAML.load_file(action).dig("runs", "steps"), "changelog", "bui
 generate_notes = YAML.load_file(action).dig("runs", "steps")
 notes_script = generate_notes.fetch(position(generate_notes, "write-release-notes.rb"))["run"]
 raise "Collect the Whats-New lines from the commits of the changelog" unless
-  notes_script.include?('git cliff "$range" --context | ruby scripts/ci/write-whats-new.rb')
+  notes_script.match?(/^git cliff "\$range" --context .*\| ruby scripts\/ci\/write-whats-new\.rb$/)
 
 beta = jobs("beta-release")
 raise "A beta preview must always generate notes" if beta.fetch("changelog").key?("if")

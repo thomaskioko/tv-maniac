@@ -336,6 +336,11 @@
     <string name="label_whats_new_title">What\'s New</string>
     <string name="button_whats_new_continue">Continue</string>
     <string name="label_whats_new_settings_hint">You can turn this off in %1$s > %2$s.</string>
+    <string name="label_change_log_title">Change log</string>
+    <string name="label_change_log_latest">Latest</string>
+    <string name="label_change_log_new">New</string>
+    <string name="label_change_log_improved">Improved</string>
+    <string name="label_change_log_fixed">Fixed</string>
     <string name="settings_about_website">Website</string>
     <string name="settings_about_section_title">About</string>
 

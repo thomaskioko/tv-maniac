@@ -348,6 +348,11 @@ graph TB
     :features:cast-list:nav[nav]:::multiplatform
     :features:cast-list:presenter[presenter]:::multiplatform
   end
+  subgraph :features:change-log
+    direction TB
+    :features:change-log:nav[nav]:::multiplatform
+    :features:change-log:presenter[presenter]:::multiplatform
+  end
   subgraph :features:continue-watching
     direction TB
     :features:continue-watching:presenter[presenter]:::multiplatform
@@ -1194,6 +1199,14 @@ graph TB
   :features:cast-list:presenter --> :i18n:api
   :features:cast-list:presenter -.-> :i18n:generator
   :features:cast-list:presenter --> :navigation:api
+  :features:change-log:nav --> :navigation:api
+  :features:change-log:presenter --> :core:base
+  :features:change-log:presenter --> :core:util:api
+  :features:change-log:presenter --> :domain:whats-new
+  :features:change-log:presenter --> :features:change-log:nav
+  :features:change-log:presenter --> :i18n:api
+  :features:change-log:presenter -.-> :i18n:generator
+  :features:change-log:presenter --> :navigation:api
   :features:continue-watching:presenter --> :core:base
   :features:continue-watching:presenter --> :core:feature-flags:api
   :features:continue-watching:presenter --> :core:logger:api
@@ -1506,6 +1519,7 @@ graph TB
   :features:settings:presenter --> :domain:settings
   :features:settings:presenter -.-> :domain:user
   :features:settings:presenter --> :domain:whats-new
+  :features:settings:presenter -.-> :features:change-log:nav
   :features:settings:presenter -.-> :features:debug:nav
   :features:settings:presenter --> :features:settings:nav
   :features:settings:presenter -.-> :features:whats-new:nav
@@ -1764,6 +1778,8 @@ graph TB
   :ios-framework --> :features:calendar:presenter
   :ios-framework -.-> :features:cast-list:nav
   :ios-framework --> :features:cast-list:presenter
+  :ios-framework -.-> :features:change-log:nav
+  :ios-framework --> :features:change-log:presenter
   :ios-framework --> :features:continue-watching:presenter
   :ios-framework --> :features:debug:presenter
   :ios-framework --> :features:discover:nav
