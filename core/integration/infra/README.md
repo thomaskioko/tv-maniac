@@ -296,6 +296,7 @@ graph TB
     :domain:showdetails[showdetails]:::multiplatform
     :domain:sync-activity[sync-activity]:::multiplatform
     :domain:user[user]:::multiplatform
+    :domain:whats-new[whats-new]:::multiplatform
   end
   subgraph :features:debug
     direction TB
@@ -348,6 +349,10 @@ graph TB
   subgraph :features:show-details
     direction TB
     :features:show-details:nav[nav]:::multiplatform
+  end
+  subgraph :features:whats-new
+    direction TB
+    :features:whats-new:nav[nav]:::multiplatform
   end
   subgraph :i18n
     direction TB
@@ -950,6 +955,9 @@ graph TB
   :domain:user --> :data:lists:api
   :domain:user --> :data:user:api
   :domain:user --> :i18n:api
+  :domain:whats-new --> :core:appconfig:api
+  :domain:whats-new --> :core:base
+  :domain:whats-new --> :data:datastore:api
   :features:debug:nav --> :navigation:api
   :features:discover:nav --> :navigation:api
   :features:episode-details:nav --> :navigation:api
@@ -992,6 +1000,7 @@ graph TB
   :features:root:presenter --> :domain:episode
   :features:root:presenter --> :domain:logout
   :features:root:presenter --> :domain:user
+  :features:root:presenter --> :domain:whats-new
   :features:root:presenter -.-> :features:debug:nav
   :features:root:presenter -.-> :features:episode-details:nav
   :features:root:presenter --> :features:home:nav
@@ -1022,12 +1031,15 @@ graph TB
   :features:settings:presenter --> :domain:rewatch
   :features:settings:presenter --> :domain:settings
   :features:settings:presenter -.-> :domain:user
+  :features:settings:presenter --> :domain:whats-new
   :features:settings:presenter -.-> :features:debug:nav
   :features:settings:presenter --> :features:settings:nav
+  :features:settings:presenter -.-> :features:whats-new:nav
   :features:settings:presenter --> :i18n:api
   :features:settings:presenter --> :i18n:generator
   :features:settings:presenter --> :navigation:api
   :features:show-details:nav --> :navigation:api
+  :features:whats-new:nav --> :navigation:api
   :i18n:api --> :i18n:generator
   :i18n:implementation --> :core:base
   :i18n:implementation -.-> :core:network-util:api

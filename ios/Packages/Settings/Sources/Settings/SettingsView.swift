@@ -9,6 +9,7 @@ import UserNotifications
 
 let tmdbURL = "https://www.themoviedb.org"
 let traktURL = "https://trakt.tv"
+let simklURL = "https://simkl.com"
 
 public struct SettingsView: View {
     let presenter: SettingsPresenter

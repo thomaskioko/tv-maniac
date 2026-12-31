@@ -72,6 +72,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Download release notes
+        uses: ./.github/actions/download-release-notes
+
       - name: Setup Android Release
         timeout-minutes: 10
         uses: ./.github/actions/setup-android-release

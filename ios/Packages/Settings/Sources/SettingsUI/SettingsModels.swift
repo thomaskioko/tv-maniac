@@ -90,8 +90,6 @@ public struct SettingsLicenseSection: Identifiable {
 }
 
 public struct SettingsAccountContent {
-    public let title: String
-    public let description: String
     public let authenticationLabel: String
     public let connectTitle: String
     public let syncDescription: String
@@ -121,8 +119,6 @@ public struct SettingsAccountContent {
     public let onDismissSwitchDialog: () -> Void
 
     public init(
-        title: String,
-        description: String,
         authenticationLabel: String,
         connectTitle: String = "",
         syncDescription: String = "",
@@ -151,8 +147,6 @@ public struct SettingsAccountContent {
         onConfirmSwitch: @escaping () -> Void = {},
         onDismissSwitchDialog: @escaping () -> Void = {}
     ) {
-        self.title = title
-        self.description = description
         self.authenticationLabel = authenticationLabel
         self.connectTitle = connectTitle
         self.syncDescription = syncDescription

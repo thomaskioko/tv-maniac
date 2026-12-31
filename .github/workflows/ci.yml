@@ -844,6 +844,18 @@ jobs:
         timeout-minutes: 15
         steps:
             -   uses: actions/checkout@v7
+                with:
+                    fetch-depth: 0
+
+            -   name: Install git-cliff
+                uses: kenji-miyake/setup-git-cliff@2778609c643a39a2576c4bae2e493b855eb4aee8 # v2.0.1
+
+            -   name: Check the Whats-New lines of the pull request
+                if: github.event_name == 'pull_request'
+                env:
+                    BASE_SHA: ${{ github.event.pull_request.base.sha }}
+                    HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+                run: ruby scripts/ci/write-whats-new.rb --check "$BASE_SHA..$HEAD_SHA"
 
             -   name: Test snapshot selection
                 run: bash scripts/ci/test-snapshot-changes.sh
@@ -859,6 +871,7 @@ jobs:
                     ruby -c fastlane/Fastfile
                     ruby scripts/ci/test-build-workflows.rb
                     ruby scripts/ci/test-release-notes.rb
+                    ruby scripts/ci/test-whats-new.rb
                     ruby scripts/ci/test-ui-lane.rb
                     ruby scripts/ci/test-rollout-lane.rb
 

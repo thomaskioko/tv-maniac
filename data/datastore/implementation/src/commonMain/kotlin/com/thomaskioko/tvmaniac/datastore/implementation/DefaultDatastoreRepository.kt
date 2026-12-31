@@ -553,6 +553,17 @@ public class DefaultDatastoreRepository(
             preferences[KEY_MULTIPLE_PLAYS_ENABLED] ?: true
         }
 
+    override suspend fun saveSeenHighlights(highlights: Set<String>) {
+        dataStore.edit { preferences ->
+            preferences[KEY_WHATS_NEW_SEEN_HIGHLIGHTS] = highlights
+        }
+    }
+
+    override fun observeSeenHighlights(): Flow<Set<String>?> =
+        dataStore.data.map { preferences ->
+            preferences[KEY_WHATS_NEW_SEEN_HIGHLIGHTS]
+        }
+
     private fun String?.toPosterWidth(): PosterWidth =
         when (this) {
             PosterWidth.COMPACT.name -> PosterWidth.COMPACT
@@ -600,6 +611,8 @@ public class DefaultDatastoreRepository(
             booleanPreferencesKey("blur_unwatched_episode_images")
         public val KEY_HIDDEN_DISCOVER_SECTIONS: Preferences.Key<Set<String>> =
             stringSetPreferencesKey("hidden_discover_sections")
+        public val KEY_WHATS_NEW_SEEN_HIGHLIGHTS: Preferences.Key<Set<String>> =
+            stringSetPreferencesKey("whats_new_seen_highlights")
         public val KEY_FONT_SIZE_PERCENT: Preferences.Key<Int> = intPreferencesKey("font_size_percent")
         public val KEY_POSTER_WIDTH: Preferences.Key<String> = stringPreferencesKey("poster_width")
         public val KEY_LANDSCAPE_WIDTH: Preferences.Key<String> = stringPreferencesKey("landscape_width")

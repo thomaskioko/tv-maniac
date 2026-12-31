@@ -329,6 +329,7 @@ struct SettingsLinkRow: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 36, height: 36)
+                        .foregroundColor(appTheme.colors.onSurface)
                 } else if let leading = item.leadingSystemImage {
                     Image(systemName: leading)
                         .foregroundColor(appTheme.colors.secondary)

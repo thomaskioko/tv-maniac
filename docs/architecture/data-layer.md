@@ -55,7 +55,7 @@ graph TD
     STORE --> F["Fetcher"]
     STORE --> SOT["SourceOfTruth"]
     STORE --> V["Validator"]
-    F --> API["Network API (Trakt / TMDB)"]
+    F --> API["Network API (Trakt / Simkl / TMDB)"]
     SOT --> DB["SQLDelight Database"]
     V --> RM["RequestManager"]
 
@@ -70,7 +70,7 @@ The shape comes from the [Store5](https://github.com/MobileNativeFoundation/Stor
 ### Components
 
 - **Store**: Coordinates the other three components. Built once through `storeBuilder` and held at [`AppScope`](glossary.md#appscope).
-- **Fetcher**: Calls Trakt or TMDB. Returns domain models, never raw network responses.
+- **Fetcher**: Calls Trakt, Simkl or TMDB. Returns domain models, never raw network responses.
 - **SourceOfTruth**: Reads from and writes to SQLDelight. Emits a `Flow` so subscribers see every persisted change.
 - **Validator**: Calls [`RequestManagerRepository`](glossary.md#requestmanagerrepository) to compare the last fetch timestamp against a freshness threshold. Returns `true` while the cache row is still acceptable.
 

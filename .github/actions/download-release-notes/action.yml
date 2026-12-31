@@ -15,5 +15,7 @@ runs:
         test -s "$notes/CHANGELOG.md"
         test -s "$notes/notes.txt"
         test -s "$notes/play/en-US/changelogs/default.txt"
+        # The file is empty when no commit has a Whats-New line.
+        test -f "$notes/whats-new.txt"
         echo "RELEASE_NOTES_FILE=$notes/notes.txt" >> "$GITHUB_ENV"
         echo "SUPPLY_METADATA_PATH=$notes/play" >> "$GITHUB_ENV"

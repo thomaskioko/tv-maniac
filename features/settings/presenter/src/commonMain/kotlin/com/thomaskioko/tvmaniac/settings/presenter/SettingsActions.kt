@@ -45,6 +45,8 @@ public data class YoutubeToggled(
 
 public data object VersionClicked : SettingsActions
 
+public data object WhatsNewClicked : SettingsActions
+
 public data class IncludeSpecialsToggled(
     val enabled: Boolean,
 ) : SettingsActions

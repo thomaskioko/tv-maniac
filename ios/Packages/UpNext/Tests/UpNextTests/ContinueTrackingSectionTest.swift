@@ -21,6 +21,12 @@ class ContinueTrackingSectionTest: SnapshotTestCase {
 
     @MainActor
     func test_shouldShowASpinnerOnlyGivenASaveWithNoPendingMark() {
+        XCTAssertEqual(spinners(givenASaveOf: 1), 0)
+        XCTAssertEqual(spinners(givenASaveOf: 2), 1)
+    }
+
+    @MainActor
+    private func spinners(givenASaveOf episodeId: Int64) -> Int {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 700, height: 400))
         window.rootViewController = UIHostingController(
             rootView: ContinueTrackingSection(
@@ -33,7 +39,7 @@ class ContinueTrackingSectionTest: SnapshotTestCase {
                 dayLabelFormat: { _ in "days" },
                 tbdLabel: "TBD",
                 onMarkWatched: { _ in },
-                updatingEpisodeIds: [1, 2]
+                updatingEpisodeIds: [episodeId]
             )
             .appPreview()
         )
@@ -42,7 +48,7 @@ class ContinueTrackingSectionTest: SnapshotTestCase {
         window.layoutIfNeeded()
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
 
-        XCTAssertEqual(spinners(in: window), 1)
+        return spinners(in: window)
     }
 
     private func spinners(in view: UIView) -> Int {
