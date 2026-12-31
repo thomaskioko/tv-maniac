@@ -263,7 +263,7 @@ A `fix` commit can have a line too, for a fix that viewers notice. It shows in t
 CI checks the format and the word limits on each pull request. To see the lines of the next beta and its change log, run the following commands from the repository root. Delete both files afterwards, because the next local build puts them in the app.
 
 ```bash
-git cliff --unreleased --context | ruby scripts/ci/write-whats-new.rb
+git cliff --unreleased --context --tag-pattern '^v[0-9]+\.[0-9]+\.[0-9]+$' | ruby scripts/ci/write-whats-new.rb
 cat build/release-notes/whats-new.txt
 cat build/release-notes/change-log.txt
 ```

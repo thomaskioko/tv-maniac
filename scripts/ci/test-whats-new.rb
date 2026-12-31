@@ -5,6 +5,9 @@ require "yaml"
 
 SCRIPT = File.expand_path("write-whats-new.rb", __dir__)
 DOWNLOAD_ACTION = File.expand_path("../../.github/actions/download-release-notes/action.yml", __dir__)
+CHANGELOG_ACTION = File.expand_path("../../.github/actions/generate-changelog/action.yml", __dir__)
+WRITE_HIGHLIGHTS = YAML.load_file(CHANGELOG_ACTION).dig("runs", "steps").filter_map { |step| step["run"] }.join("\n")
+  .lines.find { |line| line.include?("scripts/ci/write-whats-new.rb") }.sub("scripts/ci/write-whats-new.rb", SCRIPT)
 CLIFF_CONFIG = File.expand_path("../../cliff.toml", __dir__)
 
 def run(*command, input: "")
@@ -32,10 +35,8 @@ def create_repository(version)
 end
 
 def written_lines(range)
-  context, status = Open3.capture2("git", "cliff", range, "--context", err: File::NULL)
-  raise "git cliff failed for #{range}" unless status.success?
-  output, passed = run("ruby", SCRIPT, input: context)
-  raise "Could not write the highlights: #{output}" unless passed
+  output, passed = run({ "range" => range }, "bash", "-o", "pipefail", "-c", WRITE_HIGHLIGHTS)
+  raise "Could not write the highlights of #{range}: #{output}" unless passed
   [File.read("build/release-notes/whats-new.txt", encoding: "UTF-8"), output]
 end
 
@@ -144,6 +145,7 @@ Dir.mktmpdir do |directory|
     git("tag", "v0.2.0")
     commit("feat: Add a widget\n\nWhats-New: Home widget | Add your next episodes to the Home Screen.")
     previous_build = git("rev-parse", "HEAD")
+    git("tag", "v0.3.0-beta.1")
     commit("feat: Add shortcuts\n\n- Add a menu\n\n" \
       "Whats-New: Episode shortcuts | Hold an \"episode\" for $5 | more.\n" \
       "Whats-New: Résumé 📅 | See when a show returns.\nEntire-Checkpoint: abc123")
