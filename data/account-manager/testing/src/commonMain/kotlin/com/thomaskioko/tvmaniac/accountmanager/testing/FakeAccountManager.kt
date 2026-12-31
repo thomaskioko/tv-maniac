@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 public class FakeAccountManager : AccountManager {
 
@@ -81,6 +82,7 @@ public class FakeAccountManager : AccountManager {
 
     override suspend fun logout(provider: SyncProviderSource) {
         lastLogoutProvider = provider
+        _accounts.update { accounts -> accounts.map { if (it.provider == provider) it.copy(isConnected = false, isActive = false) else it } }
         if (_activeProvider.value == provider) {
             _activeProvider.value = null
         }

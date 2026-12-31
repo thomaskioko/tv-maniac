@@ -241,6 +241,7 @@ public class SettingsPresenter internal constructor(
             posterWidth = pending.layout.posterWidth.toSettingsPosterWidth(),
             landscapeWidth = pending.layout.landscapeWidth.toSettingsPosterWidth(),
             posterCornerStyle = pending.layout.posterCornerStyle.toSettingsPosterCornerStyle(),
+            episodeCardStyle = pending.layout.episodeCardStyle.toSettingsEpisodeCardStyle(),
             backup = merged.backup.copy(
                 autoBackup = buildAutoBackupSettings(
                     state = pending.autoBackup,
@@ -430,6 +431,12 @@ public class SettingsPresenter internal constructor(
                     datastoreRepository.savePosterWidth(PosterWidth.STANDARD)
                     datastoreRepository.saveLandscapeWidth(PosterWidth.STANDARD)
                     datastoreRepository.savePosterCornerStyle(PosterCornerStyle.SHARP)
+                }
+            }
+
+            is EpisodeCardStyleSelected -> {
+                coroutineScope.launch {
+                    datastoreRepository.saveEpisodeCardStyle(action.style.toEpisodeCardStyle())
                 }
             }
 
@@ -759,6 +766,7 @@ public class SettingsPresenter internal constructor(
 
         SettingsPage.DISCOVER_SECTIONS,
         SettingsPage.POSTER_STYLE,
+        SettingsPage.EPISODE_CARD_STYLE,
         -> SettingsPage.LAYOUT
     }
 
@@ -870,6 +878,7 @@ public class SettingsPresenter internal constructor(
             SettingsPage.POSTER_STYLE -> StringResourceKey.SettingsPosterStyleTitle
             SettingsPage.BACKUP -> StringResourceKey.SettingsBackupTitle
             SettingsPage.WIDGET_APPEARANCE -> StringResourceKey.SettingsWidgetTitle
+            SettingsPage.EPISODE_CARD_STYLE -> StringResourceKey.SettingsEpisodeCardStyleTitle
         },
     )
 

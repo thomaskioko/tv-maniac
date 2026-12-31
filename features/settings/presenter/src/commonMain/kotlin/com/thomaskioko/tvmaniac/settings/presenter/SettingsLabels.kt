@@ -46,6 +46,7 @@ public data class SettingsLabels(
     val fontSizePreview: String = "",
     val fontSizeReset: String = "",
     val posterStyle: PosterStyleLabels = PosterStyleLabels(),
+    val episodeCardStyle: EpisodeCardStyleLabels = EpisodeCardStyleLabels(),
     val widgetAppearance: WidgetAppearanceLabels = WidgetAppearanceLabels(),
     val privacyPolicy: String = "",
     val appName: String = "",
@@ -91,6 +92,21 @@ public data class PosterStyleLabels(
     val cornerClassic: String = "",
     val cornerRounded: String = "",
     val cornerPill: String = "",
+)
+
+public data class EpisodeCardStyleLabels(
+    val title: String = "",
+    val subtitle: String = "",
+    val sections: String = "",
+    val livePreview: String = "",
+    val previewDescription: String = "",
+    val styleDetailed: String = "",
+    val styleCompact: String = "",
+    val stylePoster: String = "",
+    val sampleEpisodeNumber: String = "",
+    val sampleEpisodeTitle: String = "",
+    val sampleOverview: String = "",
+    val sampleRuntime: String = "",
 )
 
 public data class WidgetAppearanceLabels(

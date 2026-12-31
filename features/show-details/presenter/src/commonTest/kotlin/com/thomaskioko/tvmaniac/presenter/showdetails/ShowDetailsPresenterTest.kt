@@ -444,6 +444,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             ),
             datastoreRepository = datastoreRepository,
             localizer = localizer,
+            dateTimeProvider = dateTimeProvider,
             episodeMarkEvents = DefaultEpisodeMarkEvents(),
             navigator = navigator,
             accountManager = accountManager,

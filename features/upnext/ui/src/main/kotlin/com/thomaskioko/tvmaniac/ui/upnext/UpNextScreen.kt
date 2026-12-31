@@ -44,7 +44,9 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.EmptyStateView
+import com.thomaskioko.tvmaniac.compose.components.EpisodeRowMenuItem
 import com.thomaskioko.tvmaniac.compose.components.LoadingIndicator
+import com.thomaskioko.tvmaniac.compose.components.ProgressEpisodeRow
 import com.thomaskioko.tvmaniac.compose.components.SelectableFilterChip
 import com.thomaskioko.tvmaniac.compose.components.SnackBarStyle
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
@@ -78,6 +80,7 @@ import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags.SCREEN_TEST_TAG
 import com.thomaskioko.tvmaniac.ui.upnext.preview.UpNextStatePreviewParameterProvider
 import io.github.thomaskioko.codegen.annotations.ScreenUi
 import io.github.thomaskioko.codegen.annotations.TabUi
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 
 @TabUi(presenter = UpNextPresenter::class, parentScope = ActivityScope::class)
@@ -283,11 +286,29 @@ private fun UpNextLoadedContent(
             key = { it.showId },
             contentType = { "UpNextItem" },
         ) { episode ->
-            UpNextListItem(
+            val menuItems = episode.menuItems.map { model ->
+                EpisodeRowMenuItem(model.item.name, model.label, model.isDestructive, model.startsGroup) {
+                    episode.episodeId?.let { onAction(UpNextAction.EpisodeMenuItemClicked(it, model.item)) }
+                }
+            }.toImmutableList()
+
+            ProgressEpisodeRow(
                 modifier = Modifier.animateItem(),
-                item = episode,
-                onItemClicked = { episode.episodeId?.let { onAction(UpNextEpisodeClicked(it)) } },
-                onShowTitleClicked = { onAction(OpenShow(it)) },
+                episodeId = episode.episodeId,
+                showName = episode.showName,
+                episodeNumber = episode.formattedEpisodeNumber,
+                remainingEpisodes = episode.remainingEpisodes,
+                runtime = episode.formattedRuntime,
+                episodeTitle = episode.episodeName,
+                imageUrl = episode.imageUrl,
+                watchedCount = episode.watchedCount,
+                totalCount = episode.totalCount,
+                watchedLabel = episode.watchedLabel,
+                menuItems = menuItems,
+                testTag = UpNextTestTags.episodeRow(episode.showId),
+                markWatchedTestTag = UpNextTestTags.watchedButton(episode.showId),
+                onClick = { episode.episodeId?.let { onAction(UpNextEpisodeClicked(it)) } },
+                onShowTitleClick = { onAction(OpenShow(episode.showId)) },
                 onMarkWatched = {
                     onAction(
                         MarkWatched(
@@ -297,9 +318,6 @@ private fun UpNextLoadedContent(
                             episodeNumber = episode.episodeNumber!!,
                         ),
                     )
-                },
-                onMenuItemClick = { item ->
-                    episode.episodeId?.let { onAction(UpNextAction.EpisodeMenuItemClicked(it, item)) }
                 },
                 onMarkWatchedLongPress = {
                     onAction(

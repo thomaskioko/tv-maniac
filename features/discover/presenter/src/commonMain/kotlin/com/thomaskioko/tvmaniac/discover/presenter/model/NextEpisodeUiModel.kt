@@ -15,4 +15,6 @@ public data class NextEpisodeUiModel(
     val isNew: Boolean,
     val rating: Double? = null,
     val voteCount: Long? = null,
+    val airDate: String? = null,
+    val watchedLabel: String? = null,
 )

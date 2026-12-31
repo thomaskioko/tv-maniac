@@ -90,6 +90,20 @@ internal class SettingsLabelsMapper(
             cornerRounded = localizer.getString(StringResourceKey.SettingsPosterCornerRounded),
             cornerPill = localizer.getString(StringResourceKey.SettingsPosterCornerPill),
         ),
+        episodeCardStyle = EpisodeCardStyleLabels(
+            title = localizer.getString(StringResourceKey.SettingsEpisodeCardStyleTitle),
+            subtitle = localizer.getString(StringResourceKey.SettingsEpisodeCardStyleDescription),
+            sections = localizer.getString(StringResourceKey.SettingsEpisodeCardStyleSections),
+            livePreview = localizer.getString(StringResourceKey.SettingsPosterLivePreview),
+            previewDescription = localizer.getString(StringResourceKey.CdEpisodeCardStylePreview),
+            styleDetailed = localizer.getString(StringResourceKey.LabelLayoutDetailed),
+            styleCompact = localizer.getString(StringResourceKey.LabelLayoutCompact),
+            stylePoster = localizer.getString(StringResourceKey.LabelLayoutPoster),
+            sampleEpisodeNumber = SAMPLE_EPISODE_NUMBER,
+            sampleEpisodeTitle = localizer.getString(StringResourceKey.SettingsEpisodeCardStyleSampleTitle),
+            sampleOverview = localizer.getString(StringResourceKey.SettingsEpisodeCardStyleSampleOverview),
+            sampleRuntime = SAMPLE_RUNTIME,
+        ),
         widgetAppearance = WidgetAppearanceLabels(
             title = localizer.getString(StringResourceKey.SettingsWidgetTitle),
             subtitle = localizer.getString(StringResourceKey.SettingsWidgetDescription),
@@ -147,4 +161,9 @@ internal class SettingsLabelsMapper(
 
     public fun rewatchSyncNotice(supportsRewatch: Boolean): String? =
         if (supportsRewatch) null else localizer.getString(StringResourceKey.LabelRewatchSimklFreeTier)
+
+    private companion object {
+        private const val SAMPLE_EPISODE_NUMBER = "S01 | E04"
+        private const val SAMPLE_RUNTIME = "45m"
+    }
 }

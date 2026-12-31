@@ -9,6 +9,8 @@ import com.thomaskioko.tvmaniac.presenter.showdetails.model.CastTab
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CrewDepartmentModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CrewMemberModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadge
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadgeType
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ProviderModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.SeasonModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowModel
@@ -89,6 +91,11 @@ internal val previewSeasonsEpisodesState = ShowDetailsSeasonsEpisodesState(
             isWatched = false,
             daysUntilAir = null,
             hasAired = true,
+            badge = EpisodeCardBadge(EpisodeCardBadgeType.UP_NEXT, "Up Next"),
+            airDate = "Jun 9, 2021",
+            overview = "Loki lands in the Time Variance Authority and has to answer for stealing the Tesseract.",
+            runtime = "51m",
+            rating = 8.1,
         ),
         ContinueTrackingEpisodeModel(
             episodeId = 122L,
@@ -102,10 +109,15 @@ internal val previewSeasonsEpisodesState = ShowDetailsSeasonsEpisodesState(
             isWatched = false,
             daysUntilAir = null,
             hasAired = true,
+            airDate = "Jun 16, 2021",
+            overview = "A new variant leaves the agents looking for help from the one who knows him best.",
+            runtime = "54m",
+            rating = 7.9,
         ),
     ),
     continueTrackingScrollIndex = 0,
     updatingEpisodeIds = persistentSetOf(),
+    cardStyleLabel = "Toggle list style",
 )
 
 internal val previewCastState = ShowDetailsCastState(

@@ -7,15 +7,18 @@ import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
+import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.data.featuredshows.api.FeaturedShowsRepository
 import com.thomaskioko.tvmaniac.data.featuredshows.api.interactor.FeaturedShowsInteractor
 import com.thomaskioko.tvmaniac.data.featuredshows.testing.FakeFeaturedShowsRepository
+import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.popularshows.api.PopularShowsInteractor
 import com.thomaskioko.tvmaniac.data.popularshows.api.PopularShowsRepository
 import com.thomaskioko.tvmaniac.data.popularshows.testing.FakePopularShowsRepository
+import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.data.topratedshows.testing.FakeTopRatedShowsRepository
 import com.thomaskioko.tvmaniac.data.trendingshows.testing.FakeTrendingShowsRepository
 import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingShowsInteractor
@@ -30,6 +33,7 @@ import com.thomaskioko.tvmaniac.discover.presenter.featured.DiscoverFeaturedPres
 import com.thomaskioko.tvmaniac.discover.presenter.featured.di.DiscoverFeaturedChildGraph
 import com.thomaskioko.tvmaniac.discover.presenter.startwatching.DiscoverStartWatchingPresenter
 import com.thomaskioko.tvmaniac.discover.presenter.startwatching.di.DiscoverStartWatchingChildGraph
+import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverEpisodeCheckClicked
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverUpNextPresenter
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.di.DiscoverUpNextChildGraph
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
@@ -38,8 +42,12 @@ import com.thomaskioko.tvmaniac.domain.discover.ObservePopularShowsInteractor
 import com.thomaskioko.tvmaniac.domain.discover.ObserveTopRatedShowsInteractor
 import com.thomaskioko.tvmaniac.domain.discover.ObserveTrendingShowsInteractor
 import com.thomaskioko.tvmaniac.domain.discover.ObserveUpcomingShowsInteractor
+import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.genre.GenreShowsInteractor
 import com.thomaskioko.tvmaniac.domain.startwatching.ObserveStartWatchingInteractor
+import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
+import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFactory
+import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
 import com.thomaskioko.tvmaniac.genre.FakeGenreRepository
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
@@ -51,12 +59,18 @@ import com.thomaskioko.tvmaniac.search.nav.SearchRoute
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingShow
 import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRepository
+import com.thomaskioko.tvmaniac.subscription.testing.FakeSubscriptionManager
 import com.thomaskioko.tvmaniac.topratedshows.data.api.TopRatedShowsInteractor
+import com.thomaskioko.tvmaniac.upnext.api.model.NextEpisodeWithShow
 import com.thomaskioko.tvmaniac.upnext.testing.FakeUpNextRepository
+import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -80,6 +94,8 @@ class DiscoverShowsPresenterTest : BaseLocalizerTest() {
     private val accountManager = FakeAccountManager()
     private val datastoreRepository = FakeDatastoreRepository()
     private val fakeLocalizer = FakeLocalizer()
+    private val episodeRepository = FakeEpisodeRepository()
+    private val episodeMarkEvents = DefaultEpisodeMarkEvents()
     private val dispatchers = AppCoroutineDispatchers(
         main = testDispatcher,
         io = testDispatcher,
@@ -560,6 +576,50 @@ class DiscoverShowsPresenterTest : BaseLocalizerTest() {
         ShowEntity(showId = 84958L, tmdbId = 84958L, title = "Loki", posterPath = "/loki.jpg", inLibrary = false)
     }.toImmutableList()
 
+    @Test
+    fun `should show the error and clear it once shown given the mark of an up next card fails`() = runTest {
+        upNextRepository.setNextEpisodesForWatchlist(
+            listOf(
+                NextEpisodeWithShow(
+                    showId = 1L,
+                    showName = "Test Show",
+                    showPoster = null,
+                    showStatus = "Ended",
+                    showYear = "2024",
+                    episodeId = 99L,
+                    episodeName = "Pilot",
+                    seasonId = 2L,
+                    seasonNumber = 1L,
+                    episodeNumber = 1L,
+                    runtime = 45L,
+                    stillPath = null,
+                    overview = "Overview",
+                    seasonCount = 1,
+                    episodeCount = 10,
+                    watchedCount = 0,
+                    totalCount = 10,
+                ),
+            ),
+        )
+        episodeRepository.setMarkEpisodeWatchedBehavior { throw IllegalStateException("save failed") }
+        val presenter = buildPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            presenter.upNextPresenter.dispatch(DiscoverEpisodeCheckClicked(episodeId = 99L))
+            testDispatcher.scheduler.advanceUntilIdle()
+            val message = expectMostRecentItem().message.shouldNotBeNull()
+            message.message shouldBe "save failed"
+
+            presenter.dispatch(MessageShown(message.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message.shouldBeNull()
+        }
+    }
+
     private fun buildPresenter(
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
         navigator: Navigator = NoOpNavigator(),
@@ -627,7 +687,25 @@ class DiscoverShowsPresenterTest : BaseLocalizerTest() {
                 override val discoverUpNextPresenter = DiscoverUpNextPresenter(
                     componentContext = componentContext,
                     navigator = navigator,
+                    datastoreRepository = datastoreRepository,
+                    localizer = fakeLocalizer,
+                    dateTimeProvider = FakeDateTimeProvider(),
+                    episodeMarkEvents = episodeMarkEvents,
                     observeUpNextInteractor = ObserveUpNextInteractor(upNextRepository),
+                    episodeTrackingFactory = testEpisodeTrackingFactory(
+                        navigator = navigator,
+                        episodeRepository = episodeRepository,
+                        datastoreRepository = datastoreRepository,
+                        ratingsRepository = FakeRatingsRepository(),
+                        subscriptionManager = FakeSubscriptionManager(),
+                        followedShowsRepository = FakeFollowedShowsRepository(),
+                        libraryRepository = FakeLibraryRepository(),
+                        appScopeLauncher = FakeAppScopeLauncher(scope = CoroutineScope(testDispatcher)),
+                        localizer = fakeLocalizer,
+                        errorToStringMapper = { throwable, _ -> throwable.message ?: "Test error" },
+                        logger = FakeLogger(),
+                        episodeMarkEvents = episodeMarkEvents,
+                    ),
                 )
             }
     }
