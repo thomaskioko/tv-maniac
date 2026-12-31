@@ -12,6 +12,9 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
@@ -208,6 +211,7 @@ class MarkWatchedAtInteractorTest {
             interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS))
 
             awaitItem() shouldBe marked
+            awaitItem() shouldBe saved
             expectNoEvents()
         }
     }
@@ -220,6 +224,40 @@ class MarkWatchedAtInteractorTest {
             interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS))
 
             awaitItem() shouldBe marked
+            awaitItem() shouldBe saved
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should send saved before the upload ends given a watched episode is marked again`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+        rewatchRepository.setAddEpisodeToSessionUploadBehavior { awaitCancellation() }
+
+        episodeMarkEvents.events.test {
+            val save = launch { interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS)) }
+            runCurrent()
+
+            awaitItem() shouldBe marked
+            awaitItem() shouldBe saved
+
+            save.cancel()
+            runCurrent()
+
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `should send failed given a watched episode is marked again and no rewatch is stored`() = runTest {
+        episodeRepository.setEpisodeById(testEpisode(isWatched = true))
+        rewatchRepository.setCanStartSession(false)
+
+        episodeMarkEvents.events.test {
+            interactor.executeSync(episodeParams(watchedAt = PICKED_MILLIS))
+
+            awaitItem() shouldBe marked
+            awaitItem() shouldBe failed
             expectNoEvents()
         }
     }
@@ -335,6 +373,7 @@ class MarkWatchedAtInteractorTest {
     )
 
     private val marked = EpisodeMarkEvent.Marked(showId = SHOW_ID, episodeId = EPISODE_ID)
+    private val saved = EpisodeMarkEvent.Saved(showId = SHOW_ID, episodeId = EPISODE_ID)
     private val failed = EpisodeMarkEvent.Failed(showId = SHOW_ID, episodeId = EPISODE_ID)
 
     private companion object {

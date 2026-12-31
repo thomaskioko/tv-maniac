@@ -89,6 +89,7 @@ graph TB
   end
   subgraph :i18n
     direction TB
+    :i18n:api[api]:::multiplatform
     :i18n:generator[generator]:::multiplatform
   end
 
@@ -137,10 +138,12 @@ graph TB
   :domain:episode --> :data:rewatch:api
   :domain:episode --> :data:user:api
   :domain:episode --> :domain:rewatch
+  :domain:episode --> :i18n:api
   :domain:rewatch --> :core:base
   :domain:rewatch --> :core:util:api
   :domain:rewatch --> :data:account-manager:api
   :domain:rewatch --> :data:rewatch:api
+  :i18n:api --> :i18n:generator
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

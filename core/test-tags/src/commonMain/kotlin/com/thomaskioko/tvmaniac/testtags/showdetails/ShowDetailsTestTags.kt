@@ -19,6 +19,7 @@ public object ShowDetailsTestTags {
     public const val SIMILAR_SHOWS_LIST_TEST_TAG: String = "show_details_similar_shows_list"
     public const val CONTINUE_TRACKING_SECTION_TEST_TAG: String = "show_details_continue_tracking_section"
     public const val CONTINUE_TRACKING_LIST_TEST_TAG: String = "show_details_continue_tracking_list"
+    public const val CONTINUE_TRACKING_CARD_STYLE_BUTTON_TEST_TAG: String = "show_details_continue_tracking_card_style_button"
     public const val WATCH_PROGRESS_SECTION_TEST_TAG: String = "show_details_watch_progress_section"
     public const val WATCH_PROGRESS_LIST_TEST_TAG: String = "show_details_watch_progress_list"
     public const val WATCH_PROVIDERS_SECTION_TEST_TAG: String = "show_details_watch_providers"
@@ -33,4 +34,5 @@ public object ShowDetailsTestTags {
     public fun continueTrackingCard(episodeId: Long): String = "show_details_continue_tracking_card_$episodeId"
     public fun continueTrackingMarkWatchedButton(episodeId: Long): String =
         "$CONTINUE_TRACKING_MARK_WATCHED_TAG_PREFIX$episodeId"
+    public fun continueTrackingMenuButton(episodeId: Long): String = "show_details_continue_tracking_menu_$episodeId"
 }

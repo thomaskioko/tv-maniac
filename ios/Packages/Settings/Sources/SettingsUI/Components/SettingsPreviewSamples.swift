@@ -131,6 +131,35 @@
             )
         }
 
+        static var episodeCardStyleNavItem: SettingsNavigationItem {
+            SettingsNavigationItem(
+                id: SettingsPageRoute.episodeCardStyle.rawValue,
+                icon: SettingsPageRoute.episodeCardStyle.iconName,
+                title: "Episode cards",
+                subtitle: "Choose how the next episode looks",
+                onTap: {}
+            )
+        }
+
+        static var episodeCardStyleItem: SettingsEpisodeCardStyleItem {
+            SettingsEpisodeCardStyleItem(
+                title: "Episode cards",
+                description: "Choose how the next episode looks",
+                sectionsLabel: "Shown on show details and Discover",
+                livePreviewLabel: "Live preview",
+                previewDescription: "Preview of the chosen episode card",
+                sampleEpisodeNumber: "S01 | E04",
+                sampleEpisodeTitle: "A New Beginning",
+                sampleOverview: "An old friend returns with news that changes everything.",
+                sampleRuntime: "45m",
+                style: .detailed,
+                options: ["Detailed", "Compact", "Poster"].map { label in
+                    SettingsPosterStyleOption(id: label, label: label, onSelect: {})
+                },
+                selectedOptionId: "Detailed"
+            )
+        }
+
         static var posterStyleItem: SettingsPosterStyleItem {
             SettingsPosterStyleItem(
                 title: "Poster style",

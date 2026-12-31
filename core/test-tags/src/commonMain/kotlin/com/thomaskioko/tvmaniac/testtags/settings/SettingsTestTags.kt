@@ -46,6 +46,8 @@ public object SettingsTestTags {
     public fun posterWidthChip(name: String): String = "settings_poster_width_chip_${name.lowercase()}"
     public fun landscapeWidthChip(name: String): String = "settings_landscape_width_chip_${name.lowercase()}"
     public fun posterCornerStyleChip(name: String): String = "settings_poster_corner_style_chip_${name.lowercase()}"
+    public const val EPISODE_CARD_STYLE_ROW_TEST_TAG: String = "settings_episode_card_style_row"
+    public fun episodeCardStyleChip(name: String): String = "settings_episode_card_style_chip_${name.lowercase()}"
     public const val WIDGET_APPEARANCE_ROW_TEST_TAG: String = "settings_widget_appearance_row"
     public const val WIDGET_APPEARANCE_LOCKED_TEST_TAG: String = "settings_widget_appearance_locked"
     public const val WIDGET_APPEARANCE_PREVIEW_TEST_TAG: String = "settings_widget_appearance_preview"

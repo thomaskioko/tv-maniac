@@ -9,6 +9,7 @@ public extension [EpisodeMenuItemModel] {
                 label: model.label,
                 isDestructive: model.isDestructive,
                 startsGroup: model.startsGroup,
+                testTag: EpisodeActionsTestTags.shared.menuItem(item: model.item.name),
                 action: { onItemClicked(model.item) }
             )
         }

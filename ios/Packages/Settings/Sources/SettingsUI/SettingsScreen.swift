@@ -17,6 +17,8 @@ public struct SettingsScreen<Theme: ThemeItem>: View {
         public let discoverSectionToggles: [SettingsToggleItem]
         public let posterStyleNavItem: SettingsNavigationItem
         public let posterStyleItem: SettingsPosterStyleItem
+        public let episodeCardStyleNavItem: SettingsNavigationItem
+        public let episodeCardStyleItem: SettingsEpisodeCardStyleItem
         public let behaviorToggles: [SettingsToggleItem]
         public let notificationToggles: [SettingsToggleItem]
         public let privacyToggles: [SettingsToggleItem]
@@ -40,6 +42,8 @@ public struct SettingsScreen<Theme: ThemeItem>: View {
             discoverSectionToggles: [SettingsToggleItem],
             posterStyleNavItem: SettingsNavigationItem,
             posterStyleItem: SettingsPosterStyleItem,
+            episodeCardStyleNavItem: SettingsNavigationItem,
+            episodeCardStyleItem: SettingsEpisodeCardStyleItem,
             behaviorToggles: [SettingsToggleItem],
             notificationToggles: [SettingsToggleItem],
             privacyToggles: [SettingsToggleItem],
@@ -62,6 +66,8 @@ public struct SettingsScreen<Theme: ThemeItem>: View {
             self.discoverSectionToggles = discoverSectionToggles
             self.posterStyleNavItem = posterStyleNavItem
             self.posterStyleItem = posterStyleItem
+            self.episodeCardStyleNavItem = episodeCardStyleNavItem
+            self.episodeCardStyleItem = episodeCardStyleItem
             self.behaviorToggles = behaviorToggles
             self.notificationToggles = notificationToggles
             self.privacyToggles = privacyToggles
@@ -141,12 +147,15 @@ public struct SettingsScreen<Theme: ThemeItem>: View {
                 toggles: state.layoutToggles,
                 discoverSectionsItem: state.discoverSectionsNavItem,
                 fontSizeItem: state.fontSizeItem,
-                posterStyleItem: state.posterStyleNavItem
+                posterStyleItem: state.posterStyleNavItem,
+                episodeCardStyleItem: state.episodeCardStyleNavItem
             )
         case .discoverSections:
             DiscoverSectionsPageView(toggles: state.discoverSectionToggles)
         case .posterStyle:
             PosterStylePageView(item: state.posterStyleItem)
+        case .episodeCardStyle:
+            EpisodeCardStylePageView(item: state.episodeCardStyleItem)
         case .widgetAppearance:
             WidgetAppearancePageView(item: state.widgetAppearanceItem)
         case .backup:
@@ -164,6 +173,9 @@ public struct SettingsScreen<Theme: ThemeItem>: View {
         }
         if route == .posterStyle {
             return state.posterStyleNavItem.title
+        }
+        if route == .episodeCardStyle {
+            return state.episodeCardStyleNavItem.title
         }
         for section in state.rootSections {
             if let item = section.items.first(where: { $0.id == route.rawValue }) {

@@ -4,7 +4,7 @@ import SwiftUI
 import XCTest
 
 class EpisodeRowMenuTest: XCTestCase {
-    func test_EpisodeRowMenu_StartsASectionAtEachItemThatStartsAGroup() {
+    func test_EpisodeRowMenu_StartsAGroupAtEachItemThatStartsOne() {
         let items = [
             EpisodeRowMenuItem(id: "MarkWatched", label: "Mark watched"),
             EpisodeRowMenuItem(id: "MarkSeason", label: "Mark season watched"),
@@ -15,7 +15,7 @@ class EpisodeRowMenuTest: XCTestCase {
         XCTAssertEqual(items.groups.map { $0.map(\.id) }, [["MarkWatched", "MarkSeason"], ["OpenShow"], ["StopTracking"]])
     }
 
-    func test_EpisodeRowMenu_HasNoSectionWithoutItems() {
+    func test_EpisodeRowMenu_HasNoGroupWithoutItems() {
         XCTAssertTrue([EpisodeRowMenuItem]().groups.isEmpty)
     }
 
