@@ -50,6 +50,18 @@ extension SettingsScreenTest {
     }
 
     @MainActor
+    func test_shouldKeepThePreviewSharpGivenSpoilersAreHidden() throws {
+        for style in [SwiftEpisodeCardStyle.compact, .poster] {
+            let images = try [false, true].map { hidesSpoilers in
+                let page = page(episodeCardStyleItem(style: style)).frame(width: 390).blurImage(hidesSpoilers)
+                return try XCTUnwrap(ImageRenderer(content: page).uiImage?.pngData())
+            }
+
+            XCTAssertEqual(images[0], images[1], "\(style)")
+        }
+    }
+
+    @MainActor
     func test_shouldShowTheNewCardAtOnceGivenReduceMotionIsOn() throws {
         try assertOldCardStays(false, reducesMotion: true)
     }

@@ -48,6 +48,7 @@ struct EpisodeCardStylePageView: View {
                 sample
             }
             .frame(minWidth: 0, maxWidth: .infinity)
+            .blurImage(false)
             .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.previewDescription)
