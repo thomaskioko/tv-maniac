@@ -69,13 +69,13 @@ struct ChangeLogTimeline: View {
     @ViewBuilder
     private func latestLabel(_ text: String?) -> some View {
         if let text {
-            label(text, fill: theme.colors.onSurface, content: theme.colors.background)
+            label(text, colors: LabelColors(container: theme.colors.onSurface, content: theme.colors.background))
         }
     }
 
     private func changeItem(_ change: ChangeLogScreen.Change) -> some View {
         VStack(alignment: .leading, spacing: theme.spacing.xxSmall) {
-            label(change.kindLabel, fill: fill(change.kind), content: theme.colors.scrim)
+            label(change.kindLabel, colors: change.kind.labelColors(in: theme.colors))
 
             Text(change.title)
                 .textStyle(theme.typography.titleMedium)
@@ -89,21 +89,13 @@ struct ChangeLogTimeline: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func label(_ text: String, fill: Color, content: Color) -> some View {
+    private func label(_ text: String, colors: LabelColors) -> some View {
         Text(text)
             .textStyle(theme.typography.labelSmall)
-            .foregroundStyle(content)
+            .foregroundStyle(colors.content)
             .padding(.horizontal, theme.spacing.xSmall)
             .padding(.vertical, theme.spacing.xxSmall)
-            .background(fill, in: RoundedRectangle(cornerRadius: theme.shapes.small))
-    }
-
-    private func fill(_ kind: ChangeLogScreen.Kind) -> Color {
-        switch kind {
-        case .new: theme.colors.success
-        case .improved: theme.colors.syncing
-        case .fixed: theme.colors.grey
-        }
+            .background(colors.container, in: RoundedRectangle(cornerRadius: theme.shapes.small))
     }
 
     private func rail(dotCentre: CGFloat, isFirst: Bool, isLast: Bool) -> some View {
@@ -141,5 +133,15 @@ private struct VersionCentreKey: PreferenceKey {
 
     static func reduce(value: inout Anchor<CGPoint>?, nextValue: () -> Anchor<CGPoint>?) {
         value = value ?? nextValue()
+    }
+}
+
+extension ChangeLogScreen.Kind {
+    func labelColors(in colors: TvManiacColorScheme) -> LabelColors {
+        switch self {
+        case .new: colors.greenLabel
+        case .improved: colors.blueLabel
+        case .fixed: colors.orangeLabel
+        }
     }
 }
