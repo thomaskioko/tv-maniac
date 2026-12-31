@@ -27,6 +27,9 @@ internal object MockData {
         episode_numbers = "10",
         season_numbers = "1",
         runtime = null,
+        logo_path = null,
+        textless_poster_path = null,
+        artwork_checked = 0,
         ratings = 8.1,
     )
 
@@ -51,6 +54,9 @@ internal object MockData {
             episode_numbers = "10",
             season_numbers = "1",
             runtime = null,
+            logo_path = null,
+            textless_poster_path = null,
+            artwork_checked = 0,
             ratings = 8.1,
         ),
         Tvshow(
@@ -70,6 +76,9 @@ internal object MockData {
             episode_numbers = "10",
             season_numbers = "1",
             runtime = null,
+            logo_path = null,
+            textless_poster_path = null,
+            artwork_checked = 0,
             ratings = 8.1,
         ),
     )

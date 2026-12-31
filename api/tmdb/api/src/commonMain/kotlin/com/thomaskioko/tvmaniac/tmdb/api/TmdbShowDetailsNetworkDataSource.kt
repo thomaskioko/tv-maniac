@@ -15,6 +15,13 @@ public interface TmdbShowDetailsNetworkDataSource {
     public suspend fun getShowDetails(id: Long): ApiResponse<TmdbShowDetailsResponse>
 
     /**
+     * Get the primary TV show details by id, with the logos and posters of the show in English or with no language.
+     *
+     * @param id TV show id
+     */
+    public suspend fun getShowDetailsWithImages(id: Long): ApiResponse<TmdbShowDetailsResponse>
+
+    /**
      * Get the similar TV shows.
      *
      * @param id TV show id

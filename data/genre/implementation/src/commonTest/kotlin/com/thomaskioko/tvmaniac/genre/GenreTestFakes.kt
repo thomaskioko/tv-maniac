@@ -78,6 +78,7 @@ internal class FakeTmdbDetailsSource : TmdbShowDetailsNetworkDataSource {
 
     override suspend fun getShowDetails(id: Long): ApiResponse<TmdbShowDetailsResponse> =
         detailsResponses[id] ?: ApiResponse.Error.HttpError(code = 404, errorBody = null, errorMessage = "not found")
+    override suspend fun getShowDetailsWithImages(id: Long): ApiResponse<TmdbShowDetailsResponse> = error("not configured")
     override suspend fun getSimilarShows(id: Long, page: Long): ApiResponse<TmdbShowResult> = error("not configured")
     override suspend fun getRecommendedShows(id: Long, page: Long): ApiResponse<TmdbShowResult> = error("not configured")
     override suspend fun getShowWatchProviders(id: Long): ApiResponse<WatchProvidersResult> = error("not configured")

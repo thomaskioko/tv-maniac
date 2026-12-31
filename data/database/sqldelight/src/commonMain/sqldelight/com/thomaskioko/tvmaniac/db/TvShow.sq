@@ -19,7 +19,10 @@ CREATE TABLE IF NOT EXISTS tvshow(
     ratings REAL NOT NULL,
     vote_count INTEGER NOT NULL,
     genres TEXT AS List<String>,
-    runtime INTEGER DEFAULT NULL
+    runtime INTEGER DEFAULT NULL,
+    logo_path TEXT DEFAULT NULL,
+    textless_poster_path TEXT DEFAULT NULL,
+    artwork_checked INTEGER NOT NULL DEFAULT 0
 );
 
 -- Create indexes for common lookups
@@ -56,6 +59,11 @@ ON CONFLICT(tmdb_id) DO UPDATE SET
     season_numbers = excluded.season_numbers,
     poster_path = excluded.poster_path,
     backdrop_path = excluded.backdrop_path;
+
+updateArtwork:
+UPDATE tvshow
+SET logo_path = :logoPath, textless_poster_path = :textlessPosterPath, artwork_checked = 1
+WHERE tmdb_id = :tmdbId;
 
 updateRuntime:
 UPDATE tvshow SET runtime = :runtime WHERE tmdb_id = :tmdbId;
@@ -106,6 +114,9 @@ SELECT
     tvshow.vote_count,
     tvshow.poster_path,
     tvshow.backdrop_path,
+    tvshow.logo_path,
+    tvshow.textless_poster_path,
+    tvshow.artwork_checked,
     tvshow.genres,
     tvshow.season_numbers,
     CASE WHEN followed_shows.id IS NOT NULL THEN 1 ELSE 0 END AS in_library
@@ -130,6 +141,9 @@ SELECT
     tvshow.vote_count,
     tvshow.poster_path,
     tvshow.backdrop_path,
+    tvshow.logo_path,
+    tvshow.textless_poster_path,
+    tvshow.artwork_checked,
     tvshow.genres,
     tvshow.season_numbers,
     show_tracked.in_library

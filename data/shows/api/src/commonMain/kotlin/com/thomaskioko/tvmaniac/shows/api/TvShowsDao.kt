@@ -9,6 +9,8 @@ public interface TvShowsDao {
 
     public fun upsert(list: List<ShowToPersist>)
 
+    public fun updateArtwork(tmdbId: Long, logoPath: String?, textlessPosterPath: String?)
+
     public fun upsertExternalId(tmdbId: Long, provider: Provider, externalId: String)
 
     public fun getTmdbIdsWithPoster(tmdbIds: List<Long>): Set<Long>

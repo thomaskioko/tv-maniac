@@ -45,6 +45,14 @@ public class DefaultTvShowsDao(
         }
     }
 
+    override fun updateArtwork(tmdbId: Long, logoPath: String?, textlessPosterPath: String?) {
+        tvShowQueries.updateArtwork(
+            logoPath = logoPath,
+            textlessPosterPath = textlessPosterPath,
+            tmdbId = Id(tmdbId),
+        )
+    }
+
     override fun upsertExternalId(tmdbId: Long, provider: Provider, externalId: String) {
         val showId = tvShowQueries.getShowIdByTmdbId(Id(tmdbId)).executeAsOneOrNull() ?: return
         externalIdQueries.insert(

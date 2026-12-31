@@ -14,6 +14,9 @@ public data class ShowDetails(
     val rating: Double,
     val isInLibrary: Boolean,
     val genres: List<String> = emptyList(),
+    val logoImageUrl: String? = null,
+    val textlessPosterImageUrl: String? = null,
+    val isArtworkChecked: Boolean = false,
 ) {
     public companion object {
         public val Empty: ShowDetails = ShowDetails(

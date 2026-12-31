@@ -5,11 +5,13 @@ import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.testing.integration.util.FixtureLoader
 import com.thomaskioko.tvmaniac.tmdb.api.model.EpisodesResponse
+import com.thomaskioko.tvmaniac.tmdb.api.model.ShowImagesResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbAggregateCreditsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbPersonResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbSeasonDetailsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowDetailsResponse
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -173,6 +175,58 @@ internal class TmdbResponseDecodingTest {
     }
 
     @Test
+    fun `should decode the logos and posters given show details with images`() = runTest {
+        val images = decodeShowImages(SHOW_IMAGES).shouldNotBeNull()
+
+        val logo = images.logos.single()
+        logo.filePath shouldBe "/logo.svg"
+        logo.language shouldBe "en"
+        logo.voteAverage shouldBe 5.3
+        images.posters.single().filePath shouldBe "/textless.jpg"
+    }
+
+    @Test
+    fun `should decode show details given the reply has no images`() = runTest {
+        decodeShowImages(images = null) shouldBe null
+    }
+
+    @Test
+    fun `should decode an image given the entry has no language and no rating`() = runTest {
+        val images = decodeShowImages(SHOW_IMAGES_WITHOUT_LANGUAGE).shouldNotBeNull()
+
+        images.logos.map { it.language } shouldBe listOf(null, null)
+        images.logos.map { it.voteAverage } shouldBe listOf(0.0, 0.0)
+        images.posters shouldBe emptyList()
+    }
+
+    @Test
+    fun `should ask for the images in English and with no language given show details with images`() = runTest {
+        var requested: Url? = null
+        val dataSource = DefaultTmdbShowDetailsNetworkDataSource(
+            httpClient = clientAnswering(SHOW_WITH_NEXT_EPISODE_MISSING_SHOW_ID) { requested = it },
+        )
+
+        dataSource.getShowDetailsWithImages(id = 1399)
+
+        requested?.encodedPath shouldBe "/3/tv/1399"
+        requested?.parameters?.get("append_to_response") shouldBe "credits,videos,images"
+        requested?.parameters?.get("include_image_language") shouldBe "en,null"
+    }
+
+    @Test
+    fun `should ask for no images given show details`() = runTest {
+        var requested: Url? = null
+        val dataSource = DefaultTmdbShowDetailsNetworkDataSource(
+            httpClient = clientAnswering(SHOW_WITH_NEXT_EPISODE_MISSING_SHOW_ID) { requested = it },
+        )
+
+        dataSource.getShowDetails(id = 1399)
+
+        requested?.parameters?.get("append_to_response") shouldBe "credits,videos"
+        requested?.parameters?.get("include_image_language") shouldBe null
+    }
+
+    @Test
     fun `should ask for the person with the tv credits given a person id`() = runTest {
         var requested: Url? = null
         val dataSource = DefaultTmdbPersonNetworkDataSource(
@@ -244,6 +298,16 @@ internal class TmdbResponseDecodingTest {
 
         person.tvCredits?.cast shouldBe null
         person.tvCredits?.crew shouldBe null
+    }
+
+    private suspend fun decodeShowImages(images: String?): ShowImagesResponse? {
+        val show = Json.parseToJsonElement(SHOW_WITH_NEXT_EPISODE_MISSING_SHOW_ID).jsonObject
+        val reply = images?.let { JsonObject(show + ("images" to Json.parseToJsonElement(it))) } ?: show
+        return DefaultTmdbShowDetailsNetworkDataSource(httpClient = clientAnswering(reply.toString()))
+            .getShowDetailsWithImages(id = 1399)
+            .shouldBeInstanceOf<ApiResponse.Success<TmdbShowDetailsResponse>>()
+            .body
+            .images
     }
 
     private suspend fun decodePerson(reply: String): TmdbPersonResponse =
@@ -392,6 +456,27 @@ internal class TmdbResponseDecodingTest {
                   }
                 ]
               }
+            }
+        """
+
+        const val SHOW_IMAGES = """
+            {
+              "logos": [
+                { "file_path": "/logo.svg", "iso_639_1": "en", "vote_average": 5.3, "width": 800 }
+              ],
+              "posters": [
+                { "file_path": "/textless.jpg", "iso_639_1": null, "vote_average": 5.1 }
+              ],
+              "backdrops": []
+            }
+        """
+
+        const val SHOW_IMAGES_WITHOUT_LANGUAGE = """
+            {
+              "logos": [
+                { "file_path": "/missing-language.png" },
+                { "file_path": "/null-language.png", "iso_639_1": null }
+              ]
             }
         """
 

@@ -5,9 +5,11 @@ import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
+import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.DatabaseTvShowsDao
 import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.FakeTmdbShowDetailsSource
 import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.FakeTraktShowsSource
 import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.ImmediateTransactionRunner
+import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.PathKeepingFormatterUtil
 import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.buildSeasonsResponse
 import com.thomaskioko.tvmaniac.data.showdetails.implementation.testing.buildTmdbShowDetailsResponse
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
@@ -15,11 +17,14 @@ import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.seasons.testing.FakeSeasonsDao
+import com.thomaskioko.tvmaniac.shows.api.ShowToPersist
+import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
 import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
+import com.thomaskioko.tvmaniac.tmdb.api.model.ShowImageResponse
+import com.thomaskioko.tvmaniac.tmdb.api.model.ShowImagesResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.ShowIds
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowResponse
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
-import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -265,14 +270,88 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
         season.image_url.shouldNotBeNull()
     }
 
-    private fun buildStore(): ShowDetailsStore = ShowDetailsStore(
+    @Test
+    fun `should save the logo and textless poster given a show with a trakt id`() = runTest(testDispatcher) {
+        tvShowsDao.setTraktIdForTmdbId(tmdbId = TMDB_ID, traktId = TRAKT_ID)
+        traktSource.setShowDetails(ApiResponse.Success(traktShow()))
+        setTmdbImages(IMAGES)
+
+        buildStore(DatabaseTvShowsDao(database, tvShowsDao)).fresh(TMDB_ID)
+
+        val show = showDetailsDao.getTvShow(TMDB_ID)
+        show.logo_path shouldBe LOGO_URL
+        show.textless_poster_path shouldBe TEXTLESS_POSTER_URL
+        show.artwork_checked shouldBe 1L
+    }
+
+    @Test
+    fun `should save the logo and textless poster given a show with no trakt id`() = runTest(testDispatcher) {
+        setTmdbImages(IMAGES)
+
+        buildStore(DatabaseTvShowsDao(database, tvShowsDao)).fresh(TMDB_ID)
+
+        val show = showDetailsDao.getTvShow(TMDB_ID)
+        show.logo_path shouldBe LOGO_URL
+        show.textless_poster_path shouldBe TEXTLESS_POSTER_URL
+        show.artwork_checked shouldBe 1L
+    }
+
+    @Test
+    fun `should keep the logo and textless poster given a later save from a list`() = runTest(testDispatcher) {
+        setTmdbImages(IMAGES)
+        val savingDao = DatabaseTvShowsDao(database, tvShowsDao)
+        buildStore(savingDao).fresh(TMDB_ID)
+
+        savingDao.upsert(
+            listOf(ShowToPersist(showId = null, tmdbId = Id(TMDB_ID), name = "Name from a list", overview = "", ratings = 1.0, voteCount = 1L)),
+        )
+
+        val show = showDetailsDao.getTvShow(TMDB_ID)
+        show.name shouldBe "Name from a list"
+        show.logo_path shouldBe LOGO_URL
+        show.textless_poster_path shouldBe TEXTLESS_POSTER_URL
+        show.artwork_checked shouldBe 1L
+    }
+
+    @Test
+    fun `should mark the artwork as checked given TMDB has no logo and no textless poster`() = runTest(testDispatcher) {
+        setTmdbImages(ShowImagesResponse())
+
+        buildStore(DatabaseTvShowsDao(database, tvShowsDao)).fresh(TMDB_ID)
+
+        val show = showDetailsDao.getTvShow(TMDB_ID)
+        show.logo_path shouldBe null
+        show.textless_poster_path shouldBe null
+        show.artwork_checked shouldBe 1L
+    }
+
+    private fun setTmdbImages(images: ShowImagesResponse) {
+        tmdbSource.setShowDetails(
+            ApiResponse.Success(buildTmdbShowDetailsResponse(id = TMDB_ID.toInt(), name = SHOW_NAME, images = images)),
+        )
+    }
+
+    private fun traktShow() = TraktShowResponse(
+        title = SHOW_NAME,
+        overview = "An overview",
+        language = "en",
+        status = "Ended",
+        firstAirDate = "2019-01-01",
+        rating = 8.1,
+        votes = 5000L,
+        airedEpisodes = 10L,
+        genres = listOf("drama"),
+        ids = ShowIds(trakt = TRAKT_ID, tmdb = TMDB_ID),
+    )
+
+    private fun buildStore(dao: TvShowsDao = tvShowsDao): ShowDetailsStore = ShowDetailsStore(
         traktRemoteDataSource = traktSource,
         tmdbRemoteDataSource = tmdbSource,
-        tvShowsDao = tvShowsDao,
+        tvShowsDao = dao,
         showDetailsDao = showDetailsDao,
         seasonDao = seasonsDao,
         showIdResolver = showIdResolver,
-        formatterUtil = FakeFormatterUtil(),
+        formatterUtil = PathKeepingFormatterUtil(),
         dateTimeProvider = FakeDateTimeProvider(),
         requestManagerRepository = requestManager,
         databaseTransactionRunner = ImmediateTransactionRunner,
@@ -283,5 +362,11 @@ internal class ShowDetailsStoreTest : BaseDatabaseTest() {
         private const val TMDB_ID = 9001L
         private const val TRAKT_ID = 1001L
         private const val SHOW_NAME = "Simkl Show"
+        private const val LOGO_URL = "https://image.tmdb.org/logo.png"
+        private const val TEXTLESS_POSTER_URL = "https://image.tmdb.org/textless.jpg"
+        private val IMAGES = ShowImagesResponse(
+            logos = listOf(ShowImageResponse(filePath = "/logo.svg", language = "en")),
+            posters = listOf(ShowImageResponse(filePath = "/textless.jpg")),
+        )
     }
 }

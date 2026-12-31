@@ -29,6 +29,21 @@ internal class DefaultTvShowsDaoTest : BaseDatabaseTest() {
     private val dao by lazy { DefaultTvShowsDao(database = database, dispatchers = dispatchers) }
 
     @Test
+    fun `should keep the saved artwork given a later save from a list`() = runTest(testDispatcher) {
+        val show = ShowToPersist(showId = null, tmdbId = Id<TmdbId>(TMDB_ID), name = SHOW_NAME, overview = "", ratings = 8.0, voteCount = 1000L)
+        dao.upsert(show)
+
+        dao.updateArtwork(tmdbId = TMDB_ID, logoPath = "/logo.png", textlessPosterPath = "/textless.jpg")
+        dao.upsert(listOf(show))
+        dao.upsertMerging(show)
+
+        val tvshow = database.tvShowQueries.tvshowByTmdbId(Id<TmdbId>(TMDB_ID)).executeAsOne()
+        tvshow.logo_path shouldBe "/logo.png"
+        tvshow.textless_poster_path shouldBe "/textless.jpg"
+        tvshow.artwork_checked shouldBe 1L
+    }
+
+    @Test
     fun `should upsert tvshow row and write trakt external id given showId is non-null`() = runTest(testDispatcher) {
         dao.upsert(
             ShowToPersist(

@@ -36,6 +36,9 @@ public class FakeTmdbShowDetailsNetworkDataSource(
     override suspend fun getShowDetails(id: Long): ApiResponse<TmdbShowDetailsResponse> =
         showDetailsResponses[id] ?: defaultDetailsResponse
 
+    override suspend fun getShowDetailsWithImages(id: Long): ApiResponse<TmdbShowDetailsResponse> =
+        getShowDetails(id)
+
     override suspend fun getSimilarShows(id: Long, page: Long): ApiResponse<TmdbShowResult> =
         error("FakeTmdbShowDetailsNetworkDataSource: getSimilarShows not configured")
 

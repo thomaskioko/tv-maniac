@@ -34,6 +34,9 @@ public class ObservableShowDetailsInteractor(
                     status = row.status,
                     isInLibrary = row.in_library == 1L,
                     genres = row.genres ?: emptyList(),
+                    logoImageUrl = row.logo_path,
+                    textlessPosterImageUrl = row.textless_poster_path,
+                    isArtworkChecked = row.artwork_checked == 1L,
                 )
             }
             .flowOn(dispatchers.io)

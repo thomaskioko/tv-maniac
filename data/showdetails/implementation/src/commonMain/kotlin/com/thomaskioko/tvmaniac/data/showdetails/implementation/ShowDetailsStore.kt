@@ -20,6 +20,8 @@ import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
 import com.thomaskioko.tvmaniac.shows.api.traktGenreName
 import com.thomaskioko.tvmaniac.shows.api.traktGenreNames
 import com.thomaskioko.tvmaniac.tmdb.api.TmdbShowDetailsNetworkDataSource
+import com.thomaskioko.tvmaniac.tmdb.api.model.logoFilePath
+import com.thomaskioko.tvmaniac.tmdb.api.model.textlessPosterFilePath
 import com.thomaskioko.tvmaniac.trakt.api.TraktShowsRemoteDataSource
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import com.thomaskioko.tvmaniac.util.api.FormatterUtil
@@ -51,7 +53,7 @@ public class ShowDetailsStore(
             val traktShow = traktRemoteDataSource.getShowDetails(traktId).getOrThrow()
             val tmdbId = traktShow.ids.tmdb
                 ?: throw SyncException(SyncError.Permanent.NotFound("Show ${traktShow.title} (trakt: $traktId) has no TMDB ID"))
-            val tmdbDetails = tmdbRemoteDataSource.getShowDetails(tmdbId).getOrThrow()
+            val tmdbDetails = tmdbRemoteDataSource.getShowDetailsWithImages(tmdbId).getOrThrow()
 
             ShowDetailsResponse(
                 name = traktShow.title,
@@ -66,12 +68,14 @@ public class ShowDetailsStore(
                 genres = traktShow.genres?.map(::traktGenreName),
                 posterPath = tmdbDetails.posterPath,
                 backdropPath = tmdbDetails.backdropPath,
+                logoPath = tmdbDetails.images?.logoFilePath(),
+                textlessPosterPath = tmdbDetails.images?.textlessPosterFilePath(),
                 tmdbSeasons = tmdbDetails.seasons,
                 tmdbId = tmdbId,
                 traktId = traktShow.ids.trakt,
             )
         } else {
-            val tmdbShow = tmdbRemoteDataSource.getShowDetails(tmdbShowId).getOrThrow()
+            val tmdbShow = tmdbRemoteDataSource.getShowDetailsWithImages(tmdbShowId).getOrThrow()
 
             ShowDetailsResponse(
                 name = tmdbShow.name,
@@ -86,6 +90,8 @@ public class ShowDetailsStore(
                 genres = tmdbShow.genres.flatMap { traktGenreNames(it.name) }.distinct(),
                 posterPath = tmdbShow.posterPath,
                 backdropPath = tmdbShow.backdropPath,
+                logoPath = tmdbShow.images?.logoFilePath(),
+                textlessPosterPath = tmdbShow.images?.textlessPosterFilePath(),
                 tmdbSeasons = tmdbShow.seasons,
                 tmdbId = tmdbShowId,
                 traktId = null,
@@ -115,6 +121,11 @@ public class ShowDetailsStore(
                         posterPath = response.posterPath?.let { formatterUtil.formatTmdbPosterPath(it) },
                         backdropPath = response.backdropPath?.let { formatterUtil.formatTmdbPosterPath(it) },
                     ),
+                )
+                tvShowsDao.updateArtwork(
+                    tmdbId = response.tmdbId,
+                    logoPath = response.logoPath?.let { formatterUtil.formatTmdbPosterPath(it) },
+                    textlessPosterPath = response.textlessPosterPath?.let { formatterUtil.formatTmdbPosterPath(it) },
                 )
 
                 val internalShowId = showIdResolver.showIdForTmdbId(tmdbShowId)

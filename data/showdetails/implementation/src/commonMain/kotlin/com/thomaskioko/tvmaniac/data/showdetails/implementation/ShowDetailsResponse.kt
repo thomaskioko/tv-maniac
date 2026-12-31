@@ -15,6 +15,8 @@ internal data class ShowDetailsResponse(
     val genres: List<String>?,
     val posterPath: String?,
     val backdropPath: String?,
+    val logoPath: String?,
+    val textlessPosterPath: String?,
     val tmdbSeasons: List<SeasonsResponse>,
     val tmdbId: Long,
     val traktId: Long?,

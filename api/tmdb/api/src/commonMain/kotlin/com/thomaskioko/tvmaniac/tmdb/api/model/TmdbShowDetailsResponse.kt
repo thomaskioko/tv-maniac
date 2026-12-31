@@ -27,4 +27,5 @@ public data class TmdbShowDetailsResponse(
     @SerialName("videos") var videos: VideosResponse,
     @SerialName("credits") var credits: CreditsResponse,
     @SerialName("original_language") var originalLanguage: String? = null,
+    @SerialName("images") var images: ShowImagesResponse? = null,
 )
