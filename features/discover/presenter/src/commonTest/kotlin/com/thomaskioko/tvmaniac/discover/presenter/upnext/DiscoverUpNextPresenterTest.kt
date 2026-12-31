@@ -349,6 +349,46 @@ class DiscoverUpNextPresenterTest : BaseLocalizerTest() {
         presenter.state.value.nextEpisodes.shouldBeEmpty()
     }
 
+    @Test
+    fun `should show the next episode in the same place given a card in the middle of the row is marked`() = runTest {
+        val first = episode().copy(showId = 2L, episodeId = 200L, lastWatchedAt = 30L)
+        val marked = episode().copy(lastWatchedAt = 20L)
+        val last = episode().copy(showId = 3L, episodeId = 300L, lastWatchedAt = 10L)
+        val presenter = showOnScreen(first, marked, last)
+        val next = nextEpisode().copy(lastWatchedAt = 40L)
+        episodeRepository.setMarkEpisodeWatchedBehavior { showEpisodes(first, next, last) }
+
+        tapCheck(presenter)
+        testDispatcher.scheduler.advanceTimeBy(800)
+        testDispatcher.scheduler.runCurrent()
+
+        presenter.episodeIds() shouldBe listOf(200L, 100L, 300L)
+    }
+
+    @Test
+    fun `should put a new show at its sorted place given the row keeps its order`() = runTest {
+        val first = episode().copy(showId = 2L, episodeId = 200L, lastWatchedAt = 30L)
+        val second = episode().copy(lastWatchedAt = 20L)
+        val presenter = showOnScreen(first, second)
+
+        showEpisodes(first, second, episode().copy(showId = 3L, episodeId = 300L, lastWatchedAt = 40L))
+        testDispatcher.scheduler.runCurrent()
+
+        presenter.episodeIds() shouldBe listOf(300L, 200L, 99L)
+    }
+
+    @Test
+    fun `should sort the row again given the sort changes`() = runTest {
+        val first = episode().copy(showId = 2L, episodeId = 200L, lastWatchedAt = 30L, firstAired = 1L)
+        val second = episode().copy(lastWatchedAt = 20L, firstAired = 2L)
+        val presenter = showOnScreen(first, second)
+
+        upNextRepository.saveUpNextSortOption("AIR_DATE")
+        testDispatcher.scheduler.runCurrent()
+
+        presenter.episodeIds() shouldBe listOf(99L, 200L)
+    }
+
     private fun tapCheck(presenter: DiscoverUpNextPresenter) {
         presenter.dispatch(DiscoverEpisodeCheckClicked(episodeId = 99L))
         testDispatcher.scheduler.runCurrent()
@@ -391,6 +431,8 @@ class DiscoverUpNextPresenterTest : BaseLocalizerTest() {
     private fun showEpisodes(vararg episodes: NextEpisodeWithShow) {
         upNextRepository.setNextEpisodesForWatchlist(episodes.toList())
     }
+
+    private fun DiscoverUpNextPresenter.episodeIds(): List<Long> = state.value.nextEpisodes.map { it.episodeId }
 
     private fun DiscoverUpNextPresenter.card(): NextEpisodeUiModel = state.value.nextEpisodes.single()
 

@@ -14,6 +14,7 @@ import com.thomaskioko.tvmaniac.discover.nav.scope.DiscoverChildScope
 import com.thomaskioko.tvmaniac.discover.presenter.model.DiscoverCardStyle
 import com.thomaskioko.tvmaniac.discover.presenter.model.NextEpisodeUiModel
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
+import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextResult
 import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.episodeCode
 import com.thomaskioko.tvmaniac.domain.episode.episodeScore
@@ -40,6 +41,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -71,14 +74,18 @@ public class DiscoverUpNextPresenter internal constructor(
             episodeMarkEvents = episodeMarkEvents,
             episodeIds = { result -> result.episodes.map { it.episodeId } },
             viewKey = { it.sortOption },
-        ),
+        ).runningReduce { previous, current ->
+            current.copy(list = current.list.keepOrderOf(previous.list))
+        }.map { (result, markedEpisodeIds) ->
+            result.episodes
+                .map { it.toUiModel(dateTimeProvider).withWatchedLabel(markedEpisodeIds) }
+                .toImmutableList()
+        },
         datastoreRepository.observeEpisodeCardStyle(),
         episodeTracking.updatingEpisodeIds,
-    ) { (result, markedEpisodeIds), cardStyle, updatingEpisodeIds ->
+    ) { nextEpisodes, cardStyle, updatingEpisodeIds ->
         initialState.copy(
-            nextEpisodes = result.episodes
-                .map { it.toUiModel(dateTimeProvider).withWatchedLabel(markedEpisodeIds) }
-                .toImmutableList(),
+            nextEpisodes = nextEpisodes,
             cardStyle = cardStyle.toDiscoverCardStyle(),
             updatingEpisodeIds = updatingEpisodeIds,
         )
@@ -137,6 +144,16 @@ public class DiscoverUpNextPresenter internal constructor(
         canOpenSeason = true,
         canOpenShow = true,
     )
+}
+
+private fun UpNextResult.keepOrderOf(previous: UpNextResult): UpNextResult {
+    if (sortOption != previous.sortOption) return this
+
+    val places = previous.episodes.withIndex().associate { (place, episode) -> episode.showId to place }
+    val (known, new) = episodes.withIndex().partition { it.value.showId in places }
+    val ordered = known.map { it.value }.sortedBy { places.getValue(it.showId) }.toMutableList()
+    new.forEach { (place, episode) -> ordered.add(place.coerceAtMost(ordered.size), episode) }
+    return copy(episodes = ordered)
 }
 
 private fun EpisodeCardStyle.toDiscoverCardStyle(): DiscoverCardStyle = when (this) {
