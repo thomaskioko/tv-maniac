@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,21 +59,23 @@ internal fun TintedPage(
     val context = LocalContext.current
     val theme = MaterialTheme.colorScheme
     val isDark = theme.background.luminance() <= 0.5f
-    val key = imageUrl?.let { TintKey(it, isDark) }
+    val tintKey = imageUrl?.let { TintKey(it, isDark) }
     var loaded by remember { mutableStateOf<Pair<TintKey, PageTint>?>(null) }
 
-    LaunchedEffect(key) {
-        loaded = key?.let {
-            val tint = savedTints[it] ?: loadTint(context, it, pickTint)?.also { picked -> savedTints.put(it, picked) }
+    LaunchedEffect(tintKey) {
+        loaded = tintKey?.let {
+            val tint = savedTints[it]
+                ?: loadTint(context = context, key = it, pickTint = pickTint)?.also { picked -> savedTints.put(it, picked) }
             tint?.let { picked -> it to picked }
         }
     }
 
-    val tint = key?.let { savedTints[it] ?: loaded?.takeIf { (shown, _) -> shown.isDark == isDark }?.second }
+    val tint = tintKey?.let { savedTints[it] ?: loaded?.takeIf { (shown, _) -> shown.isDark == isDark }?.second }
     val animationSpec = if (rememberReduceMotionEnabled()) snap<Color>() else tween(TINT_FADE_MILLIS)
-    val pageColors = (tint?.let(theme::tinted) ?: theme)
-        .pageColors()
-        .map { animateColorAsState(targetValue = it, animationSpec = animationSpec, label = "pageTint").value }
+    val targetColors = remember(theme, tint) { (tint?.let(theme::tinted) ?: theme).pageColors() }
+    val pageColors = key(isDark) {
+        targetColors.map { animateColorAsState(targetValue = it, animationSpec = animationSpec, label = "pageTint").value }
+    }
     val colorScheme = remember(theme, pageColors) { theme.withPageColors(pageColors) }
     val tvManiacColors = LocalTvManiacColorScheme.current
     val background = LocalBackgroundTheme.current
@@ -101,11 +104,11 @@ private suspend fun loadTint(
         .allowHardware(false)
         .memoryCachePolicy(CachePolicy.DISABLED)
         .build()
-    val result = context.imageLoader.execute(request) as? SuccessResult ?: return null
+    val loadedImage = context.imageLoader.execute(request) as? SuccessResult ?: return null
 
     return withContext(Dispatchers.Default) {
         val pixels = IntArray(SAMPLE_WIDTH * SAMPLE_HEIGHT)
-        result.drawable.toBitmap(SAMPLE_WIDTH, SAMPLE_HEIGHT)
+        loadedImage.drawable.toBitmap(SAMPLE_WIDTH, SAMPLE_HEIGHT)
             .getPixels(pixels, 0, SAMPLE_WIDTH, 0, 0, SAMPLE_WIDTH, SAMPLE_HEIGHT)
         pickTint(pixels, key.isDark)
     }

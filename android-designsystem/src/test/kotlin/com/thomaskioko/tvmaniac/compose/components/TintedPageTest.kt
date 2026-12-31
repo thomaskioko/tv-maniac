@@ -15,6 +15,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import coil.Coil
 import coil.ImageLoader
 import coil.intercept.Interceptor
+import coil.request.CachePolicy
 import coil.request.ErrorResult
 import coil.request.ImageRequest
 import coil.size.Dimension
@@ -91,6 +92,8 @@ internal class TintedPageTest {
 
         pageColors.primary shouldBe themeColors.primary
         pageColors.secondary shouldBe themeColors.secondary
+        pageColors.onPrimary shouldBe themeColors.onPrimary
+        pageColors.onSecondary shouldBe themeColors.onSecondary
         pageColors.onBackground shouldBe themeColors.onBackground
         pageColors.onSurface shouldBe themeColors.onSurface
         pageColors.onSurfaceVariant shouldBe themeColors.onSurfaceVariant
@@ -114,7 +117,7 @@ internal class TintedPageTest {
     }
 
     @Test
-    fun `should ask for a small image with readable pixels given an image`() {
+    fun `should ask for a small image with readable pixels outside the memory cache given an image`() {
         val asked = AtomicReference<Pair<ImageRequest, Size>?>(null)
         Coil.setImageLoader(
             ImageLoader.Builder(composeTestRule.activity)
@@ -134,6 +137,7 @@ internal class TintedPageTest {
         composeTestRule.waitUntil(TIMEOUT) { asked.get() != null }
         val (request, size) = asked.get()!!
         request.allowHardware shouldBe false
+        request.memoryCachePolicy shouldBe CachePolicy.DISABLED
         size shouldBe Size(Dimension(48), Dimension(72))
     }
 
@@ -234,12 +238,39 @@ internal class TintedPageTest {
     }
 
     @Test
-    fun `should keep the present tint without a redraw given a new image that has not loaded`() {
+    fun `should show the light theme at once given an open dark page changes to light`() {
+        checkThemeChange(from = Theme.DARK_THEME, to = Theme.LIGHT_THEME)
+    }
+
+    @Test
+    fun `should show the dark theme at once given an open light page changes to dark`() {
+        checkThemeChange(from = Theme.LIGHT_THEME, to = Theme.DARK_THEME)
+    }
+
+    @Test
+    fun `should show the saved tint at once given the theme changes back`() {
         showImage(composeTestRule.activity, Color.Blue)
         setPage()
         val tint = tintOf(Color.Blue, isDark = true)
         waitForTint(tint)
-        showImage(composeTestRule.activity, Color.Red, loaded = CompletableDeferred())
+        appTheme = Theme.LIGHT_THEME
+        waitForTint(tintOf(Color.Blue, isDark = false))
+        drawnBackgrounds.clear()
+
+        appTheme = Theme.DARK_THEME
+        composeTestRule.waitForIdle()
+
+        drawnBackgrounds.toSet() shouldBe setOf(Color(tint.background))
+    }
+
+    @Test
+    fun `should keep the present tint without a redraw until it loads given a new image`() {
+        showImage(composeTestRule.activity, Color.Blue)
+        setPage()
+        val tint = tintOf(Color.Blue, isDark = true)
+        waitForTint(tint)
+        val loaded = CompletableDeferred<Unit>()
+        showImage(composeTestRule.activity, Color.Red, loaded = loaded)
         drawnBackgrounds.clear()
 
         imageUrl = newImageUrl()
@@ -247,6 +278,8 @@ internal class TintedPageTest {
 
         pageColors.background shouldBe Color(tint.background)
         drawnBackgrounds shouldBe emptyList()
+        loaded.complete(Unit)
+        waitForTint(tintOf(Color.Red, isDark = true))
     }
 
     @Test
@@ -284,6 +317,30 @@ internal class TintedPageTest {
         appColors = TvManiacTheme.colorScheme
         surfaceOfTheApp = LocalBackgroundTheme.current.color
         drawnBackgrounds += MaterialTheme.colorScheme.background
+    }
+
+    private fun checkThemeChange(from: Theme, to: Theme) {
+        appTheme = from
+        showImage(composeTestRule.activity, Color.Blue)
+        setPage()
+        waitForTint(tintOf(Color.Blue, isDark = from.isDark))
+        val loaded = CompletableDeferred<Unit>()
+        showImage(composeTestRule.activity, Color.Blue, loaded = loaded)
+        drawnBackgrounds.clear()
+
+        appTheme = to
+        composeTestRule.waitForIdle()
+
+        drawnBackgrounds.toSet() shouldBe setOf(themeColors.background)
+        composeTestRule.mainClock.autoAdvance = false
+        loaded.complete(Unit)
+        advanceUntilTheFadeStarts()
+        composeTestRule.mainClock.advanceTimeBy(HALF_OF_THE_FADE)
+        val tinted = Color(tintOf(Color.Blue, isDark = to.isDark).background)
+        pageColors.background shouldNotBe themeColors.background
+        pageColors.background shouldNotBe tinted
+        composeTestRule.mainClock.advanceTimeBy(HALF_OF_THE_FADE * 2)
+        pageColors.background shouldBe tinted
     }
 
     private fun waitForTint(tint: PageTint) {
