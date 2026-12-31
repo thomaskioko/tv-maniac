@@ -189,7 +189,7 @@ class HoldWhileMarkedTest {
 
     @Test
     fun `should show the newest list without a label given it no longer holds the marked episode when it is collected again`() = runTest {
-        val marked = list.holdWhileMarked(episodeMarkEvents, MARKED_ROW_DURATION, episodeIds = { it })
+        val marked = list.holdWhileMarked(episodeMarkEvents, episodeIds = { it })
         val first = mutableListOf<MarkedList<List<Long>>>()
         val firstCollector = launch { marked.collect(first::add) }
         runCurrent()
@@ -224,7 +224,7 @@ class HoldWhileMarkedTest {
     @Test
     fun `should give the row a label given the episode is marked while the list loads again`() = runTest {
         val lists = MutableSharedFlow<List<Long>>()
-        val shown = show(lists.holdWhileMarked(episodeMarkEvents, MARKED_ROW_DURATION, episodeIds = { it }))
+        val shown = show(lists.holdWhileMarked(episodeMarkEvents, episodeIds = { it }))
 
         episodeMarkEvents.emit(Marked(showId = 1, episodeId = 1))
         lists.emit(FIRST_LIST)
@@ -394,7 +394,6 @@ class HoldWhileMarkedTest {
         val shown = source
             .holdWhileMarked(
                 episodeMarkEvents = episodeMarkEvents,
-                duration = MARKED_ROW_DURATION,
                 episodeIds = { listOf(1L, 2L) },
                 isMarkShown = { ids, markedId -> markedId in ids },
             )
@@ -406,7 +405,7 @@ class HoldWhileMarkedTest {
     private fun TestScope.show(
         viewKey: (List<Long>) -> Any? = { null },
     ): StateFlow<MarkedList<List<Long>>?> =
-        show(list.holdWhileMarked(episodeMarkEvents, MARKED_ROW_DURATION, episodeIds = { it }, viewKey = viewKey))
+        show(list.holdWhileMarked(episodeMarkEvents, episodeIds = { it }, viewKey = viewKey))
 
     private fun TestScope.show(marked: Flow<MarkedList<List<Long>>>): StateFlow<MarkedList<List<Long>>?> {
         val shown = marked.stateIn(backgroundScope, SharingStarted.Eagerly, null)

@@ -134,6 +134,7 @@ internal fun List<DomainTrailer>.toTrailerModels(): ImmutableList<TrailerModel> 
 internal fun ImmutableList<EpisodeDetails>.toContinueTrackingModels(
     showId: Long,
     markedEpisodeIds: Set<Long>,
+    showWatchedLabel: Boolean,
     localizer: Localizer,
     dateTimeProvider: DateTimeProvider,
 ): ImmutableList<ContinueTrackingEpisodeModel> {
@@ -143,7 +144,7 @@ internal fun ImmutableList<EpisodeDetails>.toContinueTrackingModels(
         episode.toContinueTrackingModel(showId, dateTimeProvider).copy(
             badge = episode.toBadge(isNext = index == nextIndex, localizer = localizer),
             isMarkPending = episode.id in markedEpisodeIds,
-            watchedLabel = if (episode.id in markedEpisodeIds) {
+            watchedLabel = if (showWatchedLabel && episode.id in markedEpisodeIds) {
                 localizer.watchedLabel(episodeCode(episode.seasonNumber, episode.episodeNumber), episode.name)
             } else {
                 null

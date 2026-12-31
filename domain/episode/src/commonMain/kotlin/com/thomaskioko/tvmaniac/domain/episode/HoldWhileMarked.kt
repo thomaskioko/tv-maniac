@@ -24,8 +24,8 @@ public data class MarkedList<T>(
 
 public fun <T> Flow<T>.holdWhileMarked(
     episodeMarkEvents: EpisodeMarkEvents,
-    duration: Duration,
     episodeIds: (T) -> List<Long?>,
+    duration: suspend () -> Duration = { MARKED_ROW_DURATION },
     viewKey: (T) -> Any? = { null },
     isMarkShown: (T, Long) -> Boolean = { list, markedId -> markedId !in episodeIds(list) },
 ): Flow<MarkedList<T>> {
@@ -41,7 +41,7 @@ public fun <T> Flow<T>.holdWhileMarked(
         var shown = newest
         var markedIds = unstoredIds.filterTo(mutableSetOf()) { it in episodeIds(shown) }.toSet()
         var listedIds = markedIds.filterTo(mutableSetOf()) { isMarkShown(newest, it) }.toSet()
-        var hold: Job? = if (markedIds.isEmpty()) null else launch { delay(duration) }
+        var hold: Job? = if (markedIds.isEmpty()) null else launch { delay(duration()) }
         var undoneMarkWait: Job? = null
         while (true) {
             send(MarkedList(shown, markedIds))
@@ -52,7 +52,7 @@ public fun <T> Flow<T>.holdWhileMarked(
                             markedIds = markedIds + event.episodeId
                             listedIds = listedIds - event.episodeId
                             hold?.cancel()
-                            hold = launch { delay(duration) }
+                            hold = launch { delay(duration()) }
                         }
                         is EpisodeMarkEvent.Saved -> if (event.episodeId in markedIds) {
                             undoneMarkWait?.cancel()

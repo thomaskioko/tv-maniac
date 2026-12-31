@@ -16,6 +16,7 @@ import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.core.view.launchUpdating
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
+import com.thomaskioko.tvmaniac.datastore.api.EpisodeCardStyle
 import com.thomaskioko.tvmaniac.datastore.api.SeasonSortOrder
 import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.MARKED_ROW_DURATION
@@ -31,9 +32,11 @@ import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
+import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowDetailsCardStyle
 import com.thomaskioko.tvmaniac.presenter.showdetails.toContinueTrackingModels
 import com.thomaskioko.tvmaniac.presenter.showdetails.toScrollIndex
 import com.thomaskioko.tvmaniac.presenter.showdetails.toSeasonModels
@@ -55,9 +58,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 @ChildPresenter(scope = ShowDetailsChildScope::class, parentScope = ShowDetailsRoute::class)
 @AssistedInject
@@ -75,7 +83,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
     private val accountManager: AccountManager,
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
-    datastoreRepository: DatastoreRepository,
+    private val datastoreRepository: DatastoreRepository,
     private val localizer: Localizer,
     private val dateTimeProvider: DateTimeProvider,
     episodeMarkEvents: EpisodeMarkEvents,
@@ -86,7 +94,10 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
     private val loadingState = ObservableLoadingCounter()
     private val episodeActionLoadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
-    private val _state = MutableStateFlow(ShowDetailsSeasonsEpisodesState())
+    private val cardStyleLock = Mutex()
+    private val _state = MutableStateFlow(
+        ShowDetailsSeasonsEpisodesState(cardStyleLabel = localizer.getString(StringResourceKey.CdToggleListStyle)),
+    )
     private val updatingEpisodeIdsState = MutableStateFlow(persistentSetOf<Long>())
     private val episodeTracking = episodeTrackingFactory.create(childContext(key = "EpisodeTracking"), uiMessageManager)
 
@@ -103,7 +114,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
         observeShowWatchProgressInteractor.flow,
         observeContinueTrackingInteractor.flow.holdWhileMarked(
             episodeMarkEvents = episodeMarkEvents,
-            duration = MARKED_ROW_DURATION,
+            duration = { datastoreRepository.observeEpisodeCardStyle().first().markedDuration },
             episodeIds = { episodes -> episodes.map { it.id } },
             isMarkShown = { episodes, markedId -> episodes.none { it.id == markedId && !it.isWatched } },
         ),
@@ -114,7 +125,8 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
         episodeActionLoadingState.observable,
         datastoreRepository.observeSeasonSortOrder(),
         episodeTracking.updatingEpisodeIds,
-    ) { seasons, progress, continueTracking, message, currentState, isRefreshing, unwatchingIds, isUnwatching, sortOrder, markingIds ->
+        datastoreRepository.observeEpisodeCardStyle(),
+    ) { seasons, progress, continueTracking, message, currentState, isRefreshing, unwatchingIds, isUnwatching, sortOrder, markingIds, cardStyle ->
         val seasonModels = seasons.toSeasonModels().let {
             if (sortOrder == SeasonSortOrder.NEWEST_FIRST) it.reversed().toImmutableList() else it
         }
@@ -128,6 +140,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
                 .toContinueTrackingModels(
                     showId = showId,
                     markedEpisodeIds = continueTracking.markedEpisodeIds,
+                    showWatchedLabel = cardStyle == EpisodeCardStyle.COMPACT,
                     localizer = localizer,
                     dateTimeProvider = dateTimeProvider,
                 )
@@ -140,6 +153,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
             updatingEpisodeIds = (unwatchingIds + markingIds).toImmutableSet(),
             isUpdating = isUnwatching || markingIds.isNotEmpty(),
             message = message,
+            cardStyle = cardStyle.toShowDetailsCardStyle(),
         )
     }.stateIn(
         scope = coroutineScope,
@@ -179,6 +193,12 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
 
             is ShowDetailsSeasonsEpisodesAction.EpisodeMenuItemClicked ->
                 rowTarget(action.episodeId)?.let { episodeTracking.onMenuItemClicked(it, action.item) }
+
+            ShowDetailsCardStyleToggled -> coroutineScope.launch {
+                cardStyleLock.withLock {
+                    datastoreRepository.saveEpisodeCardStyle(datastoreRepository.observeEpisodeCardStyle().first().next)
+                }
+            }
 
             is ShowDetailsMarkEpisodeUnwatched -> {
                 if (isMarkPending(action.episodeId)) return
@@ -235,6 +255,15 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
         canOpenShow = false,
     )
 
+    private fun EpisodeCardStyle.toShowDetailsCardStyle(): ShowDetailsCardStyle = when (this) {
+        EpisodeCardStyle.DETAILED -> ShowDetailsCardStyle.Detailed
+        EpisodeCardStyle.COMPACT -> ShowDetailsCardStyle.Compact
+        EpisodeCardStyle.POSTER -> ShowDetailsCardStyle.Poster
+    }
+
+    private val EpisodeCardStyle.markedDuration: Duration
+        get() = if (this == EpisodeCardStyle.COMPACT) MARKED_ROW_DURATION else MARKED_CARD_DURATION
+
     private fun observeAuthState() {
         coroutineScope.launch {
             accountManager.awaitStoredLogins()
@@ -278,6 +307,10 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
                     errorAction = ErrorAction.LoadShowDetails,
                 )
         }
+    }
+
+    private companion object {
+        private val MARKED_CARD_DURATION = 500.milliseconds
     }
 
     @AssistedFactory
