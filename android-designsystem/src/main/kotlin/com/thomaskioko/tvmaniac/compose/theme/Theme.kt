@@ -14,6 +14,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -163,6 +164,12 @@ public fun Theme.toColorScheme(isSystemInDarkTheme: Boolean): ColorScheme = when
 }
 
 @Immutable
+public data class LabelColors(
+    public val container: Color,
+    public val content: Color,
+)
+
+@Immutable
 public data class TvManiacColorScheme(
     public val material: ColorScheme,
     public val accent: Color,
@@ -176,7 +183,13 @@ public data class TvManiacColorScheme(
     public val scrim: Color,
     public val onScrim: Color,
     public val onError: Color,
-)
+) {
+    public val greenLabel: LabelColors get() = if (isLight) greenLabelOnLight else greenLabelOnDark
+    public val blueLabel: LabelColors get() = if (isLight) blueLabelOnLight else blueLabelOnDark
+    public val orangeLabel: LabelColors get() = if (isLight) orangeLabelOnLight else orangeLabelOnDark
+
+    private val isLight: Boolean get() = material.background.luminance() > 0.5f
+}
 
 public val LightTvManiacColorScheme: TvManiacColorScheme = TvManiacColorScheme(
     material = LightColorScheme,

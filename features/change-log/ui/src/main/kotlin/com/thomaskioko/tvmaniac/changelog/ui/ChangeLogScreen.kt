@@ -30,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
@@ -48,6 +47,7 @@ import com.thomaskioko.tvmaniac.changelog.presenter.ChangeLogRelease
 import com.thomaskioko.tvmaniac.changelog.presenter.ChangeLogState
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
+import com.thomaskioko.tvmaniac.compose.theme.LabelColors
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
@@ -263,14 +263,12 @@ private fun ChangeItem(
 @Composable
 private fun ChangeLogLabel(
     text: String,
-    colors: Pair<Color, Color>,
+    colors: LabelColors,
 ) {
-    val (container, content) = colors
-
     Surface(
         shape = MaterialTheme.shapes.small,
-        color = container,
-        contentColor = content,
+        color = colors.container,
+        contentColor = colors.content,
     ) {
         Text(
             text = text,
@@ -281,18 +279,17 @@ private fun ChangeLogLabel(
 }
 
 @Composable
-internal fun ChangeLogKind.labelColors(): Pair<Color, Color> {
-    val colors = TvManiacTheme.colorScheme
-    val container = when (this) {
-        ChangeLogKind.New -> colors.success
-        ChangeLogKind.Improved -> colors.syncing
-        ChangeLogKind.Fixed -> colors.grey
-    }
-    return container to colors.scrim
+internal fun ChangeLogKind.labelColors(): LabelColors = when (this) {
+    ChangeLogKind.New -> TvManiacTheme.colorScheme.greenLabel
+    ChangeLogKind.Improved -> TvManiacTheme.colorScheme.blueLabel
+    ChangeLogKind.Fixed -> TvManiacTheme.colorScheme.orangeLabel
 }
 
 @Composable
-internal fun latestLabelColors(): Pair<Color, Color> = MaterialTheme.colorScheme.onSurface to MaterialTheme.colorScheme.background
+internal fun latestLabelColors(): LabelColors = LabelColors(
+    container = MaterialTheme.colorScheme.onSurface,
+    content = MaterialTheme.colorScheme.background,
+)
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)
