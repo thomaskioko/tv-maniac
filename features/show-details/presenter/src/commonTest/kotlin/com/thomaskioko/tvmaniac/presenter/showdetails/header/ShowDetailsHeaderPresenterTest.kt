@@ -20,9 +20,11 @@ import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.data.rewatch.api.OpenRewatchSession
 import com.thomaskioko.tvmaniac.data.rewatch.api.RewatchStatus
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
+import com.thomaskioko.tvmaniac.data.showdetails.api.ShowDetailsRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRepository
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
+import com.thomaskioko.tvmaniac.db.TvshowDetails
 import com.thomaskioko.tvmaniac.domain.episode.DefaultEpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
 import com.thomaskioko.tvmaniac.domain.episode.ObserveEpisodesToMarkCountInteractor
@@ -71,6 +73,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -108,6 +116,21 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
     private val formatterUtil = FakeFormatterUtil()
     private val dateTimeProvider = FakeDateTimeProvider()
     private val navigator = FakeNavigator()
+
+    private val isAnsweringRequests = MutableStateFlow(true)
+    private val isDeliveringSavedChanges = MutableStateFlow(true)
+    private val heldShowDetailsRepository = object : ShowDetailsRepository by showDetailsRepository {
+        override suspend fun fetchShowDetails(id: Long, forceRefresh: Boolean) {
+            isAnsweringRequests.first { it }
+            showDetailsRepository.fetchShowDetails(id, forceRefresh)
+        }
+
+        override fun observeShowDetails(id: Long): Flow<TvshowDetails> =
+            showDetailsRepository.observeShowDetails(id).withIndex().map { (index, details) ->
+                if (index > 0) isDeliveringSavedChanges.first { it }
+                details
+            }
+    }
 
     @BeforeTest
     fun setUp() {
@@ -535,6 +558,166 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
         navigator.lastActivatedOverlay.shouldBeNull()
     }
 
+    @Test
+    fun `should show the logo and the textless poster given the artwork is checked`() = runTest {
+        showDetailsRepository.setShowDetailsResult(checkedShowDetails)
+
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.logoImageUrl shouldBe LOGO_URL
+            state.headerImageUrl shouldBe TEXTLESS_POSTER_URL
+        }
+    }
+
+    @Test
+    fun `should show the backdrop given the checked artwork has no textless poster`() = runTest {
+        showDetailsRepository.setShowDetailsResult(checkedShowDetails.copy(textless_poster_path = null))
+
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().headerImageUrl shouldBe BACKDROP_URL
+        }
+    }
+
+    @Test
+    fun `should show the backdrop given the artwork is not checked and the request fails`() = runTest {
+        showDetailsRepository.setShowDetailsResult(uncheckedShowDetails)
+        showDetailsRepository.setFetchError(IllegalStateException("No connection"))
+
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().headerImageUrl shouldBe BACKDROP_URL
+        }
+    }
+
+    @Test
+    fun `should show no header image given the artwork is not checked and show details are loading`() = runTest {
+        showDetailsRepository.setShowDetailsResult(uncheckedShowDetails)
+        isAnsweringRequests.value = false
+
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.runCurrent()
+
+            val state = expectMostRecentItem()
+            state.title shouldBe "Loki"
+            state.headerImageUrl.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `should keep the placeholder until the checked artwork arrives given the request succeeds first`() = runTest {
+        showDetailsRepository.setShowDetailsResult(uncheckedShowDetails)
+        isAnsweringRequests.value = false
+        isDeliveringSavedChanges.value = false
+
+        val presenter = buildPresenter()
+
+        presenter.state.map { it.headerImageUrl }.distinctUntilChanged().test {
+            testDispatcher.scheduler.runCurrent()
+            awaitItem().shouldBeNull()
+
+            showDetailsRepository.setShowDetailsResult(checkedShowDetails)
+            isAnsweringRequests.value = true
+            testDispatcher.scheduler.runCurrent()
+            expectNoEvents()
+
+            isDeliveringSavedChanges.value = true
+            testDispatcher.scheduler.runCurrent()
+            awaitItem() shouldBe TEXTLESS_POSTER_URL
+        }
+    }
+
+    @Test
+    fun `should show the textless poster given the request fails after the artwork was checked`() = runTest {
+        showDetailsRepository.setShowDetailsResult(checkedShowDetails)
+        showDetailsRepository.setFetchError(IllegalStateException("No connection"))
+
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().headerImageUrl shouldBe TEXTLESS_POSTER_URL
+        }
+    }
+
+    @Test
+    fun `should keep the backdrop until the artwork is checked given a refresh after a failed request`() = runTest {
+        showDetailsRepository.setShowDetailsResult(uncheckedShowDetails)
+        showDetailsRepository.setFetchError(IllegalStateException("No connection"))
+
+        val presenter = buildPresenter()
+
+        presenter.state.map { it.headerImageUrl }.distinctUntilChanged().test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem() shouldBe BACKDROP_URL
+
+            showDetailsRepository.setFetchError(null)
+            isAnsweringRequests.value = false
+            isDeliveringSavedChanges.value = false
+            presenter.refresh()
+            testDispatcher.scheduler.runCurrent()
+            expectNoEvents()
+
+            showDetailsRepository.setShowDetailsResult(checkedShowDetails)
+            isAnsweringRequests.value = true
+            testDispatcher.scheduler.runCurrent()
+            expectNoEvents()
+
+            isDeliveringSavedChanges.value = true
+            testDispatcher.scheduler.runCurrent()
+            awaitItem() shouldBe TEXTLESS_POSTER_URL
+        }
+    }
+
+    @Test
+    fun `should not bring the placeholder back given watch again is confirmed`() = runTest {
+        showDetailsRepository.setShowDetailsResult(uncheckedShowDetails.copy(in_library = 1))
+        showDetailsRepository.setFetchError(IllegalStateException("No connection"))
+        val rewatchStart = CompletableDeferred<Unit>()
+        rewatchRepository.setOpenSessionForShowBehavior { rewatchStart.await() }
+
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().headerImageUrl shouldBe BACKDROP_URL
+
+            presenter.dispatch(WatchAgainClicked)
+            presenter.dispatch(WatchAgainConfirmed)
+            testDispatcher.scheduler.runCurrent()
+
+            val state = expectMostRecentItem()
+            state.isRefreshing shouldBe true
+            state.headerImageUrl shouldBe BACKDROP_URL
+        }
+    }
+
+    @Test
+    fun `should show the backdrop given the request succeeds and leaves the artwork unchecked`() = runTest {
+        showDetailsRepository.setShowDetailsResult(uncheckedShowDetails)
+
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().headerImageUrl shouldBe BACKDROP_URL
+        }
+    }
+
     private fun buildPresenter(
         forceRefresh: Boolean = false,
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
@@ -565,11 +748,11 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
                 appScopeLauncher = FakeAppScopeLauncher(scope = appCoroutineScope),
             ),
             showDetailsInteractor = ShowDetailsInteractor(
-                showDetailsRepository = showDetailsRepository,
+                showDetailsRepository = heldShowDetailsRepository,
                 dispatchers = dispatchers,
             ),
             observableShowDetailsInteractor = ObservableShowDetailsInteractor(
-                showDetailsRepository = showDetailsRepository,
+                showDetailsRepository = heldShowDetailsRepository,
                 formatterUtil = formatterUtil,
                 dispatchers = dispatchers,
             ),
@@ -684,6 +867,16 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
 
     private companion object {
         private const val SHOW_ID = 84958L
+        private const val BACKDROP_URL = "/backdrop.jpg"
+        private const val LOGO_URL = "/logo.png"
+        private const val TEXTLESS_POSTER_URL = "/textless.jpg"
+
+        private val uncheckedShowDetails = tvShowDetails.copy(backdrop_path = BACKDROP_URL)
+        private val checkedShowDetails = uncheckedShowDetails.copy(
+            logo_path = LOGO_URL,
+            textless_poster_path = TEXTLESS_POSTER_URL,
+            artwork_checked = 1,
+        )
 
         private fun traktList(isShowInList: Boolean): UserList = UserList(
             id = 1L,
