@@ -4,12 +4,16 @@ import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
 import com.thomaskioko.tvmaniac.datastore.api.AutoBackupInterval
 import com.thomaskioko.tvmaniac.datastore.api.ImageQuality
 import com.thomaskioko.tvmaniac.settings.presenter.ThemeModel
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsEpisodeCardStyle
 import com.thomaskioko.tvmaniac.subscription.api.AccountType
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
 import com.thomaskioko.tvmaniac.testtags.settings.SettingsTestTags
 import org.junit.Test
 
 internal class SettingsFlowTest : BaseAppFlowTest() {
+
+    private val breakingBadTmdbId = 1396L
+    private val secondEpisodeTraktId = 73641L
 
     @Test
     fun givenSettings_whenLayoutRowClicked_thenPageOpensAndBackReturnsToRoot() = runAppFlowTest {
@@ -34,6 +38,42 @@ internal class SettingsFlowTest : BaseAppFlowTest() {
             .assertDoesNotExist(SettingsTestTags.GENERAL_LAYOUT_ROW_TEST_TAG)
             .clickBackButton()
             .assertDisplayed(SettingsTestTags.GENERAL_LAYOUT_ROW_TEST_TAG)
+    }
+
+    @Test
+    fun givenSettings_whenCompactEpisodeCardsChosen_thenShowDetailsShowsCompactCards() = runAppFlowTest {
+        scenarios.stubAuthenticatedSync()
+        rootRobot.dismissNotificationRationale()
+        discoverRobot.assertDiscoverScreenDisplayed()
+
+        homeRobot
+            .clickProfileTab()
+            .assertTabSelected(HomeTestTags.PROFILE_TAB)
+
+        profileRobot
+            .assertUserCardDisplayed("integration-test-user")
+            .clickSettingsButton()
+
+        settingsRobot
+            .assertSettingsScreenDisplayed()
+            .openEpisodeCardStylePage()
+            .assertEpisodeCardStyleSelected(SettingsEpisodeCardStyle.DETAILED)
+            .clickEpisodeCardStyleChip(SettingsEpisodeCardStyle.COMPACT)
+            .assertEpisodeCardStyleSelected(SettingsEpisodeCardStyle.COMPACT)
+            .clickBackButton()
+            .clickBackButton()
+            .clickBackButton()
+
+        homeRobot
+            .clickMyShowsTab()
+            .assertTabSelected(HomeTestTags.MY_SHOWS_TAB)
+
+        watchlistRobot.clickShowCard(breakingBadTmdbId)
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .assertContinueTrackingEpisodeDisplayed(secondEpisodeTraktId)
+            .assertContinueTrackingCompactCard(secondEpisodeTraktId)
     }
 
     @Test

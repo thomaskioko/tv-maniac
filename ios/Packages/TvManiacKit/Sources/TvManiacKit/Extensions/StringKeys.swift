@@ -22,6 +22,8 @@ public enum StringKey: String {
     case cd_clear_text
     case cd_connectivity_icon
     case cd_dismiss
+    case cd_episode_card_style_preview
+    case cd_episode_options
     case cd_expand_collapse
     case cd_filter
     case cd_list_options
@@ -238,6 +240,7 @@ public enum StringKey: String {
     case label_layout_detailed
     case label_layout_grid
     case label_layout_list
+    case label_layout_poster
     case label_layouts_locked_message
     case label_layouts_locked_title
     case label_library_filter_followed_only
@@ -570,6 +573,11 @@ public enum StringKey: String {
     case settings_blur_unwatched_title
     case settings_discover_sections_description
     case settings_discover_sections_title
+    case settings_episode_card_style_description
+    case settings_episode_card_style_sample_overview
+    case settings_episode_card_style_sample_title
+    case settings_episode_card_style_sections
+    case settings_episode_card_style_title
     case settings_font_size_description
     case settings_font_size_preview
     case settings_font_size_reset

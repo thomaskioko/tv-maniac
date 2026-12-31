@@ -99,6 +99,12 @@
     <string name="settings_poster_corner_classic">Klassisch</string>
     <string name="settings_poster_corner_rounded">Abgerundet</string>
     <string name="settings_poster_corner_pill">Pille</string>
+    <string name="settings_episode_card_style_title">Episodenkarten</string>
+    <string name="settings_episode_card_style_description">Aussehen der nächsten Episode wählen</string>
+    <string name="settings_episode_card_style_sections">In den Seriendetails und unter Entdecken zu sehen</string>
+    <string name="settings_episode_card_style_sample_title">Ein neuer Anfang</string>
+    <string name="settings_episode_card_style_sample_overview">Ein alter Freund kehrt mit Neuigkeiten zurück, die alles verändern.</string>
+    <string name="cd_episode_card_style_preview">Vorschau der ausgewählten Episodenkarte</string>
     <string name="settings_widget_title">Widget-Darstellung</string>
     <string name="settings_widget_description">Design Ihrer Startbildschirm-Widgets wählen</string>
     <string name="settings_widget_theme_label">Design</string>
@@ -559,6 +565,7 @@
     <string name="label_layout_list">Liste</string>
     <string name="label_layout_compact">Kompakt</string>
     <string name="label_layout_detailed">Detailliert</string>
+    <string name="label_layout_poster">Poster</string>
     <string name="label_layouts_locked_title">Kompakt und Detailliert sind Premium-Layouts</string>
     <string name="label_layouts_locked_message">Holen Sie sich Premium, um diese Layouts zu verwenden.</string>
 
@@ -707,6 +714,7 @@
     <string name="dialog_message_remove_every_watch">Damit wird jeder Eintrag zu \"%1$s\" aus deinem Verlauf entfernt.</string>
     <string name="cd_next_episode">Nächste Episode</string>
     <string name="cd_previous_episode">Vorherige Episode</string>
+    <string name="cd_episode_options">Episodenoptionen</string>
     <string name="title_go_to_episode">Zu Episode springen</string>
     <string name="title_choose_season">Staffel auswählen</string>
     <string name="label_picker_numbers">Nummern</string>

@@ -24,10 +24,12 @@ kmp_module(
         "//data/rewatch/api",
         "//data/user/api",
         "//domain/rewatch",
+        "//i18n/api",
     ],
     maven_deps = [
         "dev_zacsweers_metro_runtime",
         "org_jetbrains_kotlinx_kotlinx_coroutines_core",
+        "org_jetbrains_kotlinx_kotlinx_datetime",
     ],
     metro = True,
     opt_ins = [

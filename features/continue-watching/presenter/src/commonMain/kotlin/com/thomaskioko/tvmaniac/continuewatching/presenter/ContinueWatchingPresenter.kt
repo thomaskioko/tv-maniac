@@ -18,7 +18,6 @@ import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextSectionsInt
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveWatchlistSectionsInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
 import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
-import com.thomaskioko.tvmaniac.domain.episode.MARKED_ROW_DURATION
 import com.thomaskioko.tvmaniac.domain.episode.holdWhileMarked
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
@@ -118,13 +117,11 @@ public class ContinueWatchingPresenter internal constructor(
         episodeTracking.updatingEpisodeIds,
         userRefreshState.observable,
         observeWatchlistSectionsInteractor.flow,
-        kotlinx.coroutines.flow.combine(queryFlow, observeUpNextSectionsInteractor.flow, ::Pair)
+        observeUpNextSectionsInteractor.flow
             .holdWhileMarked(
-                events = episodeMarkEvents.events,
-                duration = MARKED_ROW_DURATION,
-                savingEpisodeIds = episodeTracking.updatingEpisodeIds,
-                episodeIds = { (_, sections) -> (sections.watchNext + sections.stale).map { it.episodeId } },
-                viewKey = { (query, _) -> query },
+                episodeMarkEvents = episodeMarkEvents,
+                episodeIds = { sections -> (sections.watchNext + sections.stale).map { it.episodeId } },
+                viewKey = { it.query },
             ),
         resolvedListStyle,
         repository.observeSortOption(),
@@ -134,7 +131,7 @@ public class ContinueWatchingPresenter internal constructor(
         watchlistLoadingState.observable,
     ) { updatingEpisodeIds, isUserRefreshing, watchlistSections, upNext, listStyle, sortOption, message, query, isSyncing, isLoading ->
         val sectionedItems = mapper.toSectionedItems(watchlistSections, sortOption)
-        val sectionedEpisodes = mapper.toSectionedEpisodes(upNext.list.second, sortOption)
+        val sectionedEpisodes = mapper.toSectionedEpisodes(upNext.list, sortOption)
         ContinueWatchingState(
             query = query,
             listStyle = listStyle,

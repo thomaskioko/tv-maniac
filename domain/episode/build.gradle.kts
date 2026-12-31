@@ -25,9 +25,11 @@ kotlin {
                 api(projects.data.rewatch.api)
                 api(projects.data.user.api)
                 api(projects.domain.rewatch)
+                api(projects.i18n.api)
 
                 implementation(projects.core.networkUtil.api)
                 implementation(projects.core.view)
+                implementation(libs.kotlinx.datetime)
             }
         }
 
@@ -45,6 +47,7 @@ kotlin {
                 implementation(projects.data.rewatch.testing)
                 implementation(projects.data.user.testing)
                 implementation(projects.core.util.testing)
+                implementation(projects.i18n.testing)
             }
         }
     }

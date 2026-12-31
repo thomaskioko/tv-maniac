@@ -9,7 +9,6 @@ swift_package_library(
         "//ios/Packages/DesignSystem",
         "//ios/Packages/Components",
         "//ios/Packages/Models",
-        "//ios/Packages/UpNext",
         "//ios/Packages/TvManiacKit",
         "//ios/Packages/Discover",
         "//ios/Packages/MyShows",

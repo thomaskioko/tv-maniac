@@ -9,6 +9,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ContinueTrackingEpisodeClicked
+import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsCardStyleToggled
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsEpisodeWatchedLongPressed
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsMarkEpisodeUnwatched
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsMarkEpisodeWatched
@@ -42,9 +43,16 @@ internal fun ShowDetailsSeasonEpisodesSection(
     onAction: (ShowDetailsSeasonsEpisodesAction) -> Unit,
 ) {
     ContinueTrackingSection(
-        modifier = Modifier.testTag(ShowDetailsTestTags.CONTINUE_TRACKING_SECTION_TEST_TAG),
+        modifier = if (state.continueTrackingEpisodes.isEmpty()) {
+            Modifier
+        } else {
+            Modifier.testTag(ShowDetailsTestTags.CONTINUE_TRACKING_SECTION_TEST_TAG)
+        },
         episodes = state.continueTrackingEpisodes,
         scrollIndex = state.continueTrackingScrollIndex,
+        cardStyle = state.cardStyle,
+        cardStyleLabel = state.cardStyleLabel,
+        onCardStyleClick = { onAction(ShowDetailsCardStyleToggled) },
         updatingEpisodeIds = state.updatingEpisodeIds,
         onEpisodeClick = { episode -> onAction(ContinueTrackingEpisodeClicked(episode.episodeId)) },
         onMenuItemClick = { episode, item ->

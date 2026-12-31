@@ -16,6 +16,9 @@ import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadge
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadgeType
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowDetailsCardStyle
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsDialogs
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsScaffold
@@ -44,6 +47,7 @@ import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSeasonEpisodes
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSimilarSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsTrailersSection
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -283,24 +287,62 @@ class ShowDetailsScreenScreenshotTest {
     }
 
     @Test
-    fun showDetailsContinueTrackingWatchedRow() {
-        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingWatchedRow") {
+    fun showDetailsContinueTrackingMarkedCard() {
+        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingMarkedCard") {
             TvManiacBackground {
-                WatchedRowSection()
+                MarkedCardSection()
             }
         }
     }
 
     @Test
-    fun showDetailsContinueTrackingWatchedRowLargeText() {
-        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingWatchedRowLargeText") {
+    fun showDetailsContinueTrackingMarkedCardLargeText() {
+        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingMarkedCardLargeText") {
             LargeText {
                 TvManiacBackground {
-                    WatchedRowSection()
+                    MarkedCardSection()
                 }
             }
         }
     }
+
+    @Test
+    fun showDetailsContinueTrackingPosterRow() {
+        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingPosterRow") {
+            TvManiacBackground {
+                Column {
+                    PosterCardSection(scrollIndex = 0)
+                    PosterCardSection(scrollIndex = 1)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsContinueTrackingSavingCard() {
+        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingSavingCard") {
+            TvManiacBackground {
+                MarkedCardSection(isMarkPending = false)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PosterCardSection(scrollIndex: Int) {
+    ContinueTrackingSection(
+        episodes = persistentListOf(
+            continueTrackingEpisode(number = 1).copy(isWatched = true, episodeTitle = "Pilot", runtime = "54m"),
+            continueTrackingEpisode(number = 2).copy(hasAired = false, daysUntilAir = 7, runtime = "45m"),
+        ),
+        scrollIndex = scrollIndex,
+        cardStyle = ShowDetailsCardStyle.Poster,
+        cardStyleLabel = "Toggle list style",
+        onCardStyleClick = {},
+        onEpisodeClick = {},
+        onMarkWatched = {},
+        onMenuItemClick = { _, _ -> },
+    )
 }
 
 @Composable
@@ -309,17 +351,26 @@ private fun LargeText(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun WatchedRowSection() {
+private fun MarkedCardSection(isMarkPending: Boolean = true) {
     Column {
         ContinueTrackingSection(
             episodes = persistentListOf(
-                continueTrackingEpisode(number = 1).copy(watchedLabel = "Watched S01E01 · Glorious Purpose"),
+                continueTrackingEpisode(number = 1).copy(
+                    isWatched = true,
+                    isMarkPending = isMarkPending,
+                    watchedLabel = "Watched S01E01 · Pilot".takeIf { isMarkPending },
+                    badge = EpisodeCardBadge(EpisodeCardBadgeType.WATCHED, "Watched"),
+                ),
                 continueTrackingEpisode(number = 2),
             ),
             scrollIndex = 0,
+            cardStyle = ShowDetailsCardStyle.Compact,
+            cardStyleLabel = "Toggle list style",
+            onCardStyleClick = {},
             onEpisodeClick = {},
             onMarkWatched = {},
             onMenuItemClick = { _, _ -> },
+            updatingEpisodeIds = persistentSetOf(1L),
         )
     }
 }

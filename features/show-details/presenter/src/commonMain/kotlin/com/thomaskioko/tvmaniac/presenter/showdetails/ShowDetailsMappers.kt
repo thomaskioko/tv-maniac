@@ -1,5 +1,10 @@
 package com.thomaskioko.tvmaniac.presenter.showdetails
 
+import com.thomaskioko.tvmaniac.domain.episode.episodeCode
+import com.thomaskioko.tvmaniac.domain.episode.episodeScore
+import com.thomaskioko.tvmaniac.domain.episode.formatAirDate
+import com.thomaskioko.tvmaniac.domain.episode.runtimeLabel
+import com.thomaskioko.tvmaniac.domain.episode.watchedLabel
 import com.thomaskioko.tvmaniac.domain.showdetails.model.CrewDepartment
 import com.thomaskioko.tvmaniac.domain.showdetails.model.groupByDepartment
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
@@ -10,11 +15,14 @@ import com.thomaskioko.tvmaniac.presenter.showdetails.model.CastModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CrewDepartmentModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.CrewMemberModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadge
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadgeType
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ProviderModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.SeasonModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.TrailerModel
 import com.thomaskioko.tvmaniac.seasondetails.api.model.EpisodeDetails
+import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import com.thomaskioko.tvmaniac.domain.showdetails.model.Casts as DomainCasts
@@ -121,8 +129,27 @@ internal fun List<DomainTrailer>.toTrailerModels(): ImmutableList<TrailerModel> 
         )
     }.toImmutableList()
 
-internal fun ImmutableList<EpisodeDetails>.toContinueTrackingModels(showId: Long): ImmutableList<ContinueTrackingEpisodeModel> =
-    map { it.toContinueTrackingModel(showId) }.toImmutableList()
+internal fun ImmutableList<EpisodeDetails>.toContinueTrackingModels(
+    showId: Long,
+    markedEpisodeIds: Set<Long>,
+    showWatchedLabel: Boolean,
+    localizer: Localizer,
+    dateTimeProvider: DateTimeProvider,
+): ImmutableList<ContinueTrackingEpisodeModel> {
+    val episodes = map { if (it.id in markedEpisodeIds) it.copy(isWatched = true) else it }.toImmutableList()
+    val nextIndex = episodes.toScrollIndex()
+    return episodes.mapIndexed { index, episode ->
+        episode.toContinueTrackingModel(showId, dateTimeProvider).copy(
+            badge = episode.toBadge(isNext = index == nextIndex, localizer = localizer),
+            isMarkPending = episode.id in markedEpisodeIds,
+            watchedLabel = if (showWatchedLabel && episode.id in markedEpisodeIds) {
+                localizer.watchedLabel(episodeCode(episode.seasonNumber, episode.episodeNumber), episode.name)
+            } else {
+                null
+            },
+        )
+    }.toImmutableList()
+}
 
 internal fun ImmutableList<EpisodeDetails>.toScrollIndex(): Int {
     val nextAfterLastWatched = indexOfLast { it.isWatched } + 1
@@ -131,7 +158,10 @@ internal fun ImmutableList<EpisodeDetails>.toScrollIndex(): Int {
     return indexOfFirst { !it.isWatched }.coerceAtLeast(0)
 }
 
-private fun EpisodeDetails.toContinueTrackingModel(showId: Long): ContinueTrackingEpisodeModel {
+private fun EpisodeDetails.toContinueTrackingModel(
+    showId: Long,
+    dateTimeProvider: DateTimeProvider,
+): ContinueTrackingEpisodeModel {
     val seasonStr = "S${seasonNumber.toString().padStart(2, '0')}"
     val episodeStr = "E${episodeNumber.toString().padStart(2, '0')}"
     return ContinueTrackingEpisodeModel(
@@ -146,7 +176,17 @@ private fun EpisodeDetails.toContinueTrackingModel(showId: Long): ContinueTracki
         isWatched = isWatched,
         daysUntilAir = daysUntilAir,
         hasAired = hasAired,
+        airDate = firstAired?.let(dateTimeProvider::formatAirDate),
+        overview = overview.ifBlank { null },
+        runtime = runtimeLabel(runtime),
+        rating = episodeScore(voteAverage),
     )
+}
+
+private fun EpisodeDetails.toBadge(isNext: Boolean, localizer: Localizer): EpisodeCardBadge? = when {
+    isWatched -> EpisodeCardBadge(EpisodeCardBadgeType.WATCHED, localizer.getString(StringResourceKey.LabelWatched))
+    isNext && hasAired -> EpisodeCardBadge(EpisodeCardBadgeType.UP_NEXT, localizer.getString(StringResourceKey.LabelDiscoverUpNext))
+    else -> null
 }
 
 private fun String.localizeStatus(localizer: Localizer): String {

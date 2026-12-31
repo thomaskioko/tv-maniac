@@ -45,6 +45,8 @@ public struct SettingsView: View {
             discoverSectionToggles: discoverSectionToggles,
             posterStyleNavItem: posterStyleNavItem,
             posterStyleItem: posterStyleItem,
+            episodeCardStyleNavItem: episodeCardStyleNavItem,
+            episodeCardStyleItem: episodeCardStyleItem,
             behaviorToggles: behaviorToggles,
             notificationToggles: notificationToggles,
             privacyToggles: privacyToggles,

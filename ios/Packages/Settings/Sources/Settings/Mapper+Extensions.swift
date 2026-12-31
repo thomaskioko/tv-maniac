@@ -35,6 +35,9 @@ public extension SettingsPage {
         if self == SettingsPage.posterStyle {
             return .posterStyle
         }
+        if self == SettingsPage.episodeCardStyle {
+            return .episodeCardStyle
+        }
         if self == SettingsPage.backup {
             return .backup
         }

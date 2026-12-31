@@ -15,6 +15,7 @@ import com.thomaskioko.tvmaniac.datastore.api.AutoBackupInterval
 import com.thomaskioko.tvmaniac.datastore.api.BackupFileName
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.api.DiscoverSection
+import com.thomaskioko.tvmaniac.datastore.api.EpisodeCardStyle
 import com.thomaskioko.tvmaniac.datastore.api.ImageQuality
 import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.datastore.api.PosterCornerStyle
@@ -78,6 +79,17 @@ public class DefaultDatastoreRepository(
     override fun observeCastListStyle(): Flow<ListStyle> =
         dataStore.data.map { preferences ->
             ListStyle.entries.find { it.name == preferences[KEY_CAST_LIST_STYLE] } ?: ListStyle.GRID
+        }
+
+    override suspend fun saveEpisodeCardStyle(style: EpisodeCardStyle) {
+        dataStore.edit { preferences ->
+            preferences[KEY_EPISODE_CARD_STYLE] = style.name
+        }
+    }
+
+    override fun observeEpisodeCardStyle(): Flow<EpisodeCardStyle> =
+        dataStore.data.map { preferences ->
+            EpisodeCardStyle.entries.find { it.name == preferences[KEY_EPISODE_CARD_STYLE] } ?: EpisodeCardStyle.DETAILED
         }
 
     override suspend fun saveImageQuality(quality: ImageQuality) {
@@ -571,6 +583,7 @@ public class DefaultDatastoreRepository(
         public val KEY_LANGUAGE: Preferences.Key<String> = stringPreferencesKey("app_language")
         public val KEY_LIST_STYLE: Preferences.Key<String> = stringPreferencesKey("list_style")
         public val KEY_CAST_LIST_STYLE: Preferences.Key<String> = stringPreferencesKey("cast_list_style")
+        public val KEY_EPISODE_CARD_STYLE: Preferences.Key<String> = stringPreferencesKey("episode_card_style")
         public val KEY_IMAGE_QUALITY: Preferences.Key<String> = stringPreferencesKey("image_quality")
         public val KEY_OPEN_TRAILERS_IN_YOUTUBE: Preferences.Key<Boolean> = booleanPreferencesKey("open_trailers_in_youtube")
         public val KEY_INCLUDE_SPECIALS: Preferences.Key<Boolean> = booleanPreferencesKey("include_specials")

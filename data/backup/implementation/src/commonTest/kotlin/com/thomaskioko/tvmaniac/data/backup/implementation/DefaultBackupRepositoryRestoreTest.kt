@@ -16,6 +16,7 @@ import com.thomaskioko.tvmaniac.data.backup.api.model.RestoreResult
 import com.thomaskioko.tvmaniac.data.backup.testing.FakeBackupDestination
 import com.thomaskioko.tvmaniac.data.backup.testing.FakeRestoredListWriter
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
+import com.thomaskioko.tvmaniac.datastore.api.EpisodeCardStyle
 import com.thomaskioko.tvmaniac.datastore.api.ListStyle
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
@@ -434,6 +435,42 @@ internal class DefaultBackupRepositoryRestoreTest : BaseDatabaseTest() {
 
         datastoreRepository.observeCastListStyle().first() shouldBe ListStyle.LIST
         datastoreRepository.observeListStyle().first() shouldBe ListStyle.GRID
+    }
+
+    @Test
+    fun `should restore the episode card style given the file has one`() = runTest(testDispatcher) {
+        datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.POSTER)
+        val source = fileWith(BackupJson.encode(repository.createBackup()))
+        datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
+
+        repository.restoreBackup(source)
+
+        datastoreRepository.observeEpisodeCardStyle().first() shouldBe EpisodeCardStyle.POSTER
+    }
+
+    @Test
+    fun `should keep the episode card style given the file has none`() = runTest(testDispatcher) {
+        datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
+        val source = fileWith(
+            """{"version": 1, "createdAt": "now", "appVersion": "1.0", "shows": [], "preferences": {}}""",
+        )
+
+        repository.restoreBackup(source).shouldBeInstanceOf<RestoreResult.Restored>()
+
+        datastoreRepository.observeEpisodeCardStyle().first() shouldBe EpisodeCardStyle.COMPACT
+    }
+
+    @Test
+    fun `should keep the episode card style and restore the rest given the file has an unknown style`() = runTest(testDispatcher) {
+        datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
+        val source = fileWith(
+            """{"version": 1, "createdAt": "now", "appVersion": "1.0", "shows": [], "preferences": {"episodeCardStyle": "MOSAIC", "castListStyle": "LIST"}}""",
+        )
+
+        repository.restoreBackup(source).shouldBeInstanceOf<RestoreResult.Restored>()
+
+        datastoreRepository.observeEpisodeCardStyle().first() shouldBe EpisodeCardStyle.COMPACT
+        datastoreRepository.observeCastListStyle().first() shouldBe ListStyle.LIST
     }
 
     @Test
