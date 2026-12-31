@@ -31,13 +31,16 @@ internal enum class DefaultTestDevices(val spec: String) {
 public fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.captureMultiDevice(
     name: String,
     shouldCompareDarkMode: Boolean = true,
+    themes: List<Theme> = defaultThemes(shouldCompareDarkMode),
+    beforeCapture: (Theme) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     DefaultTestDevices.entries.forEach {
         this.captureMultiTheme(
             deviceSpec = it.spec,
             name = name,
-            shouldCompareDarkMode = shouldCompareDarkMode,
+            themes = themes,
+            beforeCapture = beforeCapture,
             content = content,
         )
     }
@@ -50,24 +53,22 @@ public fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A
     captureMultiTheme(name = name, deviceSpec = RobolectricDeviceQualifiers.MediumTablet, content = content)
 }
 
-/** Takes two screenshots combining light/dark themes. */
+private fun defaultThemes(shouldCompareDarkMode: Boolean): List<Theme> =
+    if (shouldCompareDarkMode) listOf(Theme.DARK_THEME, Theme.LIGHT_THEME) else listOf(Theme.LIGHT_THEME)
+
+/** Takes one screenshot for each theme, light and dark by default. */
 internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.captureMultiTheme(
     name: String,
     deviceSpec: String,
     overrideFileName: String? = null,
-    shouldCompareDarkMode: Boolean = true,
+    themes: List<Theme> = defaultThemes(shouldCompareDarkMode = true),
+    beforeCapture: (Theme) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     // Set qualifiers from specs
     RuntimeEnvironment.setQualifiers(deviceSpec)
 
-    val themes = if (shouldCompareDarkMode) {
-        listOf(Theme.DARK_THEME to "dark", Theme.LIGHT_THEME to "light")
-    } else {
-        listOf(Theme.LIGHT_THEME to "light")
-    }
-
-    var appTheme by mutableStateOf(themes.first().first)
+    var appTheme by mutableStateOf(themes.first())
 
     this.setContent {
         CompositionLocalProvider(
@@ -81,11 +82,13 @@ internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule
         }
     }
 
-    themes.forEach { (theme, themeDesc) ->
+    themes.forEach { theme ->
         appTheme = theme
         this.waitForIdle()
+        beforeCapture(theme)
 
         val filename = overrideFileName ?: name
+        val themeDesc = theme.name.removeSuffix("_THEME").lowercase()
 
         this.onRoot()
             .captureRoboImage(

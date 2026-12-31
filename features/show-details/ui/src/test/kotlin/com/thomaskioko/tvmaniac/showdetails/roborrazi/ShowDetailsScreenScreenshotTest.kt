@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -25,6 +28,8 @@ import coil.intercept.Interceptor
 import coil.request.SuccessResult
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.core.theme.api.PageTintPicker
+import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.presenter.showdetails.header.ShowDetailsHeaderState
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadge
@@ -32,6 +37,7 @@ import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadgeType
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowDetailsCardStyle
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsDialogs
+import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsPage
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsScaffold
 import com.thomaskioko.tvmaniac.showdetails.ui.components.ContinueTrackingSection
 import com.thomaskioko.tvmaniac.showdetails.ui.previewCastListState
@@ -118,28 +124,7 @@ class ShowDetailsScreenScreenshotTest {
                     item(key = "header") {
                         ShowDetailsHeaderSection(state = previewHeaderState, onAction = {})
                     }
-                    item(key = "season_episodes") {
-                        ShowDetailsSeasonEpisodesSection(
-                            state = previewSeasonsEpisodesState,
-                            status = previewHeaderState.status,
-                            onAction = {},
-                        )
-                    }
-                    item(key = "providers") {
-                        ShowDetailsProvidersSection(state = previewProvidersState)
-                    }
-                    item(key = "trailers") {
-                        ShowDetailsTrailersSection(state = previewTrailersState, onAction = {})
-                    }
-                    item(key = "casts") {
-                        ShowDetailsCastSection(state = previewCastState, onAction = {})
-                    }
-                    item(key = "similar") {
-                        ShowDetailsSimilarSection(state = previewSimilarState, onAction = {})
-                    }
-                    item(key = "bottom_spacer") {
-                        Spacer(modifier = Modifier.height(TvManiacSpacing.xxLarge))
-                    }
+                    loadedSections()
                 }
             }
         }
@@ -339,6 +324,25 @@ class ShowDetailsScreenScreenshotTest {
     }
 
     @Test
+    fun showDetailsTinted() {
+        capturePage(
+            name = "ShowDetailsTinted",
+            state = previewHeaderState.copy(headerImageUrl = HEADER_URL),
+            themes = TINTED_THEMES,
+            sections = { loadedSections() },
+        )
+    }
+
+    @Test
+    fun showDetailsTintedMenu() {
+        capturePage(
+            name = "ShowDetailsTintedMenu",
+            state = previewHeaderStateMarkShowWatched.copy(headerImageUrl = HEADER_URL),
+            themes = TINTED_THEMES,
+        )
+    }
+
+    @Test
     fun showDetailsHeaderLogo() {
         captureHeader("ShowDetailsHeaderLogo", previewHeaderState.copy(headerImageUrl = HEADER_URL, logoImageUrl = LOGO_URL))
     }
@@ -368,23 +372,46 @@ class ShowDetailsScreenScreenshotTest {
     }
 
     private fun captureHeader(name: String, state: ShowDetailsHeaderState, fontScale: Float = 1f) {
+        capturePage(name = name, state = state, fontScale = fontScale)
+    }
+
+    private fun capturePage(
+        name: String,
+        state: ShowDetailsHeaderState,
+        fontScale: Float = 1f,
+        themes: List<Theme> = listOf(Theme.DARK_THEME, Theme.LIGHT_THEME),
+        sections: LazyListScope.() -> Unit = {},
+    ) {
         showPlainImages()
-        composeTestRule.captureMultiDevice(name) {
+        var pageColor = Color.Unspecified
+        composeTestRule.captureMultiDevice(
+            name = name,
+            themes = themes,
+            beforeCapture = { theme ->
+                if (state.headerImageUrl != null) {
+                    val tint = checkNotNull(PageTintPicker.pick(intArrayOf(HEADER_COLOR), theme.isDark))
+                    composeTestRule.waitUntil(TINT_TIMEOUT) { pageColor == Color(tint.background) }
+                    composeTestRule.waitForIdle()
+                }
+            },
+        ) {
             CompositionLocalProvider(
                 LocalInspectionMode provides false,
                 LocalDensity provides Density(LocalDensity.current.density, fontScale),
             ) {
                 TvManiacBackground {
-                    ShowDetailsScaffold(
+                    ShowDetailsPage(
                         hostState = previewHostState,
-                        title = state.title,
-                        isHeaderEmpty = false,
+                        headerState = state,
                         listState = LazyListState(),
                         onHostAction = {},
+                        onHeaderAction = {},
                     ) {
                         item(key = "header") {
+                            pageColor = MaterialTheme.colorScheme.background
                             ShowDetailsHeaderSection(state = state, onAction = {})
                         }
+                        sections()
                     }
                 }
             }
@@ -394,7 +421,7 @@ class ShowDetailsScreenScreenshotTest {
     private fun showPlainImages() {
         val context = composeTestRule.activity
         val images = mapOf(
-            HEADER_URL to plainBitmap(width = 270, height = 400) { eraseColor(0xFF2E6F8E.toInt()) },
+            HEADER_URL to plainBitmap(width = 270, height = 400) { eraseColor(HEADER_COLOR) },
             LOGO_URL to plainBitmap(width = 560, height = 200) {
                 Canvas(this).drawRoundRect(40f, 20f, 520f, 200f, 40f, 40f, Paint().apply { color = 0xFFFFFFFF.toInt() })
             },
@@ -419,8 +446,36 @@ class ShowDetailsScreenScreenshotTest {
 
     private companion object {
         private const val HEADER_URL = "https://image.test/header.jpg"
+        private const val HEADER_COLOR = 0xFF2E6F8E.toInt()
+        private const val TINT_TIMEOUT = 5_000L
+        private val TINTED_THEMES = listOf(Theme.DARK_THEME, Theme.LIGHT_THEME, Theme.AMBER_THEME, Theme.CRIMSON_THEME)
         private const val LOGO_URL = "https://image.test/logo.png"
         private const val LONG_TITLE = "The Lord of the Rings: The Rings of Power and the Long Road Home"
+    }
+}
+
+private fun LazyListScope.loadedSections() {
+    item(key = "season_episodes") {
+        ShowDetailsSeasonEpisodesSection(
+            state = previewSeasonsEpisodesState,
+            status = previewHeaderState.status,
+            onAction = {},
+        )
+    }
+    item(key = "providers") {
+        ShowDetailsProvidersSection(state = previewProvidersState)
+    }
+    item(key = "trailers") {
+        ShowDetailsTrailersSection(state = previewTrailersState, onAction = {})
+    }
+    item(key = "casts") {
+        ShowDetailsCastSection(state = previewCastState, onAction = {})
+    }
+    item(key = "similar") {
+        ShowDetailsSimilarSection(state = previewSimilarState, onAction = {})
+    }
+    item(key = "bottom_spacer") {
+        Spacer(modifier = Modifier.height(TvManiacSpacing.xxLarge))
     }
 }
 
