@@ -49,7 +49,7 @@ public struct NextEpisodesSection: View {
                     HStack {
                         ForEach(episodes, id: \.episodeId) { episode in
                             PosterEpisodeCard(
-                                showName: episode.showName,
+                                title: episode.showName,
                                 episodeNumber: episode.episodeNumber,
                                 imageUrl: episode.imageUrl,
                                 runtime: episode.runtime,
