@@ -18,7 +18,12 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
 
     @Test
     fun givenUnauthenticatedUser_whenNavigatesAllScreens_thenChangesAppearanceAndNotifications() = runAppFlowTest(
-        beforeLaunch = { fakeWhatsNewConfig.setChangeLog("# 0.2.0 | 2026-12-30\nNew | Meet the cast | Tap a person to see their other shows.") },
+        beforeLaunch = {
+            fakeWhatsNewConfig.setChangeLog(
+                "# 0.2.0 | 2026-12-30\n" +
+                    "New | Meet the cast | Tap a person to see their other shows.",
+            )
+        },
     ) {
         scenarios.stubUnauthenticatedJourney()
 

@@ -25,7 +25,7 @@ class ChangeLogLabelContrastTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun `should give each label a readable text in every theme`() {
+    fun `should give each label a readable text given any theme of the app`() {
         val ratios = mutableMapOf<String, Float>()
         composeTestRule.setContent {
             Theme.entries.forEach { theme ->

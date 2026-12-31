@@ -73,7 +73,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun `should open the change log given its row is tapped on the Info page`() {
+    fun `should request the change log given its row is tapped on the Info page`() {
         show(infoChangeLogState)
 
         composeTestRule.onNodeWithTag(SettingsTestTags.INFO_CHANGE_LOG_ROW_TEST_TAG)

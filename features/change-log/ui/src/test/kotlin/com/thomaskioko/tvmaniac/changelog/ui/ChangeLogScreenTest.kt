@@ -16,6 +16,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -53,7 +54,7 @@ class ChangeLogScreenTest {
     private val actions = mutableListOf<ChangeLogAction>()
 
     @Test
-    fun `should read each version as a heading with its date`() {
+    fun `should read each version as a heading with its date given three versions`() {
         show(previewThreeVersionsState)
 
         composeTestRule.onAllNodes(isHeading()).assertCountEquals(3)
@@ -64,7 +65,7 @@ class ChangeLogScreenTest {
     }
 
     @Test
-    fun `should read each change as one item with its label first`() {
+    fun `should read each change as one item with its label first given three versions`() {
         show(previewThreeVersionsState)
 
         composeTestRule.onAllNodes(isChange()).assertCountEquals(6)
@@ -76,7 +77,7 @@ class ChangeLogScreenTest {
     }
 
     @Test
-    fun `should give the line and the dots no label`() {
+    fun `should give the line and the dots no label given three versions`() {
         show(previewThreeVersionsState)
 
         val inList = hasAnyAncestor(hasTestTag(ChangeLogTestTags.LIST_TEST_TAG))
@@ -86,7 +87,7 @@ class ChangeLogScreenTest {
     }
 
     @Test
-    fun `should show the title of the screen and go back given the back button is tapped`() {
+    fun `should show the title and request to go back given the back button is tapped`() {
         show(previewOneVersionState)
 
         composeTestRule.onNodeWithText("Change log").assertIsDisplayed()
@@ -109,13 +110,17 @@ class ChangeLogScreenTest {
         val list = composeTestRule.onNodeWithTag(ChangeLogTestTags.LIST_TEST_TAG).getUnclippedBoundsInRoot()
         list.top shouldBeGreaterThanOrEqualTo title.bottom
         previewGermanState.releases.forEachIndexed { releaseIndex, release ->
-            scrollTo(ChangeLogTestTags.release(releaseIndex))
-            assertNoClippedText(release.version)
-            assertNoClippedText(release.date)
+            val releaseTag = ChangeLogTestTags.release(releaseIndex)
+            scrollTo(releaseTag)
+            assertNoClippedText(release.version, releaseTag)
+            assertNoClippedText(release.date, releaseTag)
+            release.latestLabel?.let { assertNoClippedText(it, releaseTag) }
             release.changes.forEachIndexed { index, change ->
-                scrollTo(ChangeLogTestTags.change(releaseIndex, index))
-                assertNoClippedText(change.title)
-                assertNoClippedText(change.subtitle)
+                val changeTag = ChangeLogTestTags.change(releaseIndex, index)
+                scrollTo(changeTag)
+                assertNoClippedText(change.kindLabel, changeTag)
+                assertNoClippedText(change.title, changeTag)
+                assertNoClippedText(change.subtitle, changeTag)
             }
         }
     }
@@ -132,9 +137,10 @@ class ChangeLogScreenTest {
         list.right - change.right shouldBe TvManiacSpacing.medium
     }
 
-    private fun assertNoClippedText(text: String) {
+    private fun assertNoClippedText(text: String, containerTag: String? = null) {
         val layouts = mutableListOf<TextLayoutResult>()
-        composeTestRule.onNodeWithText(text, substring = true, useUnmergedTree = true)
+        val inContainer = containerTag?.let { hasAnyAncestor(hasTestTag(it)) } ?: SemanticsMatcher("is anywhere") { true }
+        composeTestRule.onNode(hasText(text).and(inContainer), useUnmergedTree = true)
             .fetchSemanticsNode()
             .config[SemanticsActions.GetTextLayoutResult]
             .action
