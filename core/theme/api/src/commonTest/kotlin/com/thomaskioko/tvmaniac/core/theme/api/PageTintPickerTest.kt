@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.core.theme.api
 import io.kotest.matchers.doubles.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.test.Test
@@ -40,7 +41,7 @@ class PageTintPickerTest {
     }
 
     @Test
-    fun `should average the hue and saturation of one hue group only`() {
+    fun `should average the hue and saturation of the strongest hue group given several colors`() {
         PageTintPicker.pick(pixelsOf(RED to 3, DIM_ORANGE_RED to 3), isDark = true) shouldBe tint(0x280D0B, 0x351C1A, 0x3E2523)
         PageTintPicker.pick(pixelsOf(SOFT_RED to 1, FAINT_RED to 1), isDark = true)?.background shouldBe opaque(0x211212)
         PageTintPicker.pick(pixelsOf(RED to 6, ORANGE to 2), isDark = true) shouldBe
@@ -67,6 +68,19 @@ class PageTintPickerTest {
     }
 
     @Test
+    fun `should pick a gray tint given almost black and almost gray pixels`() {
+        PageTintPicker.pick(pixelsOf(ALMOST_BLACK to 4), isDark = true) shouldBe PageTintPicker.pick(pixelsOf(GRAY to 1), isDark = true)
+        PageTintPicker.pick(pixelsOf(ALMOST_GRAY to 4), isDark = false) shouldBe PageTintPicker.pick(pixelsOf(GRAY to 1), isDark = false)
+        PageTintPicker.pick(pixelsOf(ALMOST_GRAY to 20, BLUE to 1), isDark = true) shouldBe
+            PageTintPicker.pick(pixelsOf(BLUE to 1), isDark = true)
+    }
+
+    @Test
+    fun `should give a pixel a weight given a channel difference of 8`() {
+        PageTintPicker.pick(pixelsOf(FAINTEST_RED to 4), isDark = true) shouldNotBe PageTintPicker.pick(pixelsOf(GRAY to 1), isDark = true)
+    }
+
+    @Test
     fun `should count half of the neighbor groups given two close hues against one stronger color`() {
         PageTintPicker.pick(pixelsOf(GREEN to 5, RED to 4, ORANGE to 3), isDark = true) shouldBe
             PageTintPicker.pick(pixelsOf(RED to 1), isDark = true)
@@ -75,7 +89,7 @@ class PageTintPickerTest {
     }
 
     @Test
-    fun `should treat hues on both sides of zero degrees as neighbors`() {
+    fun `should treat hues on both sides of zero degrees as neighbors given red and crimson pixels`() {
         PageTintPicker.pick(pixelsOf(GREEN to 5, RED to 4, CRIMSON to 3), isDark = true) shouldBe tint(0x280B0B, 0x351A1A, 0x3E2323)
         PageTintPicker.pick(pixelsOf(GREEN to 5, RED to 3, CRIMSON to 4), isDark = true) shouldBe
             PageTintPicker.pick(pixelsOf(CRIMSON to 1), isDark = true)
@@ -88,7 +102,7 @@ class PageTintPickerTest {
     }
 
     @Test
-    fun `should skip fully transparent pixels`() {
+    fun `should give no weight given fully transparent pixels`() {
         val pixels = IntArray(20) { BLUE } + pixelsOf(RED to 1)
 
         PageTintPicker.pick(pixels, isDark = true) shouldBe PageTintPicker.pick(pixelsOf(RED to 1), isDark = true)
@@ -154,5 +168,8 @@ class PageTintPickerTest {
         const val DIM_ORANGE_RED = 0x551100
         const val SOFT_RED = 0x785050
         const val FAINT_RED = 0x645A5A
+        const val ALMOST_BLACK = 0x010000
+        const val ALMOST_GRAY = 0x878080
+        const val FAINTEST_RED = 0x888080
     }
 }

@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.core.theme.api
 import kotlin.math.roundToInt
 
 private const val HUE_GROUPS = 24
+private const val MIN_CHROMA = 8
 private const val WHITE = 255
 private const val BLACK = 0
 
@@ -25,8 +26,8 @@ public object PageTintPicker {
             val blue = pixel and 0xFF
             val max = maxOf(red, green, blue)
             val chroma = max - minOf(red, green, blue)
-            if (pixel ushr 24 == 0 || chroma == 0) continue
-            val hue = hueOf(red, green, blue, max, chroma)
+            if (pixel ushr 24 == 0 || chroma < MIN_CHROMA) continue
+            val hue = hueOf(red = red, green = green, blue = blue, max = max, chroma = chroma)
             val group = (hue / (360 / HUE_GROUPS)).toInt()
             val weight = chroma.toDouble()
             weights[group] += weight
