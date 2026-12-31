@@ -78,6 +78,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -119,6 +122,8 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
 
     private val isAnsweringRequests = MutableStateFlow(true)
     private val isDeliveringSavedChanges = MutableStateFlow(true)
+    private val isShowSaved = MutableStateFlow(true)
+    private val detailsObserverCount = MutableStateFlow(0)
     private val heldShowDetailsRepository = object : ShowDetailsRepository by showDetailsRepository {
         override suspend fun fetchShowDetails(id: Long, forceRefresh: Boolean) {
             isAnsweringRequests.first { it }
@@ -127,9 +132,12 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
 
         override fun observeShowDetails(id: Long): Flow<TvshowDetails> =
             showDetailsRepository.observeShowDetails(id).withIndex().map { (index, details) ->
+                isShowSaved.first { it }
                 if (index > 0) isDeliveringSavedChanges.first { it }
                 details
             }
+                .onStart { detailsObserverCount.update { it + 1 } }
+                .onCompletion { detailsObserverCount.update { it - 1 } }
     }
 
     @BeforeTest
@@ -715,6 +723,27 @@ internal class ShowDetailsHeaderPresenterTest : BaseLocalizerTest() {
             testDispatcher.scheduler.advanceUntilIdle()
 
             expectMostRecentItem().headerImageUrl shouldBe BACKDROP_URL
+        }
+    }
+
+    @Test
+    fun `should not add observers of the details given each retry fails and the show is not saved`() = runTest {
+        isShowSaved.value = false
+        showDetailsRepository.setFetchError(IllegalStateException("No connection"))
+
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            val observerCount = detailsObserverCount.value
+
+            repeat(3) {
+                presenter.refresh()
+                testDispatcher.scheduler.advanceUntilIdle()
+            }
+
+            detailsObserverCount.value shouldBe observerCount
+            cancelAndIgnoreRemainingEvents()
         }
     }
 

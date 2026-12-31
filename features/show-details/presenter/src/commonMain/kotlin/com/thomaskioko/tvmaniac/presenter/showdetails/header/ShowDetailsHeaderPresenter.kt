@@ -63,8 +63,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNot
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -104,6 +105,7 @@ public class ShowDetailsHeaderPresenter internal constructor(
     private val loadingState = ObservableLoadingCounter()
     private val followLoadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
+    private val endedDetailsRequests = MutableStateFlow(0)
     private val isArtworkUnavailable = MutableStateFlow(false)
     private val _state = MutableStateFlow(ShowDetailsHeaderState())
 
@@ -118,6 +120,7 @@ public class ShowDetailsHeaderPresenter internal constructor(
         fetchShowDetails(forceRefresh = forceRefresh)
         refreshCommunityRating(forceRefresh = forceRefresh)
         observeAuthState()
+        observeEndedDetailsRequests()
     }
 
     public val state: StateFlow<ShowDetailsHeaderState> = combine(
@@ -266,12 +269,18 @@ public class ShowDetailsHeaderPresenter internal constructor(
                     errorAction = ErrorAction.LoadShowDetails,
                 )
                 .filterNot { it == InvokeStarted }
-                .collect { markArtworkUnavailableIfUnchecked() }
+                .collect { endedDetailsRequests.update { it + 1 } }
         }
     }
 
-    private suspend fun markArtworkUnavailableIfUnchecked() {
-        if (!observableShowDetailsInteractor.flow.first().isArtworkChecked) isArtworkUnavailable.value = true
+    private fun observeEndedDetailsRequests() {
+        coroutineScope.launch {
+            endedDetailsRequests
+                .filter { it > 0 }
+                .flatMapLatest { observableShowDetailsInteractor.flow.take(1) }
+                .filterNot { it.isArtworkChecked }
+                .collect { isArtworkUnavailable.value = true }
+        }
     }
 
     private fun observeAuthState() {
