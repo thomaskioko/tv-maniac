@@ -311,6 +311,16 @@ public extension TvManiac.ContinueTrackingEpisodeModel {
     }
 }
 
+public extension TvManiac.SettingsEpisodeCardStyle {
+    func toSwift() -> SwiftEpisodeCardStyle {
+        switch self {
+        case .compact: .compact
+        case .poster: .poster
+        default: .detailed
+        }
+    }
+}
+
 public extension TvManiac.ShowDetailsCardStyle {
     func toSwift() -> SwiftEpisodeCardStyle {
         switch self {

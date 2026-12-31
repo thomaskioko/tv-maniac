@@ -82,6 +82,51 @@ class SettingsScreenTest: SnapshotTestCase {
         view.assertSnapshot(layout: .defaultDevice, testName: "SettingsScreen_PosterStyle_Locked")
     }
 
+    func test_SettingsScreen_EpisodeCardStyle_Detailed() {
+        episodeCardStylePage(.detailed)
+            .assertSnapshot(layout: .defaultDevice, testName: "SettingsScreen_EpisodeCardStyle_Detailed")
+    }
+
+    func test_SettingsScreen_EpisodeCardStyle_Detailed_DynamicTypeAX3() {
+        episodeCardStylePage(.detailed)
+            .environment(\.dynamicTypeSize, .accessibility3)
+            .assertSnapshot(layout: .defaultDevice, testName: "SettingsScreen_EpisodeCardStyle_Detailed_DynamicTypeAX3")
+    }
+
+    func test_SettingsScreen_EpisodeCardStyle_Compact() {
+        episodeCardStylePage(.compact)
+            .assertSnapshot(layout: .defaultDevice, testName: "SettingsScreen_EpisodeCardStyle_Compact")
+    }
+
+    func test_SettingsScreen_EpisodeCardStyle_Compact_DynamicTypeAX3() {
+        episodeCardStylePage(.compact)
+            .environment(\.dynamicTypeSize, .accessibility3)
+            .assertSnapshot(layout: .defaultDevice, testName: "SettingsScreen_EpisodeCardStyle_Compact_DynamicTypeAX3")
+    }
+
+    func test_SettingsScreen_EpisodeCardStyle_Poster() {
+        episodeCardStylePage(.poster)
+            .assertSnapshot(layout: .defaultDevice, testName: "SettingsScreen_EpisodeCardStyle_Poster")
+    }
+
+    func test_SettingsScreen_EpisodeCardStyle_Poster_DynamicTypeAX3() {
+        episodeCardStylePage(.poster)
+            .environment(\.dynamicTypeSize, .accessibility3)
+            .assertSnapshot(layout: .defaultDevice, testName: "SettingsScreen_EpisodeCardStyle_Poster_DynamicTypeAX3")
+    }
+
+    private func episodeCardStylePage(_ style: SwiftEpisodeCardStyle) -> some View {
+        SettingsScreen(
+            state: makeState(
+                page: .episodeCardStyle,
+                authenticated: true,
+                customEpisodeCardStyleItem: episodeCardStyleItem(style: style)
+            ),
+            onBack: {}
+        )
+        .appPreview()
+    }
+
     func test_SettingsScreen_WidgetAppearance() {
         let view = SettingsScreen(
             state: makeState(
