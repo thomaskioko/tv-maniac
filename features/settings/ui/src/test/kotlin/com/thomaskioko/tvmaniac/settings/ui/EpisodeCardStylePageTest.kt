@@ -8,12 +8,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
@@ -23,16 +22,22 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsEpisodeCardStyle
+import com.thomaskioko.tvmaniac.testtags.settings.SettingsTestTags
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveAtLeastSize
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,23 +90,13 @@ internal class EpisodeCardStylePageTest {
     }
 
     @Test
-    fun `should not focus the preview given a keyboard moves through the page`() {
-        var moveFocus: () -> Unit = {}
-        composeTestRule.setContent {
-            val focusManager = LocalFocusManager.current
-            val inputModeManager = LocalInputModeManager.current
-            moveFocus = {
-                inputModeManager.requestInputMode(InputMode.Keyboard)
-                focusManager.moveFocus(FocusDirection.Next)
-            }
-            Page()
-        }
-        val insidePreview = isFocused() and hasAnyAncestor(hasContentDescription(labels.previewDescription))
+    fun `should reach each style and skip the preview given the tab key is pressed`() {
+        assertKeyReachesStyles(Key.Tab)
+    }
 
-        repeat(FOCUS_MOVES) {
-            composeTestRule.runOnUiThread { moveFocus() }
-            composeTestRule.onNode(insidePreview, useUnmergedTree = true).assertDoesNotExist()
-        }
+    @Test
+    fun `should reach each style and skip the preview given the down key is pressed`() {
+        assertKeyReachesStyles(Key.DirectionDown, styles = 1)
     }
 
     @Test
@@ -122,6 +117,30 @@ internal class EpisodeCardStylePageTest {
         choose(SettingsEpisodeCardStyle.COMPACT)
 
         composeTestRule.onAllNodesWithText(labels.sampleEpisodeTitle, useUnmergedTree = true).assertCountEquals(2)
+    }
+
+    private fun assertKeyReachesStyles(key: Key, styles: Int = SettingsEpisodeCardStyle.entries.size) {
+        var useKeyboard: () -> Unit = {}
+        composeTestRule.setContent {
+            val inputModeManager = LocalInputModeManager.current
+            useKeyboard = { inputModeManager.requestInputMode(InputMode.Keyboard) }
+            Page()
+        }
+        composeTestRule.runOnIdle { useKeyboard() }
+        val insidePreview = isFocused() and hasAnyAncestor(hasContentDescription(labels.previewDescription))
+        val reached = mutableSetOf<SettingsEpisodeCardStyle>()
+
+        repeat(KEY_PRESSES) {
+            composeTestRule.onRoot().performKeyInput { pressKey(key) }
+            composeTestRule.onNode(insidePreview, useUnmergedTree = true).assertDoesNotExist()
+            reached += SettingsEpisodeCardStyle.entries.filter { style ->
+                composeTestRule.onAllNodes(isFocused() and hasTestTag(SettingsTestTags.episodeCardStyleChip(style.name)))
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+        }
+
+        reached.shouldHaveAtLeastSize(styles)
     }
 
     private fun choose(style: SettingsEpisodeCardStyle) {
@@ -154,4 +173,4 @@ private class RecordingHapticFeedback(private val pulses: MutableList<HapticFeed
 }
 
 private const val FRAMES_MILLIS = 160L
-private const val FOCUS_MOVES = 12
+private const val KEY_PRESSES = 12

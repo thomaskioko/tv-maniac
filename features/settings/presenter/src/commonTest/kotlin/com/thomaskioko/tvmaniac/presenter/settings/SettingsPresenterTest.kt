@@ -408,6 +408,20 @@ class SettingsPresenterTest {
     }
 
     @Test
+    fun `should open the episode cards page on the saved style given another screen saved it before`() = runTest {
+        datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.POSTER)
+
+        presenter.state.test {
+            presenter.dispatch(OpenSettingsPage(SettingsPage.EPISODE_CARD_STYLE))
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.currentPage shouldBe SettingsPage.EPISODE_CARD_STYLE
+            state.episodeCardStyle shouldBe SettingsEpisodeCardStyle.POSTER
+        }
+    }
+
+    @Test
     fun `should save the episode card style given the person has no premium`() = runTest {
         SubscriptionFeature.entries.forEach { subscriptionManager.setAccess(it, false) }
         testScheduler.advanceUntilIdle()
