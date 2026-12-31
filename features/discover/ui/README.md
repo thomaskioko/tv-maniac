@@ -190,6 +190,10 @@ graph TB
     direction TB
     :features:episode-sheet:nav[nav]:::multiplatform
   end
+  subgraph :features:episode-tracking
+    direction TB
+    :features:episode-tracking:nav[nav]:::multiplatform
+  end
   subgraph :features:home
     direction TB
     :features:home:nav[nav]:::multiplatform
@@ -327,6 +331,7 @@ graph TB
   :domain:episode --> :data:rewatch:api
   :domain:episode --> :data:user:api
   :domain:episode --> :domain:rewatch
+  :domain:episode --> :i18n:api
   :domain:followedshows --> :core:base
   :domain:followedshows --> :data:followedshows:api
   :domain:followedshows --> :data:library:api
@@ -359,6 +364,7 @@ graph TB
   :features:discover:nav --> :navigation:api
   :features:discover:presenter --> :core:base
   :features:discover:presenter --> :core:logger:api
+  :features:discover:presenter --> :core:util:api
   :features:discover:presenter --> :core:view
   :features:discover:presenter --> :data:account-manager:api
   :features:discover:presenter --> :data:datastore:api
@@ -372,6 +378,7 @@ graph TB
   :features:discover:presenter --> :features:discover:nav
   :features:discover:presenter -.-> :features:episode-details:nav
   :features:discover:presenter -.-> :features:episode-sheet:nav
+  :features:discover:presenter --> :features:episode-tracking:nav
   :features:discover:presenter -.-> :features:home:nav
   :features:discover:presenter -.-> :features:more-shows:nav
   :features:discover:presenter -.-> :features:progress:nav
@@ -391,6 +398,8 @@ graph TB
   :features:discover:ui --> :navigation:ui
   :features:episode-details:nav --> :navigation:api
   :features:episode-sheet:nav --> :navigation:api
+  :features:episode-tracking:nav --> :core:view
+  :features:episode-tracking:nav --> :navigation:api
   :features:home:nav --> :navigation:api
   :features:more-shows:nav --> :navigation:api
   :features:progress:nav --> :navigation:api

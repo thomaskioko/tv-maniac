@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import com.thomaskioko.tvmaniac.datastore.api.AutoBackupInterval
 import com.thomaskioko.tvmaniac.datastore.api.ImageQuality
 import com.thomaskioko.tvmaniac.settings.presenter.ThemeModel
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsEpisodeCardStyle
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
 import com.thomaskioko.tvmaniac.testtags.debug.DebugTestTags
 import com.thomaskioko.tvmaniac.testtags.settings.SettingsTestTags
@@ -37,6 +38,20 @@ internal class SettingsRobot(composeUi: ComposeUiTest) : BaseRobot<SettingsRobot
     fun openLayoutPage() = apply {
         scrollToListTag(SettingsTestTags.LIST_TEST_TAG, SettingsTestTags.GENERAL_LAYOUT_ROW_TEST_TAG)
         click(SettingsTestTags.GENERAL_LAYOUT_ROW_TEST_TAG)
+    }
+
+    fun openEpisodeCardStylePage() = apply {
+        openLayoutPage()
+        scrollToListTag(SettingsTestTags.LIST_TEST_TAG, SettingsTestTags.EPISODE_CARD_STYLE_ROW_TEST_TAG)
+        click(SettingsTestTags.EPISODE_CARD_STYLE_ROW_TEST_TAG)
+    }
+
+    fun clickEpisodeCardStyleChip(style: SettingsEpisodeCardStyle) = apply {
+        click(SettingsTestTags.episodeCardStyleChip(style.name))
+    }
+
+    fun assertEpisodeCardStyleSelected(style: SettingsEpisodeCardStyle) = apply {
+        assertSelected(SettingsTestTags.episodeCardStyleChip(style.name))
     }
 
     fun openAppearancePage() = apply {

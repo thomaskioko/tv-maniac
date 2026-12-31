@@ -8,6 +8,7 @@ kmp_module(
     deps = [
         "//core/base",
         "//core/logger/api",
+        "//core/util/api",
         "//core/view",
         "//data/account-manager/api",
         "//data/datastore/api",
@@ -21,6 +22,7 @@ kmp_module(
         "//features/discover/nav",
         "//features/episode-details/nav",
         "//features/episode-sheet/nav",
+        "//features/episode-tracking/nav",
         "//features/home/nav",
         "//features/more-shows/nav",
         "//features/progress/nav",

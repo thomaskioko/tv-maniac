@@ -12,6 +12,7 @@ public enum class SettingsPage {
     LAYOUT,
     DISCOVER_SECTIONS,
     POSTER_STYLE,
+    EPISODE_CARD_STYLE,
     BACKUP,
     WIDGET_APPEARANCE,
 }

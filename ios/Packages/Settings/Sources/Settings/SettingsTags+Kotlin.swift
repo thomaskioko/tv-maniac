@@ -12,6 +12,7 @@ extension SettingsTags {
             backupFileNameRow: tags.BACKUP_FILE_NAME_ROW_TEST_TAG,
             autoBackupToggle: tags.AUTO_BACKUP_TOGGLE_TEST_TAG,
             autoBackupNowRow: tags.AUTO_BACKUP_NOW_ROW_TEST_TAG,
+            episodeCardStyleRow: tags.EPISODE_CARD_STYLE_ROW_TEST_TAG,
             rootRow: { route in
                 switch route {
                 case .appearance: tags.GENERAL_APPEARANCE_ROW_TEST_TAG
@@ -33,7 +34,8 @@ extension SettingsTags {
                 }
             },
             imageQualityChip: { tags.imageQualityChip(name: $0) },
-            autoBackupScheduleChip: { tags.autoBackupScheduleChip(name: $0) }
+            autoBackupScheduleChip: { tags.autoBackupScheduleChip(name: $0) },
+            episodeCardStyleChip: { tags.episodeCardStyleChip(name: $0) }
         )
     }
 }

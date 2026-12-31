@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.settings.presenter.BackupRestoreConfirmationDial
 import com.thomaskioko.tvmaniac.settings.presenter.BackupRestoreSummary
 import com.thomaskioko.tvmaniac.settings.presenter.BackupSettings
 import com.thomaskioko.tvmaniac.settings.presenter.DiscoverSectionToggle
+import com.thomaskioko.tvmaniac.settings.presenter.EpisodeCardStyleLabels
 import com.thomaskioko.tvmaniac.settings.presenter.PosterStyleLabels
 import com.thomaskioko.tvmaniac.settings.presenter.PremiumState
 import com.thomaskioko.tvmaniac.settings.presenter.SettingsCategoryGroup
@@ -117,6 +118,20 @@ private val previewLabels = SettingsLabels(
         cornerRounded = "Rounded",
         cornerPill = "Pill",
     ),
+    episodeCardStyle = EpisodeCardStyleLabels(
+        title = "Episode cards",
+        subtitle = "Choose how the next episode looks",
+        sections = "Shown on show details and Discover",
+        livePreview = "Live preview",
+        previewDescription = "Preview of the chosen episode card",
+        styleDetailed = "Detailed",
+        styleCompact = "Compact",
+        stylePoster = "Poster",
+        sampleEpisodeNumber = "S01 | E04",
+        sampleEpisodeTitle = "A New Beginning",
+        sampleOverview = "An old friend returns with news that changes everything.",
+        sampleRuntime = "45m",
+    ),
     widgetAppearance = WidgetAppearanceLabels(
         title = "Widget appearance",
         subtitle = "Choose the theme for your home screen widgets",
@@ -217,6 +232,10 @@ internal val posterStyleMixedState = posterStyleState.copy(
     posterWidth = SettingsPosterWidth.LARGE,
     landscapeWidth = SettingsPosterWidth.COMPACT,
     posterCornerStyle = SettingsPosterCornerStyle.ROUNDED,
+)
+internal val episodeCardStyleState = loggedInState.copy(
+    currentPage = SettingsPage.EPISODE_CARD_STYLE,
+    currentPageTitle = "Episode cards",
 )
 internal val widgetAppearanceState = loggedInState.copy(
     currentPage = SettingsPage.WIDGET_APPEARANCE,

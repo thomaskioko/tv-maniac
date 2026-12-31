@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.PhotoSizeSelectLarge
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -107,6 +108,16 @@ internal fun LayoutPage(
                     title = state.labels.posterStyle.title,
                     description = state.labels.posterStyle.subtitle,
                     onClick = { onAction(OpenSettingsPage(SettingsPage.POSTER_STYLE)) },
+                )
+
+                SettingsGroupDivider()
+
+                SettingsNavigationRow(
+                    modifier = Modifier.testTag(SettingsTestTags.EPISODE_CARD_STYLE_ROW_TEST_TAG),
+                    icon = Icons.Filled.ViewAgenda,
+                    title = state.labels.episodeCardStyle.title,
+                    description = state.labels.episodeCardStyle.subtitle,
+                    onClick = { onAction(OpenSettingsPage(SettingsPage.EPISODE_CARD_STYLE)) },
                 )
             }
         }
