@@ -25,6 +25,7 @@ kotlin {
                 api(projects.domain.rewatch)
                 api(projects.domain.notifications)
                 api(projects.domain.settings)
+                api(projects.domain.whatsNew)
                 implementation(projects.domain.user)
                 api(projects.core.theme.api)
                 api(projects.core.appconfig.api)
@@ -35,6 +36,7 @@ kotlin {
                 api(libs.kotlinx.collections)
 
                 implementation(projects.features.debug.nav)
+                implementation(projects.features.whatsNew.nav)
             }
         }
 

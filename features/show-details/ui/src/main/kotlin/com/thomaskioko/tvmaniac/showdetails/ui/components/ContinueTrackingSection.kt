@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.CompactEpisodeCard
 import com.thomaskioko.tvmaniac.compose.components.DetailedEpisodeCard
+import com.thomaskioko.tvmaniac.compose.components.DetailedEpisodeCardMenuAnchor
 import com.thomaskioko.tvmaniac.compose.components.DetailedEpisodeCardWidth
 import com.thomaskioko.tvmaniac.compose.components.EpisodeRowMenu
 import com.thomaskioko.tvmaniac.compose.components.EpisodeRowMenuItem
@@ -203,7 +204,11 @@ private fun EpisodeCard(
     val markWatchedTestTag = ShowDetailsTestTags.continueTrackingMarkWatchedButton(episode.episodeId)
 
     when (cardStyle) {
-        ShowDetailsCardStyle.Detailed -> EpisodeRowMenu(episodeId = episode.episodeId, items = menuItems) { _, openMenu ->
+        ShowDetailsCardStyle.Detailed -> EpisodeRowMenu(
+            episodeId = episode.episodeId,
+            items = menuItems,
+            menuAnchor = DetailedEpisodeCardMenuAnchor,
+        ) { _, openMenu ->
             DetailedEpisodeCard(
                 imageUrl = episode.imageUrl,
                 episodeNumber = episode.episodeNumberFormatted,

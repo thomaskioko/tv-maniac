@@ -97,7 +97,7 @@ final class CompactEpisodeCardTest: SnapshotTestCase {
     func test_readsOnlyTheWatchedTextOfAMarkedCard() throws {
         let label = "Watched S06E01 · Circle of Life"
 
-        let shown = try withNodes(of: card(isWatched: true, isUpdating: true, watchedLabel: label).appPreview()) { nodes in
+        let shown = try withNodes(of: card(isWatched: true, watchedLabel: label).appPreview()) { nodes in
             (labels: nodes.compactMap(\.accessibilityLabel), hasCheck: nodes.contains { identifier(of: $0) == "check" })
         }
 

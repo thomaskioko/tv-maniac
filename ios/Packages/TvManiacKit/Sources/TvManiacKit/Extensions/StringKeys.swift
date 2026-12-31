@@ -16,6 +16,7 @@ public enum StringKey: String {
     case btn_search_clear_recent
     case btn_see_all
     case button_error_retry
+    case button_whats_new_continue
     case cd_back
     case cd_clear
     case cd_clear_text
@@ -320,6 +321,8 @@ public enum StringKey: String {
     case label_settings_licenses_description
     case label_settings_licenses_section_app
     case label_settings_licenses_section_data
+    case label_settings_licenses_simkl_body
+    case label_settings_licenses_simkl_title
     case label_settings_licenses_tmdb_body
     case label_settings_licenses_tmdb_title
     case label_settings_licenses_trakt_body
@@ -338,20 +341,16 @@ public enum StringKey: String {
     case label_settings_section_licenses
     case label_settings_section_notifications
     case label_settings_section_privacy
-    case label_settings_section_trakt_account
     case label_settings_simkl_connected_description
     case label_settings_sync_update
     case label_settings_sync_update_description
     case label_settings_title
     case label_settings_trakt_authentication
-    case label_settings_trakt_connect
     case label_settings_trakt_connected
     case label_settings_trakt_connected_as
     case label_settings_trakt_connected_description
     case label_settings_trakt_dialog_button_primary
     case label_settings_trakt_dialog_button_secondary
-    case label_settings_trakt_dialog_message
-    case label_settings_trakt_dialog_title
     case label_settings_youtube
     case label_settings_youtube_description
     case label_start_watching
@@ -441,6 +440,7 @@ public enum StringKey: String {
     case label_watchlist_sort_list
     case label_watchlist_title
     case label_watchlist_your_lists
+    case label_whats_new_title
     case list_detail_delete_button
     case list_detail_delete_message
     case list_detail_delete_title
@@ -619,15 +619,12 @@ public enum StringKey: String {
     case settings_theme_terminal_description
     case settings_title_about
     case settings_title_account
-    case settings_title_connect_trakt
-    case settings_title_disconnect_trakt
     case settings_title_info
     case settings_title_theme_dark
     case settings_title_theme_light
     case settings_title_theme_system
     case settings_title_trakt_app
     case settings_title_ui
-    case settings_trakt_detail_description
     case settings_widget_description
     case settings_widget_live_preview
     case settings_widget_theme_label
@@ -667,8 +664,6 @@ public enum StringKey: String {
     case title_trailer
     case title_watch_next
     case title_watching
-    case trakt_description
-    case trakt_dialog_login_message
     case trakt_dialog_login_title
     case trakt_dialog_logout_message
     case trakt_dialog_logout_title

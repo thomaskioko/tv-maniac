@@ -34,7 +34,10 @@ uploads the mapping or symbols. A failed symbol upload still stops distribution.
 
 The **Generate Changelog** job uploads `changelog` with the full Markdown,
 the plain text for testers and the App Store, and the shorter Google Play notes.
-Each section lists the newest changes first.
+Each section lists the newest changes first. It also holds `whats-new.txt`, with
+the `Whats-New` lines of the same commits. Each build job downloads the notes
+before it builds, and Gradle puts this file in the app as `BuildConfig.WHATS_NEW`.
+A build without the file, such as a local build, has no highlights.
 
 - Scheduled builds use the commits since the last successful dev build on that
   branch. If nothing changed, the workflow skips the changelog and build.
@@ -77,6 +80,7 @@ Run these from the repository root. The shell tests use temporary fixtures.
 actionlint
 ruby scripts/ci/test-build-workflows.rb
 ruby scripts/ci/test-release-notes.rb
+ruby scripts/ci/test-whats-new.rb
 python3 -B scripts/ci/test_weekly_ios.py
 bash scripts/ci/test-gradle.sh
 bash scripts/ci/test-bazel-ios-benchmark.sh

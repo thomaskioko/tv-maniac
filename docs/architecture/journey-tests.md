@@ -45,7 +45,7 @@ in via the Profile Sign In button, asserts the post-LOGGED_IN rationale fires fr
 `DefaultRootPresenter`'s auth-state collector, walks the synced My Shows, Progress and
 Discover surfaces, drills into Show Details via the My Shows card for Continue Tracking and
 Season Details mark-watched, opens the episode screen from the Discover UpNext card, goes to the
-show and back, then signs out via Settings (Trakt account row, logout confirm) and lands back on
+show and back, then signs out via Settings (account row, logout confirm) and lands back on
 the unauthenticated state.
 
 ## Test Journey Structure

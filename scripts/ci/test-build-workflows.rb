@@ -115,6 +115,14 @@ ci = jobs("ci")
   raise "#{name} must start on every PR" if job.key?("needs") || job.key?("if")
 end
 
+script_tests = ci.fetch("ci-script-tests").fetch("steps")
+highlights_check = script_tests.fetch(position(script_tests, "write-whats-new.rb --check"))
+raise "Check the Whats-New lines of each pull request" unless highlights_check["if"] == "github.event_name == 'pull_request'" &&
+  highlights_check["run"].include?('"$BASE_SHA..$HEAD_SHA"') &&
+  highlights_check.dig("env", "BASE_SHA") == "${{ github.event.pull_request.base.sha }}" &&
+  highlights_check.dig("env", "HEAD_SHA") == "${{ github.event.pull_request.head.sha }}" &&
+  script_tests.any? { |step| step["uses"]&.start_with?("actions/checkout@") && step.dig("with", "fetch-depth") == 0 }
+
 android = ci.fetch("build-android").fetch("steps")
 debug = android.fetch(position(android, ":app:assembleDebug"))
 release = android.fetch(position(android, ":app:assembleRelease"))
@@ -408,6 +416,11 @@ pipelines.each do |workflow, (channel, consumers)|
   builds = channel == "beta" ? %w[build-android build-ios] : %w[build]
   builds.each do |name|
     raise "#{workflow} must generate notes before #{name}" unless Array(pipeline.fetch(name)["needs"]).include?("changelog")
+    steps = pipeline.fetch(name).fetch("steps")
+    download = steps.index { |step| step["uses"] == "./.github/actions/download-release-notes" }
+    build = position(steps, name == "build-ios" || workflow.end_with?("ios") ? "fastlane ios build_ipa" : "build-android-release.sh")
+    raise "#{workflow} must put the Whats-New lines in the app of #{name}" unless
+      download && download < build && !steps[download].key?("if")
   end
 
   consumers.each do |name|
@@ -420,6 +433,10 @@ end
 
 action = File.expand_path("../../.github/actions/generate-changelog/action.yml", __dir__)
 artifact_position(YAML.load_file(action).dig("runs", "steps"), "changelog", "build/release-notes", days: 35)
+generate_notes = YAML.load_file(action).dig("runs", "steps")
+notes_script = generate_notes.fetch(position(generate_notes, "write-release-notes.rb"))["run"]
+raise "Collect the Whats-New lines from the commits of the changelog" unless
+  notes_script.include?('git cliff "$range" --context | ruby scripts/ci/write-whats-new.rb')
 
 beta = jobs("beta-release")
 raise "A beta preview must always generate notes" if beta.fetch("changelog").key?("if")
