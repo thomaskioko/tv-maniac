@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.lifecycle.stop
 import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
@@ -363,6 +364,25 @@ class DiscoverUpNextPresenterTest : BaseLocalizerTest() {
         testDispatcher.scheduler.runCurrent()
 
         presenter.episodeIds() shouldBe listOf(200L, 100L, 300L)
+    }
+
+    @Test
+    fun `should sort the row again given the viewer leaves Discover and comes back after a mark`() = runTest {
+        val first = episode().copy(showId = 2L, episodeId = 200L, lastWatchedAt = 30L)
+        val marked = episode().copy(lastWatchedAt = 20L)
+        val presenter = showOnScreen(first, marked)
+        lifecycle.resume()
+        episodeRepository.setMarkEpisodeWatchedBehavior { showEpisodes(first, nextEpisode().copy(lastWatchedAt = 40L)) }
+        tapCheck(presenter)
+        testDispatcher.scheduler.advanceTimeBy(800)
+        testDispatcher.scheduler.runCurrent()
+
+        lifecycle.stop()
+        testDispatcher.scheduler.runCurrent()
+        lifecycle.resume()
+        testDispatcher.scheduler.runCurrent()
+
+        presenter.episodeIds() shouldBe listOf(100L, 200L)
     }
 
     @Test

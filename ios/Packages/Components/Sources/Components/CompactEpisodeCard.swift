@@ -17,11 +17,14 @@ public struct CompactEpisodeCard: View {
     private let menuItems: [EpisodeRowMenuItem]
     private let testTag: String?
     private let markWatchedTestTag: String?
+    private let markWatchedLabel: String
+    private let markWatchedLongPressLabel: String
     private let watchedRowTag: String?
     private let onClick: () -> Void
     private let onMarkWatched: () -> Void
     private let onMarkWatchedLongPress: (() -> Void)?
     private let isUpdating: Bool
+    private let showName: String?
 
     public init(
         episodeNumber: String,
@@ -37,11 +40,14 @@ public struct CompactEpisodeCard: View {
         menuItems: [EpisodeRowMenuItem] = [],
         testTag: String? = nil,
         markWatchedTestTag: String? = nil,
+        markWatchedLabel: String = "",
+        markWatchedLongPressLabel: String = "",
         watchedRowTag: String? = nil,
         onClick: @escaping () -> Void,
         onMarkWatched: @escaping () -> Void,
         onMarkWatchedLongPress: (() -> Void)? = nil,
-        isUpdating: Bool = false
+        isUpdating: Bool = false,
+        showName: String? = nil
     ) {
         self.episodeNumber = episodeNumber
         self.episodeTitle = episodeTitle
@@ -56,11 +62,14 @@ public struct CompactEpisodeCard: View {
         self.menuItems = menuItems
         self.testTag = testTag
         self.markWatchedTestTag = markWatchedTestTag
+        self.markWatchedLabel = markWatchedLabel
+        self.markWatchedLongPressLabel = markWatchedLongPressLabel
         self.watchedRowTag = watchedRowTag
         self.onClick = onClick
         self.onMarkWatched = onMarkWatched
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.isUpdating = isUpdating
+        self.showName = showName
     }
 
     public var body: some View {
@@ -103,12 +112,12 @@ public struct CompactEpisodeCard: View {
             .clipped()
 
             VStack(alignment: .leading, spacing: theme.spacing.xxSmall) {
-                Text(episodeNumber)
+                Text(showName ?? episodeNumber)
                     .textStyle(theme.typography.titleMedium)
                     .foregroundStyle(.appOnSurface)
                     .lineLimit(1)
 
-                Text(episodeTitle)
+                Text(showName == nil ? episodeTitle : "\(episodeNumber) · \(episodeTitle)")
                     .textStyle(theme.typography.bodyMedium)
                     .foregroundStyle(.appOnSurfaceVariant)
                     .lineLimit(2)
@@ -127,23 +136,18 @@ public struct CompactEpisodeCard: View {
                 isUpdating: isUpdating,
                 testTag: markWatchedTestTag,
                 onToggle: onMarkWatched,
-                onLongPress: onMarkWatchedLongPress
+                onLongPress: onMarkWatchedLongPress,
+                longPressLabel: markWatchedLongPressLabel
             )
-        } else if let daysUntilAir, daysUntilAir > 0 {
-            VStack(spacing: 0) {
-                Text("\(daysUntilAir)")
-                    .textStyle(theme.typography.titleLarge)
-                    .foregroundStyle(.appOnSurfaceVariant)
-                Text(dayLabelFormat(daysUntilAir))
-                    .textStyle(theme.typography.labelSmall)
-                    .foregroundStyle(.appOnSurfaceVariant)
-            }
-            .padding(.trailing, theme.spacing.small)
+            .accessibilityLabel(markWatchedLabel)
         } else {
-            Text(tbdLabel)
-                .textStyle(theme.typography.titleMedium)
-                .foregroundStyle(.appOnSurfaceVariant)
-                .padding(.trailing, theme.spacing.small)
+            EpisodeAirCountdown(
+                daysUntilAir: daysUntilAir,
+                dayLabelFormat: dayLabelFormat,
+                tbdLabel: tbdLabel,
+                color: .appOnSurfaceVariant
+            )
+            .frame(minWidth: DimensionConstants.tapTargetSize)
         }
     }
 }
@@ -226,6 +230,21 @@ private enum DimensionConstants {
             tbdLabel: "TBD",
             onClick: {},
             onMarkWatched: {}
+        )
+
+        CompactEpisodeCard(
+            episodeNumber: "S02 | E03",
+            episodeTitle: "Re:start",
+            imageUrl: nil,
+            isWatched: false,
+            hasAired: true,
+            daysUntilAir: nil,
+            watchedLabel: nil,
+            dayLabelFormat: { count in count == 1 ? "day" : "days" },
+            tbdLabel: "TBD",
+            onClick: {},
+            onMarkWatched: {},
+            showName: "The Walking Dead: Daryl Dixon"
         )
     }
     .padding()
