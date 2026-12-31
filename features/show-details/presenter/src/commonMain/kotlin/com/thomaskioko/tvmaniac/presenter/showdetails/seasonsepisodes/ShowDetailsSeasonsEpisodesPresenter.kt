@@ -36,6 +36,7 @@ import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowDetailsCardStyle
 import com.thomaskioko.tvmaniac.presenter.showdetails.toContinueTrackingModels
 import com.thomaskioko.tvmaniac.presenter.showdetails.toScrollIndex
 import com.thomaskioko.tvmaniac.presenter.showdetails.toSeasonModels
@@ -152,7 +153,7 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
             updatingEpisodeIds = (unwatchingIds + markingIds).toImmutableSet(),
             isUpdating = isUnwatching || markingIds.isNotEmpty(),
             message = message,
-            cardStyle = cardStyle,
+            cardStyle = cardStyle.toShowDetailsCardStyle(),
         )
     }.stateIn(
         scope = coroutineScope,
@@ -253,6 +254,12 @@ public class ShowDetailsSeasonsEpisodesPresenter internal constructor(
         canOpenSeason = true,
         canOpenShow = false,
     )
+
+    private fun EpisodeCardStyle.toShowDetailsCardStyle(): ShowDetailsCardStyle = when (this) {
+        EpisodeCardStyle.DETAILED -> ShowDetailsCardStyle.Detailed
+        EpisodeCardStyle.COMPACT -> ShowDetailsCardStyle.Compact
+        EpisodeCardStyle.POSTER -> ShowDetailsCardStyle.Poster
+    }
 
     private val EpisodeCardStyle.markedDuration: Duration
         get() = if (this == EpisodeCardStyle.COMPACT) MARKED_ROW_DURATION else MARKED_CARD_DURATION

@@ -53,6 +53,7 @@ import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadge
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadgeType
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadgeType.UP_NEXT
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadgeType.WATCHED
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowDetailsCardStyle
 import com.thomaskioko.tvmaniac.presenter.showdetails.testContinueTrackingResult
 import com.thomaskioko.tvmaniac.presenter.showdetails.testEpisodeDetails
 import com.thomaskioko.tvmaniac.presenter.showdetails.testSeasonWatchProgress
@@ -1304,7 +1305,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             testDispatcher.scheduler.advanceUntilIdle()
 
             val state = expectMostRecentItem()
-            state.cardStyle shouldBe EpisodeCardStyle.DETAILED
+            state.cardStyle shouldBe ShowDetailsCardStyle.Detailed
             state.cardStyleLabel shouldBe FakeLocalizer().getString(StringResourceKey.CdToggleListStyle)
         }
     }
@@ -1322,7 +1323,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
                 expectMostRecentItem().cardStyle
             }
 
-            styles shouldBe listOf(EpisodeCardStyle.COMPACT, EpisodeCardStyle.POSTER, EpisodeCardStyle.DETAILED)
+            styles shouldBe listOf(ShowDetailsCardStyle.Compact, ShowDetailsCardStyle.Poster, ShowDetailsCardStyle.Detailed)
         }
     }
 
@@ -1343,7 +1344,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             presenter.dispatch(ShowDetailsCardStyleToggled)
             testDispatcher.scheduler.advanceUntilIdle()
 
-            expectMostRecentItem().cardStyle shouldBe EpisodeCardStyle.POSTER
+            expectMostRecentItem().cardStyle shouldBe ShowDetailsCardStyle.Poster
         }
     }
 
@@ -1380,7 +1381,7 @@ internal class ShowDetailsSeasonsEpisodesPresenterTest : BaseLocalizerTest() {
             datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.POSTER)
             testDispatcher.scheduler.advanceUntilIdle()
 
-            expectMostRecentItem().cardStyle shouldBe EpisodeCardStyle.POSTER
+            expectMostRecentItem().cardStyle shouldBe ShowDetailsCardStyle.Poster
         }
     }
 

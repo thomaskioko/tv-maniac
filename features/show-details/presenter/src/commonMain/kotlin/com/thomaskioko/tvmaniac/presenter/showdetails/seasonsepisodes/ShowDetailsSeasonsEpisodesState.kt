@@ -1,9 +1,9 @@
 package com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes
 
 import com.thomaskioko.tvmaniac.core.view.UiMessage
-import com.thomaskioko.tvmaniac.datastore.api.EpisodeCardStyle
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.SeasonModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowDetailsCardStyle
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
@@ -22,6 +22,6 @@ public data class ShowDetailsSeasonsEpisodesState(
     val isRefreshing: Boolean = false,
     val isUpdating: Boolean = false,
     val message: UiMessage? = null,
-    val cardStyle: EpisodeCardStyle = EpisodeCardStyle.DETAILED,
+    val cardStyle: ShowDetailsCardStyle = ShowDetailsCardStyle.Detailed,
     val cardStyleLabel: String = "",
 )
