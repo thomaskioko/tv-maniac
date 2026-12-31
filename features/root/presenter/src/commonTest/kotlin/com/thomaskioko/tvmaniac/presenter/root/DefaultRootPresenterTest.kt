@@ -3,7 +3,9 @@ package com.thomaskioko.tvmaniac.presenter.root
 import app.cash.turbine.test
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.DefaultComponentContext
+import com.arkivanov.decompose.router.slot.ChildSlot
 import com.arkivanov.decompose.router.stack.ChildStack
+import com.arkivanov.decompose.value.Value
 import com.arkivanov.essenty.backhandler.BackCallback
 import com.arkivanov.essenty.backhandler.BackDispatcher
 import com.arkivanov.essenty.instancekeeper.InstanceKeeper
@@ -11,6 +13,7 @@ import com.arkivanov.essenty.instancekeeper.InstanceKeeperDispatcher
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
 import com.arkivanov.essenty.lifecycle.destroy
 import com.arkivanov.essenty.lifecycle.resume
+import com.arkivanov.essenty.statekeeper.SerializableContainer
 import com.arkivanov.essenty.statekeeper.StateKeeper
 import com.arkivanov.essenty.statekeeper.StateKeeperDispatcher
 import com.thomaskioko.root.model.AppUiState
@@ -22,8 +25,10 @@ import com.thomaskioko.tvmaniac.accountmanager.api.TokenRefreshResult
 import com.thomaskioko.tvmaniac.accountmanager.api.displayName
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeProviderFeatures
+import com.thomaskioko.tvmaniac.appconfig.AppMetadata
 import com.thomaskioko.tvmaniac.appconfig.WhatsNewConfig
 import com.thomaskioko.tvmaniac.core.base.coroutines.CoroutineCrashUtil
+import com.thomaskioko.tvmaniac.core.base.coroutines.FakeAppScopeLauncher
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.connectivity.testing.FakeInternetConnectionChecker
 import com.thomaskioko.tvmaniac.core.deeplink.api.DeepLink
@@ -59,8 +64,11 @@ import com.thomaskioko.tvmaniac.i18n.testing.util.getPlural
 import com.thomaskioko.tvmaniac.i18n.testing.util.getString
 import com.thomaskioko.tvmaniac.lists.testing.FakeListRepository
 import com.thomaskioko.tvmaniac.moreshows.nav.MoreShowsRoute
+import com.thomaskioko.tvmaniac.navigation.NavDestination
+import com.thomaskioko.tvmaniac.navigation.NavRoute
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.RootChild
+import com.thomaskioko.tvmaniac.navigation.ScreenDestination
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
 import com.thomaskioko.tvmaniac.oauth.api.AuthStateHolder
 import com.thomaskioko.tvmaniac.onboarding.nav.Onboarding
@@ -81,6 +89,11 @@ import com.thomaskioko.tvmaniac.syncstate.api.SyncObserver
 import com.thomaskioko.tvmaniac.syncstate.testing.FakeSyncObserver
 import com.thomaskioko.tvmaniac.trailers.nav.TrailersRoute
 import com.thomaskioko.tvmaniac.traktauth.testing.FakeTraktAuthRepository
+import com.thomaskioko.tvmaniac.util.testing.FakeAppMetadata
+import com.thomaskioko.tvmaniac.whatsnew.nav.WhatsNewRoute
+import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewAction
+import com.thomaskioko.tvmaniac.whatsnew.presenter.WhatsNewPresenter
+import dev.zacsweers.metro.createGraphFactory
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldNotContain
@@ -89,6 +102,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -126,6 +140,7 @@ abstract class DefaultRootPresenterTest {
     private val preferences = FakeDatastoreRepository().apply { setNotificationPermissionAskedNow(false) }
     private val rootNavigator = FakeNavigator()
     private val deepLinkParser = FakeDeepLinkParser()
+    private val openedWhatsNewScreens = mutableListOf<WhatsNewPresenter>()
     protected val testDispatcher: TestDispatcher = StandardTestDispatcher()
 
     protected lateinit var presenter: RootPresenter
@@ -1430,6 +1445,361 @@ abstract class DefaultRootPresenterTest {
         }
     }
 
+    @Test
+    fun `should open What's New a second after the stored logins are read given an update with a new highlight`() =
+        runTest(testDispatcher) {
+            insertViewerOfTheOldBuild()
+            accountManager.setStoredLoginsRead(false)
+            createRoot(buildHighlights = UPDATED_BUILD)
+            advanceUntilIdle()
+            rootNavigator.activatedOverlays.shouldBeEmpty()
+
+            accountManager.setStoredLoginsRead(true)
+            advanceTimeBy(999.milliseconds)
+            runCurrent()
+            rootNavigator.activatedOverlays.shouldBeEmpty()
+
+            advanceTimeBy(2.milliseconds)
+            runCurrent()
+            rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        }
+
+    @Test
+    fun `should not open What's New again given the viewer dismisses it and starts the app again`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        val firstStart = LifecycleRegistry()
+        createRoot(componentContext = rootContext(firstStart), buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+
+        openedWhatsNewScreens.single().dispatch(WhatsNewAction.Dismissed)
+        advanceUntilIdle()
+        firstStart.destroy()
+        createRoot(buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+
+        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        preferences.observeSeenHighlights().first() shouldBe setOf(OLD_HIGHLIGHT, NEW_HIGHLIGHT)
+    }
+
+    @Test
+    fun `should not open What's New given a new install ends onboarding during the wait`() = runTest(testDispatcher) {
+        val root = createRoot(buildHighlights = UPDATED_BUILD)
+        advanceTimeBy(500.milliseconds)
+        root.onboardingSlot.value.child.shouldNotBeNull()
+
+        preferences.setOnboardingCompleted(true)
+        advanceUntilIdle()
+
+        root.onboardingSlot.value.child.shouldBeNull()
+        rootNavigator.activatedOverlays.shouldBeEmpty()
+        preferences.observeSeenHighlights().first() shouldBe setOf(OLD_HIGHLIGHT, NEW_HIGHLIGHT)
+    }
+
+    @Test
+    fun `should not open What's New given the build has no new highlight`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+
+        createRoot(buildHighlights = OLD_HIGHLIGHT)
+        advanceUntilIdle()
+
+        rootNavigator.activatedOverlays.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should not open What's New given the switch is off`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        preferences.saveWhatsNewEnabled(false)
+
+        createRoot(buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+
+        rootNavigator.activatedOverlays.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should not open What's New given a link opens a show before the wait`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        val root = createRoot(buildHighlights = UPDATED_BUILD)
+
+        root.onDeepLink(DeepLink.ShowDetails(showId = SHOW_ID))
+        advanceUntilIdle()
+
+        rootNavigator.navigatedRoutes shouldContainExactly listOf(linkedShowRoute)
+        rootNavigator.activatedOverlays.shouldBeEmpty()
+        preferences.observeSeenHighlights().first() shouldBe setOf(OLD_HIGHLIGHT)
+    }
+
+    @Test
+    fun `should not open What's New given a link URL arrives during the wait`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        deepLinkParser.setResult(SHOW_LINK_URL, DeepLink.ShowDetails(showId = SHOW_ID))
+        val root = createRoot(buildHighlights = UPDATED_BUILD)
+        advanceTimeBy(500.milliseconds)
+
+        root.onDeepLinkUrl(SHOW_LINK_URL)
+        advanceUntilIdle()
+
+        rootNavigator.navigatedRoutes shouldContainExactly listOf(linkedShowRoute)
+        rootNavigator.activatedOverlays.shouldBeEmpty()
+        preferences.observeSeenHighlights().first() shouldBe setOf(OLD_HIGHLIGHT)
+    }
+
+    @Test
+    fun `should open What's New given a URL that opens no screen`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        val root = createRoot(buildHighlights = UPDATED_BUILD)
+
+        root.onDeepLinkUrl("tvmaniac://unknown")
+        advanceUntilIdle()
+
+        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+    }
+
+    @Test
+    fun `should not open What's New given a sheet is open`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        createRoot(buildHighlights = UPDATED_BUILD)
+        advanceTimeBy(500.milliseconds)
+
+        rootNavigator.navigateTo(ratingSheetRoute)
+        advanceUntilIdle()
+
+        rootNavigator.activatedOverlays shouldContainExactly listOf(ratingSheetRoute)
+        preferences.observeSeenHighlights().first() shouldBe setOf(OLD_HIGHLIGHT)
+    }
+
+    @Test
+    fun `should not open What's New given the notification prompt shows`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        accountManager.setActiveProvider(SyncProviderSource.TRAKT)
+
+        val root = createRoot(buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+
+        root.notificationPermissionState.value.showRationale shouldBe true
+        rootNavigator.activatedOverlays.shouldBeEmpty()
+        preferences.observeSeenHighlights().first() shouldBe setOf(OLD_HIGHLIGHT)
+    }
+
+    @Test
+    fun `should not open What's New given the system asks for the notification permission`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        preferences.setRequestNotificationPermission(true)
+
+        createRoot(buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+
+        rootNavigator.activatedOverlays.shouldBeEmpty()
+        preferences.observeSeenHighlights().first() shouldBe setOf(OLD_HIGHLIGHT)
+    }
+
+    @Test
+    fun `should not open What's New given onboarding shows`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        preferences.setOnboardingCompleted(false)
+
+        val root = createRoot(buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+
+        root.onboardingSlot.value.child.shouldNotBeNull()
+        rootNavigator.activatedOverlays.shouldBeEmpty()
+        preferences.observeSeenHighlights().first() shouldBe setOf(OLD_HIGHLIGHT)
+    }
+
+    @Test
+    fun `should close What's New and open the show given a link arrives while it shows`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        deepLinkParser.setResult(SHOW_LINK_URL, DeepLink.ShowDetails(showId = SHOW_ID))
+        val root = createRoot(buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+        root.episodeSheetSlot.value.child.shouldNotBeNull()
+
+        root.onDeepLinkUrl(SHOW_LINK_URL)
+        advanceUntilIdle()
+
+        root.episodeSheetSlot.value.child.shouldBeNull()
+        rootNavigator.navigatedRoutes shouldContainExactly listOf(linkedShowRoute)
+        preferences.observeSeenHighlights().first() shouldBe setOf(OLD_HIGHLIGHT)
+    }
+
+    @Test
+    fun `should keep another sheet open given a link to a show`() = runTest(testDispatcher) {
+        preferences.setOnboardingCompleted(true)
+        val root = createRoot()
+        advanceUntilIdle()
+        rootNavigator.navigateTo(ratingSheetRoute)
+        advanceUntilIdle()
+
+        root.onDeepLink(DeepLink.ShowDetails(showId = SHOW_ID))
+        advanceUntilIdle()
+
+        root.episodeSheetSlot.value.child.shouldNotBeNull()
+        rootNavigator.navigatedRoutes shouldContainExactly listOf(linkedShowRoute)
+    }
+
+    @Test
+    fun `should open What's New only once given the activity is recreated while it shows`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        val stateKeeper = StateKeeperDispatcher()
+        val beforeRotation = LifecycleRegistry()
+        createRoot(componentContext = rootContext(beforeRotation, stateKeeper = stateKeeper), buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+        val saved = stateKeeper.save()
+        beforeRotation.destroy()
+
+        createRoot(componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)), buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+
+        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+    }
+
+    @Test
+    fun `should open What's New given the activity is recreated during the wait`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        val stateKeeper = StateKeeperDispatcher()
+        val beforeRotation = LifecycleRegistry()
+        createRoot(componentContext = rootContext(beforeRotation, stateKeeper = stateKeeper), buildHighlights = UPDATED_BUILD)
+        advanceTimeBy(500.milliseconds)
+        val saved = stateKeeper.save()
+        beforeRotation.destroy()
+
+        createRoot(componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)), buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+
+        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+    }
+
+    @Test
+    fun `should not open What's New given the activity is recreated after a link`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        val stateKeeper = StateKeeperDispatcher()
+        val beforeRotation = LifecycleRegistry()
+        val root = createRoot(componentContext = rootContext(beforeRotation, stateKeeper = stateKeeper), buildHighlights = UPDATED_BUILD)
+        root.onDeepLink(DeepLink.DebugMenu)
+        advanceTimeBy(500.milliseconds)
+        val saved = stateKeeper.save()
+        beforeRotation.destroy()
+
+        createRoot(componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)), buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+
+        rootNavigator.activatedOverlays.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should not open What's New given the activity is recreated after a sheet kept it closed`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        val stateKeeper = StateKeeperDispatcher()
+        val beforeRotation = LifecycleRegistry()
+        createRoot(componentContext = rootContext(beforeRotation, stateKeeper = stateKeeper), buildHighlights = UPDATED_BUILD)
+        rootNavigator.navigateTo(ratingSheetRoute)
+        advanceUntilIdle()
+        rootNavigator.dismissOverlay()
+        val saved = stateKeeper.save()
+        beforeRotation.destroy()
+
+        createRoot(componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)), buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+
+        rootNavigator.activatedOverlays shouldContainExactly listOf(ratingSheetRoute)
+    }
+
+    @Test
+    fun `should open What's New once given an older build saved that the check was over`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        val stateKeeper = StateKeeperDispatcher()
+        val olderBuild = LifecycleRegistry()
+        val root = createRoot(componentContext = rootContext(olderBuild, stateKeeper = stateKeeper), buildHighlights = OLD_HIGHLIGHT)
+        root.onDeepLink(DeepLink.DebugMenu)
+        advanceUntilIdle()
+        val saved = stateKeeper.save()
+        olderBuild.destroy()
+
+        createRoot(
+            componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)),
+            buildHighlights = UPDATED_BUILD,
+            appMetadata = newerBuild,
+        )
+        advanceUntilIdle()
+
+        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+    }
+
+    @Test
+    fun `should close a restored What's New given the newer build has nothing new`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        val saved = saveStateWhileWhatsNewShows()
+
+        val root = createRoot(
+            componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)),
+            navigator = navigatorRestoring(whatsNewRoute),
+            buildHighlights = OLD_HIGHLIGHT,
+            appMetadata = newerBuild,
+        )
+        root.episodeSheetSlot.value.child.shouldBeNull()
+        advanceUntilIdle()
+
+        root.episodeSheetSlot.value.child.shouldBeNull()
+        preferences.observeSeenHighlights().first() shouldBe setOf(OLD_HIGHLIGHT)
+    }
+
+    @Test
+    fun `should show one What's New with the new highlight given the older build left it open`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        val saved = saveStateWhileWhatsNewShows()
+
+        val root = createRoot(
+            componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)),
+            navigator = navigatorRestoring(whatsNewRoute),
+            buildHighlights = UPDATED_BUILD,
+            appMetadata = newerBuild,
+        )
+        advanceUntilIdle()
+
+        root.episodeSheetSlot.value.child.shouldNotBeNull()
+        openedWhatsNewScreens.last().state.value.highlights.map { it.title } shouldContainExactly listOf("Meet the cast")
+        preferences.observeSeenHighlights().first() shouldBe setOf(OLD_HIGHLIGHT)
+    }
+
+    @Test
+    fun `should keep a restored What's New given the same build is recreated`() = runTest(testDispatcher) {
+        insertViewerOfTheOldBuild()
+        val saved = saveStateWhileWhatsNewShows()
+
+        val root = createRoot(
+            componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)),
+            navigator = navigatorRestoring(whatsNewRoute),
+            buildHighlights = UPDATED_BUILD,
+        )
+        advanceUntilIdle()
+
+        root.episodeSheetSlot.value.child.shouldNotBeNull()
+        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        rootNavigator.overlayDismissCount shouldBe 0
+    }
+
+    private fun TestScope.saveStateWhileWhatsNewShows(): SerializableContainer {
+        val stateKeeper = StateKeeperDispatcher()
+        val firstRun = LifecycleRegistry()
+        createRoot(componentContext = rootContext(firstRun, stateKeeper = stateKeeper), buildHighlights = UPDATED_BUILD)
+        advanceUntilIdle()
+        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        val saved = stateKeeper.save()
+        firstRun.destroy()
+        rootNavigator.reset()
+        return saved
+    }
+
+    private fun navigatorRestoring(route: NavRoute): Navigator = object : Navigator by rootNavigator {
+        override fun <T : Any> buildOverlaySlot(
+            componentContext: ComponentContext,
+            childFactory: (NavRoute, ComponentContext) -> T,
+        ): Value<ChildSlot<*, T>> = rootNavigator.buildOverlaySlot(componentContext, childFactory)
+            .also { rootNavigator.navigateTo(route) }
+    }
+
+    private val newerBuild = FakeAppMetadata.DEFAULT.copy(versionCode = FakeAppMetadata.DEFAULT.versionCode + 1)
+
     private fun rootContext(
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
         stateKeeper: StateKeeper = StateKeeperDispatcher(),
@@ -1465,12 +1835,20 @@ abstract class DefaultRootPresenterTest {
         onboardingFactory: OnboardingFactory = OnboardingFactory { object : Onboarding {} },
         datastoreRepository: DatastoreRepository = preferences,
         buildHighlights: String = "",
+        navigator: Navigator = rootNavigator,
+        appMetadata: AppMetadata = FakeAppMetadata.DEFAULT,
     ): RootPresenter {
         val userRepository = FakeUserRepository()
+        val whatsNewConfig = object : WhatsNewConfig {
+            override val highlights: String = buildHighlights
+        }
         return DefaultRootPresenter(
             componentContext = componentContext,
-            navigator = rootNavigator,
-            navDestinations = emptySet(),
+            navigator = navigator,
+            navDestinations = setOf(
+                whatsNewDestination(whatsNewConfig, datastoreRepository),
+                NavDestination.Overlay(RatingSheetRoute::class) { _, _ -> ScreenDestination(Unit) },
+            ),
             homeTabsFactory = homeTabsFactory,
             onboardingFactory = onboardingFactory,
             notificationRationale = DefaultNotificationRationale(preferences),
@@ -1497,13 +1875,40 @@ abstract class DefaultRootPresenterTest {
             errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.toString() },
             internetConnectionChecker = FakeInternetConnectionChecker(),
             whatsNewInteractor = WhatsNewInteractor(
-                whatsNewConfig = object : WhatsNewConfig {
-                    override val highlights: String = buildHighlights
-                },
+                whatsNewConfig = whatsNewConfig,
                 datastoreRepository = datastoreRepository,
             ),
+            appMetadata = appMetadata,
         )
     }
+
+    private fun whatsNewDestination(
+        whatsNewConfig: WhatsNewConfig,
+        datastoreRepository: DatastoreRepository,
+    ) = NavDestination.Overlay(WhatsNewRoute::class) { route, componentContext ->
+        val screen = createGraphFactory<WhatsNewTestGraph.Factory>().create(
+            componentContext = componentContext,
+            navigator = rootNavigator,
+            datastoreRepository = datastoreRepository,
+            whatsNewConfig = whatsNewConfig,
+            appScopeLauncher = FakeAppScopeLauncher(CoroutineScope(testDispatcher)),
+            localizer = FakeLocalizer(),
+            appMetadata = FakeAppMetadata.DEFAULT,
+        ).presenterFactory.create(route.unseenOnly)
+        openedWhatsNewScreens.add(screen)
+        ScreenDestination(screen)
+    }
+
+    private suspend fun insertViewerOfTheOldBuild() {
+        preferences.setOnboardingCompleted(true)
+        preferences.setSeenHighlights(setOf(OLD_HIGHLIGHT))
+    }
+
+    private val whatsNewRoute = WhatsNewRoute(unseenOnly = true)
+
+    private val ratingSheetRoute = RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = 1))
+
+    private val linkedShowRoute = ShowDetailsRoute(param = ShowDetailsParam(showId = SHOW_ID, forceRefresh = true))
 
     private val showRoute = ShowDetailsRoute(param = ShowDetailsParam(showId = SHOW_ID))
 
@@ -1558,5 +1963,9 @@ abstract class DefaultRootPresenterTest {
     private companion object {
         private const val SHOW_ID = 1399L
         private const val SEASON_ID = 3624L
+        private const val SHOW_LINK_URL = "tvmaniac://show/1399"
+        private const val OLD_HIGHLIGHT = "Episode shortcuts | Hold an episode to see what you can do."
+        private const val NEW_HIGHLIGHT = "Meet the cast | Tap a person to see their other shows."
+        private const val UPDATED_BUILD = "$NEW_HIGHLIGHT\n$OLD_HIGHLIGHT"
     }
 }

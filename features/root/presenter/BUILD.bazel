@@ -6,6 +6,7 @@ kmp_module(
     module_name = "tv-maniac.features.root:presenter",
     srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])},
     deps = [
+        "//core/appconfig/api",
         "//core/base",
         "//core/connectivity/api",
         "//core/deeplink/api",
@@ -27,6 +28,7 @@ kmp_module(
         "//features/root/nav",
         "//features/season-details/nav",
         "//features/show-details/nav",
+        "//features/whats-new/nav",
         "//i18n/api",
         "//navigation/api",
     ],
@@ -36,8 +38,10 @@ kmp_module(
         "dev_zacsweers_metro_runtime",
         "io_github_thomaskioko_gradle_plugins_codegen_annotations",
         "org_jetbrains_kotlinx_kotlinx_coroutines_core",
+        "org_jetbrains_kotlinx_kotlinx_serialization_core",
     ],
     metro = True,
+    serialization = True,
     ksp = [
         "@maven//tools:io_github_thomaskioko_gradle_plugins_codegen_processor",
     ],

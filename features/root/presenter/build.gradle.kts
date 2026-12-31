@@ -4,6 +4,7 @@ plugins {
 
 scaffold {
     optIn("kotlinx.coroutines.FlowPreview")
+    useSerialization()
 }
 
 kotlin {
@@ -16,6 +17,7 @@ kotlin {
 
         commonMain {
             dependencies {
+                api(projects.core.appconfig.api)
                 api(projects.core.connectivity.api)
                 api(projects.core.logger.api)
                 api(projects.core.syncstate.api)
@@ -40,16 +42,19 @@ kotlin {
                 implementation(projects.features.episodeDetails.nav)
                 implementation(projects.features.seasonDetails.nav)
                 implementation(projects.features.showDetails.nav)
+                implementation(projects.features.whatsNew.nav)
             }
         }
 
         commonTest {
             dependencies {
+                implementation(projects.core.base.testing)
                 implementation(projects.core.deeplink.testing)
                 implementation(projects.core.featureFlags.testing)
                 implementation(projects.core.integration.infra)
                 implementation(projects.core.logger.testing)
                 implementation(projects.core.syncstate.testing)
+                implementation(projects.core.util.testing)
                 implementation(projects.data.accountManager.testing)
                 implementation(projects.data.datastore.testing)
                 implementation(projects.data.episode.testing)
@@ -59,6 +64,7 @@ kotlin {
                 implementation(projects.features.moreShows.nav)
                 implementation(projects.features.ratingSheet.nav)
                 implementation(projects.features.trailers.nav)
+                implementation(projects.features.whatsNew.presenter)
                 implementation(projects.i18n.testing)
                 implementation(projects.navigation.testing)
             }
