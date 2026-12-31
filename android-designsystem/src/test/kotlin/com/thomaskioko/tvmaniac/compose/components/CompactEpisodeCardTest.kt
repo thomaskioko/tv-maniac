@@ -4,7 +4,11 @@ import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -90,6 +94,18 @@ internal class CompactEpisodeCardTest {
 
         composeTestRule.onNodeWithText("Loki", useUnmergedTree = true).assertIsDisplayed()
         composeTestRule.onNodeWithText("S01 | E01 · Pilot", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `should name the action of the check button given the episode is not watched and then watched`() {
+        var isWatched by mutableStateOf(false)
+        composeTestRule.setContent { TvManiacTheme { Card(isWatched = isWatched) } }
+
+        composeTestRule.onNodeWithTag(BUTTON_TAG).assertContentDescriptionEquals("Mark watched")
+
+        isWatched = true
+
+        composeTestRule.onNodeWithTag(BUTTON_TAG).assertContentDescriptionEquals("Mark unwatched")
     }
 
     @Test
