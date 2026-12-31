@@ -15,10 +15,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
+import com.thomaskioko.tvmaniac.i18n.MR
+import com.thomaskioko.tvmaniac.i18n.label_episode_action_mark_unwatched
+import com.thomaskioko.tvmaniac.i18n.label_episode_action_mark_watched
+import com.thomaskioko.tvmaniac.i18n.resolve
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -63,4 +68,11 @@ public fun MarkWatchedButton(
             }
         }
     }
+}
+
+@Composable
+internal fun markWatchedLabel(isWatched: Boolean): String = if (isWatched) {
+    MR.strings.label_episode_action_mark_unwatched.resolve(LocalContext.current)
+} else {
+    MR.strings.label_episode_action_mark_watched.resolve(LocalContext.current)
 }

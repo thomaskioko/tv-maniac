@@ -8,12 +8,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.height
@@ -31,9 +33,11 @@ import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
 import com.thomaskioko.tvmaniac.testtags.episodetracking.EpisodeActionsTestTags
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -160,6 +164,21 @@ class DiscoverUpNextSectionTest {
         val second = composeTestRule.onNodeWithTag(DiscoverTestTags.upNextCard(2L)).getUnclippedBoundsInRoot()
 
         first.height shouldBe second.height
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1280dp")
+    fun `should make the detailed cards lower given the tallest card is scrolled away`() {
+        val episodes = (2L..6L).map { episode(showId = it, episodeId = it + 1) }
+        state = state.copy(
+            nextEpisodes = (listOf(episode(airDate = "Wednesday, September 28, 2024")) + episodes).toImmutableList(),
+        )
+        showSection(fontScale = 2f)
+        val tallest = card().getUnclippedBoundsInRoot().height
+
+        composeTestRule.onNode(hasScrollToIndexAction()).performScrollToIndex(5)
+
+        composeTestRule.onNodeWithTag(DiscoverTestTags.upNextCard(6L)).getUnclippedBoundsInRoot().height shouldBeLessThan tallest
     }
 
     private fun card() = composeTestRule.onNodeWithTag(DiscoverTestTags.upNextCard(SHOW_ID))
