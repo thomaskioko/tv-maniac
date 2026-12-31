@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowDetailsCardStyle
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.floats.plusOrMinus
@@ -118,6 +119,9 @@ class ContinueTrackingSectionScrollTest {
                 ContinueTrackingSection(
                     episodes = episodes,
                     scrollIndex = scrollIndex,
+                    cardStyle = ShowDetailsCardStyle.Detailed,
+                    cardStyleLabel = "Toggle list style",
+                    onCardStyleClick = {},
                     onEpisodeClick = {},
                     onMarkWatched = {},
                     onMenuItemClick = { _, _ -> },

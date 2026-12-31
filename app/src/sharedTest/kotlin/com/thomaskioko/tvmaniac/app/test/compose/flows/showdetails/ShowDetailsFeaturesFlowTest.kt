@@ -2,6 +2,9 @@ package com.thomaskioko.tvmaniac.app.test.compose.flows.showdetails
 
 import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
+import com.thomaskioko.tvmaniac.testing.integration.Endpoints
+import com.thomaskioko.tvmaniac.testing.integration.MockEngineHandler
+import com.thomaskioko.tvmaniac.testing.integration.util.FixtureLoader
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
 import org.junit.Test
 
@@ -9,6 +12,7 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
 
     private val breakingBadTmdbId = 1396L
     private val pilotEpisodeTraktId = 73640L
+    private val secondEpisodeTraktId = 73641L
     private val favoritesListId = 1L
     private val ratedScoreValue = 8
     private val directorName = "Alex Graves"
@@ -47,6 +51,50 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
             .assertCastListDisplayed()
             .assertTrailersListDisplayed()
             .assertSimilarShowsListDisplayed()
+    }
+
+    @Test
+    fun givenShowDetails_whenTheCardStyleChanges_thenKeepsTheNextEpisodeAtTheStartAndTheStyle() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+        stubShowWithItsOwnSeasons(tmdbId = otherShowTmdbId, title = otherShowTitle)
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .clickTrackButton()
+
+        rootRobot
+            .dismissNotificationRationale()
+
+        showDetailsRobot
+            .assertContinueTrackingSectionDisplayed()
+            .clickContinueTrackingMarkWatched(pilotEpisodeTraktId)
+            .assertContinueTrackingCardAtStart(secondEpisodeTraktId)
+            .assertContinueTrackingDetailedCard(secondEpisodeTraktId)
+            .clickContinueTrackingCardStyle()
+            .assertContinueTrackingCompactCard(secondEpisodeTraktId)
+            .assertContinueTrackingCardAtStart(secondEpisodeTraktId)
+            .clickContinueTrackingCardStyle()
+            .assertContinueTrackingPosterCard(secondEpisodeTraktId)
+            .assertContinueTrackingCardAtStart(secondEpisodeTraktId)
+            .clickCastMember(actorName)
+
+        personSheetRobot
+            .assertSheetDisplayed()
+            .clickOtherShow(otherShowTmdbId)
+            .assertSheetDoesNotExist()
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .assertShowTitleDisplayed(otherShowTitle)
+            .clickBackButton()
+
+        showDetailsRobot
+            .scrollBackToContinueTracking()
+            .assertContinueTrackingPosterCard(secondEpisodeTraktId)
     }
 
     @Test
@@ -236,5 +284,13 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
             .assertClearRatingButtonDisplayed()
             .clickClearRatingButton()
             .assertClearRatingButtonDoesNotExist()
+    }
+
+    private fun stubShowWithItsOwnSeasons(tmdbId: Long, title: String) {
+        val details = Endpoints.Tmdb.ShowDetails
+        val body = FixtureLoader.load(details.successFixture)
+            .replace("\"Breaking Bad\"", "\"$title\"")
+            .replace("\"id\": 357", "\"id\": 9357")
+        MockEngineHandler.handler.stub(path = "/3/tv/$tmdbId", host = details.host, body = body)
     }
 }

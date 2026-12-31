@@ -16,6 +16,7 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItemModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowDetailsCardStyle
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ContinueTrackingEpisodeClicked
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsMarkEpisodeWatched
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsSeasonsEpisodesAction
@@ -54,6 +55,42 @@ class ContinueTrackingRowMenuTest {
     }
 
     @Test
+    fun `should send the chosen item given the menu button of the detailed card is tapped`() {
+        showSection()
+        composeTestRule.onNodeWithTag(ShowDetailsTestTags.continueTrackingMenuButton(EPISODE_ID)).performClick()
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.menuItem(EpisodeMenuItem.OpenShow.name)).performClick()
+
+        actions.shouldContainExactly(ShowDetailsSeasonsEpisodesAction.EpisodeMenuItemClicked(EPISODE_ID, EpisodeMenuItem.OpenShow))
+    }
+
+    @Test
+    fun `should send the chosen item given the compact card is held and a menu item is tapped`() {
+        showSection(ShowDetailsCardStyle.Compact)
+        row().performTouchInput { longClick() }
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.menuItem(EpisodeMenuItem.OpenShow.name)).performClick()
+
+        actions.shouldContainExactly(ShowDetailsSeasonsEpisodesAction.EpisodeMenuItemClicked(EPISODE_ID, EpisodeMenuItem.OpenShow))
+    }
+
+    @Test
+    fun `should send the chosen item given the poster card is held and a menu item is tapped`() {
+        showSection(ShowDetailsCardStyle.Poster)
+        row().performTouchInput { longClick() }
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.menuItem(EpisodeMenuItem.OpenShow.name)).performClick()
+
+        actions.shouldContainExactly(ShowDetailsSeasonsEpisodesAction.EpisodeMenuItemClicked(EPISODE_ID, EpisodeMenuItem.OpenShow))
+    }
+
+    @Test
+    fun `should open the episode given the poster card is tapped`() {
+        showSection(ShowDetailsCardStyle.Poster)
+
+        row().performClick()
+
+        actions.shouldContainExactly(ContinueTrackingEpisodeClicked(EPISODE_ID))
+    }
+
+    @Test
     fun `should name the long press given a screen reader focuses the card`() {
         showSection()
         row().assert(
@@ -73,8 +110,8 @@ class ContinueTrackingRowMenuTest {
     }
 
     @Test
-    fun `should open the episode given the image of the card is tapped`() {
-        showSection()
+    fun `should open the episode given the image of the compact card is tapped`() {
+        showSection(ShowDetailsCardStyle.Compact)
 
         row().performTouchInput { click(Offset(IMAGE_X, height / 2f)) }
 
@@ -104,7 +141,7 @@ class ContinueTrackingRowMenuTest {
 
     private fun row() = composeTestRule.onNodeWithTag(ShowDetailsTestTags.continueTrackingCard(EPISODE_ID))
 
-    private fun showSection() {
+    private fun showSection(cardStyle: ShowDetailsCardStyle = ShowDetailsCardStyle.Detailed) {
         val episode = ContinueTrackingEpisodeModel(
             episodeId = EPISODE_ID,
             seasonId = 3L,
@@ -122,7 +159,7 @@ class ContinueTrackingRowMenuTest {
         composeTestRule.setContent {
             TvManiacTheme {
                 ShowDetailsSeasonEpisodesSection(
-                    state = ShowDetailsSeasonsEpisodesState(continueTrackingEpisodes = persistentListOf(episode)),
+                    state = ShowDetailsSeasonsEpisodesState(continueTrackingEpisodes = persistentListOf(episode), cardStyle = cardStyle),
                     status = null,
                     onAction = actions::add,
                 )

@@ -18,6 +18,7 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadge
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadgeType
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowDetailsCardStyle
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsDialogs
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsScaffold
@@ -306,6 +307,18 @@ class ShowDetailsScreenScreenshotTest {
     }
 
     @Test
+    fun showDetailsContinueTrackingPosterRow() {
+        composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingPosterRow") {
+            TvManiacBackground {
+                Column {
+                    PosterCardSection(scrollIndex = 0)
+                    PosterCardSection(scrollIndex = 1)
+                }
+            }
+        }
+    }
+
+    @Test
     fun showDetailsContinueTrackingSavingCard() {
         composeTestRule.captureMultiDevice("ShowDetailsContinueTrackingSavingCard") {
             TvManiacBackground {
@@ -313,6 +326,23 @@ class ShowDetailsScreenScreenshotTest {
             }
         }
     }
+}
+
+@Composable
+private fun PosterCardSection(scrollIndex: Int) {
+    ContinueTrackingSection(
+        episodes = persistentListOf(
+            continueTrackingEpisode(number = 1).copy(isWatched = true, episodeTitle = "Pilot", runtime = "54m"),
+            continueTrackingEpisode(number = 2).copy(hasAired = false, daysUntilAir = 7, runtime = "45m"),
+        ),
+        scrollIndex = scrollIndex,
+        cardStyle = ShowDetailsCardStyle.Poster,
+        cardStyleLabel = "Toggle list style",
+        onCardStyleClick = {},
+        onEpisodeClick = {},
+        onMarkWatched = {},
+        onMenuItemClick = { _, _ -> },
+    )
 }
 
 @Composable
@@ -334,6 +364,9 @@ private fun MarkedCardSection(isMarkPending: Boolean = true) {
                 continueTrackingEpisode(number = 2),
             ),
             scrollIndex = 0,
+            cardStyle = ShowDetailsCardStyle.Compact,
+            cardStyleLabel = "Toggle list style",
+            onCardStyleClick = {},
             onEpisodeClick = {},
             onMarkWatched = {},
             onMenuItemClick = { _, _ -> },

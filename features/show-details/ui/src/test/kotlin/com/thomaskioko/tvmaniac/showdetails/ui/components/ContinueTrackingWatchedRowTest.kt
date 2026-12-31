@@ -14,6 +14,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.percentOffset
@@ -26,6 +27,7 @@ import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItemModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadge
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadgeType
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowDetailsCardStyle
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsEpisodeWatchedLongPressed
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsMarkEpisodeWatched
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsSeasonsEpisodesAction
@@ -55,7 +57,12 @@ class ContinueTrackingWatchedRowTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private val actions = mutableListOf<ShowDetailsSeasonsEpisodesAction>()
-    private var state by mutableStateOf(ShowDetailsSeasonsEpisodesState(continueTrackingEpisodes = persistentListOf(episode(EPISODE_ID))))
+    private var state by mutableStateOf(
+        ShowDetailsSeasonsEpisodesState(
+            continueTrackingEpisodes = persistentListOf(episode(EPISODE_ID)),
+            cardStyle = ShowDetailsCardStyle.Compact,
+        ),
+    )
 
     @Test
     fun `should send a tap and a hold of the check button given the card is not marked`() {
@@ -121,6 +128,36 @@ class ContinueTrackingWatchedRowTest {
             composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertDoesNotExist()
         }
         actions.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should show the watched badge and a filled check without a green cover given a marked detailed card`() {
+        state = state.copy(
+            continueTrackingEpisodes = persistentListOf(markedEpisode(EPISODE_ID).copy(watchedLabel = null)),
+            updatingEpisodeIds = persistentSetOf(EPISODE_ID),
+            cardStyle = ShowDetailsCardStyle.Detailed,
+        )
+        showSection()
+
+        composeTestRule.onNodeWithText("WATCHED", useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(ShowDetailsTestTags.continueTrackingMarkWatchedButton(EPISODE_ID)).assertIsSelected()
+        composeTestRule.onNodeWithTag(ShowDetailsTestTags.continueTrackingMenuButton(EPISODE_ID)).assertIsNotEnabled()
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.watchedRow(EPISODE_ID)).assertDoesNotExist()
+        composeTestRule.onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate), useUnmergedTree = true)
+            .assertCountEquals(0)
+    }
+
+    @Test
+    fun `should show a check mark without a green cover given a marked poster card`() {
+        state = state.copy(
+            continueTrackingEpisodes = persistentListOf(markedEpisode(EPISODE_ID).copy(watchedLabel = null)),
+            updatingEpisodeIds = persistentSetOf(EPISODE_ID),
+            cardStyle = ShowDetailsCardStyle.Poster,
+        )
+        showSection()
+
+        composeTestRule.onNodeWithContentDescription("Watched", useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(EpisodeActionsTestTags.watchedRow(EPISODE_ID)).assertDoesNotExist()
     }
 
     @Test
