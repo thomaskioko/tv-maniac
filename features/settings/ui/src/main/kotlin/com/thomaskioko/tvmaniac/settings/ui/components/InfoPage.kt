@@ -31,10 +31,10 @@ import com.thomaskioko.tvmaniac.android.feature.settings.R
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.settings.presenter.ChangeLogClicked
 import com.thomaskioko.tvmaniac.settings.presenter.SettingsActions
 import com.thomaskioko.tvmaniac.settings.presenter.SettingsState
 import com.thomaskioko.tvmaniac.settings.presenter.VersionClicked
-import com.thomaskioko.tvmaniac.settings.presenter.WhatsNewClicked
 import com.thomaskioko.tvmaniac.settings.ui.SettingsGroup
 import com.thomaskioko.tvmaniac.settings.ui.SettingsGroupDivider
 import com.thomaskioko.tvmaniac.settings.ui.SettingsNavigationRow
@@ -101,12 +101,12 @@ internal fun InfoPage(
         Spacer(modifier = Modifier.height(TvManiacSpacing.large))
 
         SettingsGroup {
-            if (state.whatsNewAvailable) {
+            if (state.changeLogAvailable) {
                 SettingsNavigationRow(
                     icon = Icons.AutoMirrored.Filled.FormatListBulleted,
-                    title = state.labels.whatsNewTitle,
-                    onClick = { onAction(WhatsNewClicked) },
-                    modifier = Modifier.testTag(SettingsTestTags.INFO_WHATS_NEW_ROW_TEST_TAG),
+                    title = state.labels.changeLogTitle,
+                    onClick = { onAction(ChangeLogClicked) },
+                    modifier = Modifier.testTag(SettingsTestTags.INFO_CHANGE_LOG_ROW_TEST_TAG),
                 )
                 SettingsGroupDivider()
             }

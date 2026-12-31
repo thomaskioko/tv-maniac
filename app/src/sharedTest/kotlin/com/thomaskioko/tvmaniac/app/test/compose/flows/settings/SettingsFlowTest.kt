@@ -536,11 +536,13 @@ internal class SettingsFlowTest : BaseAppFlowTest() {
     }
 
     @Test
-    fun givenHighlights_whenWhatsNewRowClicked_thenScreenOpensAndOpensAgain() = runAppFlowTest(
+    fun givenChangeLog_whenChangeLogRowClicked_thenScreenOpensAndGoesBack() = runAppFlowTest(
         beforeLaunch = {
-            fakeWhatsNewConfig.setHighlights(
-                "Meet the cast | Tap a person to see their other shows.\n" +
-                    "Episode shortcuts | Hold an episode to see what you can do.",
+            fakeWhatsNewConfig.setChangeLog(
+                "# 0.2.0 | 2026-12-30\n" +
+                    "New | Meet the cast | Tap a person to see their other shows.\n" +
+                    "# 0.1.2 | 2026-10-03\n" +
+                    "Fixed | Account switch | Switching accounts no longer gets stuck.",
             )
         },
     ) {
@@ -562,33 +564,26 @@ internal class SettingsFlowTest : BaseAppFlowTest() {
         settingsRobot
             .assertSettingsScreenDisplayed()
             .openInfoPage()
-            .clickWhatsNewRow()
+            .clickChangeLogRow()
 
-        whatsNewRobot
+        changeLogRobot
             .assertScreenDisplayed()
-            .assertHighlight(index = 0, title = "Meet the cast")
-            .assertHighlight(index = 1, title = "Episode shortcuts")
-            .assertSettingsHint("You can turn this off in Settings > Behavior.")
-            .clickContinue()
+            .assertVersion(releaseIndex = 0, version = "0.2.0")
+            .assertChange(releaseIndex = 0, changeIndex = 0, title = "Meet the cast")
+            .assertVersion(releaseIndex = 1, version = "0.1.2")
+            .assertChange(releaseIndex = 1, changeIndex = 0, title = "Account switch")
+            .clickBackButton()
             .assertScreenDoesNotExist()
 
         settingsRobot
-            .clickWhatsNewRow()
+            .clickChangeLogRow()
 
-        whatsNewRobot
+        changeLogRobot
             .assertScreenDisplayed()
-            .clickClose()
+            .pressBack()
             .assertScreenDoesNotExist()
 
         settingsRobot
-            .clickWhatsNewRow()
-
-        whatsNewRobot
-            .assertScreenDisplayed()
-            .pressBackOnDialog()
-            .assertScreenDoesNotExist()
-
-        settingsRobot
-            .assertDisplayed(SettingsTestTags.INFO_WHATS_NEW_ROW_TEST_TAG)
+            .assertDisplayed(SettingsTestTags.INFO_CHANGE_LOG_ROW_TEST_TAG)
     }
 }

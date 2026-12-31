@@ -9,8 +9,10 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import com.thomaskioko.tvmaniac.settings.presenter.ChangeLogClicked
 import com.thomaskioko.tvmaniac.settings.presenter.SettingsActions
 import com.thomaskioko.tvmaniac.settings.presenter.SettingsState
 import com.thomaskioko.tvmaniac.settings.presenter.WhatsNewToggled
@@ -68,6 +70,25 @@ class SettingsScreenTest {
         whatsNewSwitch().performClick()
 
         actions shouldBe listOf(WhatsNewToggled(enabled = true))
+    }
+
+    @Test
+    fun `should open the change log given its row is tapped on the Info page`() {
+        show(infoChangeLogState)
+
+        composeTestRule.onNodeWithTag(SettingsTestTags.INFO_CHANGE_LOG_ROW_TEST_TAG)
+            .assertTextContains("Change log")
+            .performScrollTo()
+            .performClick()
+
+        actions shouldBe listOf(ChangeLogClicked)
+    }
+
+    @Test
+    fun `should not show the change log row given the build has no change log`() {
+        show(infoState)
+
+        composeTestRule.onNodeWithTag(SettingsTestTags.INFO_CHANGE_LOG_ROW_TEST_TAG).assertDoesNotExist()
     }
 
     private fun whatsNewSwitch(): SemanticsNodeInteraction {
