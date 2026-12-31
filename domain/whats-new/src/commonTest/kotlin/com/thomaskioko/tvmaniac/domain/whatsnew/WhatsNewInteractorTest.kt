@@ -129,6 +129,7 @@ internal class WhatsNewInteractorTest {
 
     private val readOnlyRepository = object : DatastoreRepository by datastoreRepository {
         override suspend fun saveSeenHighlights(highlights: Set<String>) = error("Saved $highlights")
+        override suspend fun saveWhatsNewEnabled(enabled: Boolean) = error("Saved $enabled")
     }
 
     private suspend fun savedHighlights(): Set<String>? = datastoreRepository.observeSeenHighlights().first()

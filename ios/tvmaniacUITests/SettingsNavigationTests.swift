@@ -51,6 +51,15 @@ final class SettingsNavigationTests: XCTestCase {
             whatsNewToggle.waitForValue("0", timeout: UITestTimeouts.screen),
             "Show What's New was on again after the behavior page opened again."
         )
+        whatsNewToggle.tap()
+        app.leaveSettingsPage()
+
+        app.openSettingsPage(SettingsTestTags.shared.GENERAL_BEHAVIOR_ROW_TEST_TAG)
+        app.scrollUntilHittable(whatsNewToggle)
+        XCTAssertTrue(
+            whatsNewToggle.waitForValue("1", timeout: UITestTimeouts.screen),
+            "Show What's New did not stay on after it was switched on again."
+        )
         app.leaveSettingsPage()
 
         app.openSettingsPage(SettingsTestTags.shared.ABOUT_INFO_ROW_TEST_TAG)
@@ -124,7 +133,10 @@ final class SettingsNavigationTests: XCTestCase {
 
         app.openSettingsPage(SettingsTestTags.shared.INFO_WHATS_NEW_ROW_TEST_TAG)
         app.awaitScreen(WhatsNewTestTags.shared.SCREEN_TEST_TAG)
-        app.buttons[WhatsNewTestTags.shared.CLOSE_BUTTON_TEST_TAG].tap()
+        let closeButton = app.buttons[WhatsNewTestTags.shared.CLOSE_BUTTON_TEST_TAG]
+        XCTAssertGreaterThanOrEqual(closeButton.frame.width, 44, "The close icon is too narrow to tap with ease.")
+        XCTAssertGreaterThanOrEqual(closeButton.frame.height, 44, "The close icon is too low to tap with ease.")
+        closeButton.tap()
         XCTAssertTrue(
             screen.waitToDisappear(timeout: UITestTimeouts.screen),
             "The close icon did not close What's New."
