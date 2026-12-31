@@ -269,7 +269,9 @@ public extension TvManiac.NextEpisodeUiModel {
             overview: overview,
             badge: isNew ? .new : .none,
             rating: rating?.doubleValue,
-            voteCount: voteCount?.int64Value
+            voteCount: voteCount?.int64Value,
+            watchedLabel: watchedLabel,
+            airDate: airDate
         )
     }
 }
@@ -322,6 +324,16 @@ public extension TvManiac.SettingsEpisodeCardStyle {
 }
 
 public extension TvManiac.ShowDetailsCardStyle {
+    func toSwift() -> SwiftEpisodeCardStyle {
+        switch self {
+        case .compact: .compact
+        case .poster: .poster
+        default: .detailed
+        }
+    }
+}
+
+public extension TvManiac.DiscoverCardStyle {
     func toSwift() -> SwiftEpisodeCardStyle {
         switch self {
         case .compact: .compact

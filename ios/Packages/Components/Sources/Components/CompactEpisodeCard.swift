@@ -3,6 +3,7 @@ import SwiftUI
 
 public struct CompactEpisodeCard: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.hapticFeedbackEnabled) private var hapticFeedbackEnabled
 
     private let episodeNumber: String
     private let episodeTitle: String
@@ -25,6 +26,8 @@ public struct CompactEpisodeCard: View {
     private let onMarkWatchedLongPress: (() -> Void)?
     private let isUpdating: Bool
     private let showName: String?
+    private let longPressLabel: String
+    private let onLongClick: (() -> Void)?
 
     public init(
         episodeNumber: String,
@@ -47,7 +50,9 @@ public struct CompactEpisodeCard: View {
         onMarkWatched: @escaping () -> Void,
         onMarkWatchedLongPress: (() -> Void)? = nil,
         isUpdating: Bool = false,
-        showName: String? = nil
+        showName: String? = nil,
+        longPressLabel: String = "",
+        onLongClick: (() -> Void)? = nil
     ) {
         self.episodeNumber = episodeNumber
         self.episodeTitle = episodeTitle
@@ -70,21 +75,41 @@ public struct CompactEpisodeCard: View {
         self.onMarkWatchedLongPress = onMarkWatchedLongPress
         self.isUpdating = isUpdating
         self.showName = showName
+        self.longPressLabel = longPressLabel
+        self.onLongClick = onLongClick
     }
 
     public var body: some View {
         card(
-            Button(action: onClick) {
-                menuArea.contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(openHint)
-            .episodeRowMenu(menuItems) { card(menuArea) }
+            openButton
+                .episodeRowMenu(menuItems) { card(menuArea) }
         )
         .contentShape(Rectangle())
         .onTapGesture(perform: onClick)
         .watchedRowOverlay(watchedLabel, cornerRadius: theme.shapes.medium, testTag: watchedRowTag)
         .screenTag(testTag)
+    }
+
+    @ViewBuilder
+    private var openButton: some View {
+        let button = Button(action: onClick) {
+            menuArea.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(openHint)
+
+        if let onLongClick {
+            button
+                .accessibilityAction(named: Text(longPressLabel), onLongClick)
+                .highPriorityGesture(
+                    LongPressGesture().onEnded { _ in
+                        Haptics.impact(isEnabled: hapticFeedbackEnabled, style: .medium)
+                        onLongClick()
+                    }
+                )
+        } else {
+            button
+        }
     }
 
     private func card(_ menuArea: some View) -> some View {

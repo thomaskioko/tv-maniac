@@ -12,6 +12,19 @@ public struct DiscoverUpNextContent: View {
     private let onMoreClicked: () -> Void
     private let longPressLabel: String
     private let onEpisodeLongPressed: (SwiftNextEpisode) -> Void
+    private let cardStyle: SwiftEpisodeCardStyle
+    private let cardStyleLabel: String
+    private let updatingEpisodeIds: Set<Int64>
+    private let markWatchedLabel: String
+    private let markWatchedLongPressLabel: String
+    private let onCheckClicked: (SwiftNextEpisode) -> Void
+    private let onCheckLongPressed: (SwiftNextEpisode) -> Void
+    private let onCardStyleClicked: () -> Void
+    private let cardTag: (Int64) -> String?
+    private let checkButtonTag: (Int64) -> String?
+    private let menuButtonTag: (Int64) -> String?
+    private let watchedRowTag: (Int64) -> String?
+    private let cardStyleButtonTag: String?
 
     public init(
         title: String,
@@ -20,7 +33,20 @@ public struct DiscoverUpNextContent: View {
         onEpisodeClicked: @escaping (SwiftNextEpisode) -> Void,
         onMoreClicked: @escaping () -> Void,
         longPressLabel: String = "",
-        onEpisodeLongPressed: @escaping (SwiftNextEpisode) -> Void = { _ in }
+        onEpisodeLongPressed: @escaping (SwiftNextEpisode) -> Void = { _ in },
+        cardStyle: SwiftEpisodeCardStyle = .detailed,
+        cardStyleLabel: String = "",
+        updatingEpisodeIds: Set<Int64> = [],
+        markWatchedLabel: String = "",
+        markWatchedLongPressLabel: String = "",
+        onCheckClicked: @escaping (SwiftNextEpisode) -> Void = { _ in },
+        onCheckLongPressed: @escaping (SwiftNextEpisode) -> Void = { _ in },
+        onCardStyleClicked: @escaping () -> Void = {},
+        cardTag: @escaping (_ showId: Int64) -> String? = { _ in nil },
+        checkButtonTag: @escaping (_ episodeId: Int64) -> String? = { _ in nil },
+        menuButtonTag: @escaping (_ episodeId: Int64) -> String? = { _ in nil },
+        watchedRowTag: @escaping (_ episodeId: Int64) -> String? = { _ in nil },
+        cardStyleButtonTag: String? = nil
     ) {
         self.title = title
         self.episodes = episodes
@@ -29,6 +55,19 @@ public struct DiscoverUpNextContent: View {
         self.onMoreClicked = onMoreClicked
         self.longPressLabel = longPressLabel
         self.onEpisodeLongPressed = onEpisodeLongPressed
+        self.cardStyle = cardStyle
+        self.cardStyleLabel = cardStyleLabel
+        self.updatingEpisodeIds = updatingEpisodeIds
+        self.markWatchedLabel = markWatchedLabel
+        self.markWatchedLongPressLabel = markWatchedLongPressLabel
+        self.onCheckClicked = onCheckClicked
+        self.onCheckLongPressed = onCheckLongPressed
+        self.onCardStyleClicked = onCardStyleClicked
+        self.cardTag = cardTag
+        self.checkButtonTag = checkButtonTag
+        self.menuButtonTag = menuButtonTag
+        self.watchedRowTag = watchedRowTag
+        self.cardStyleButtonTag = cardStyleButtonTag
     }
 
     public var body: some View {
@@ -40,7 +79,20 @@ public struct DiscoverUpNextContent: View {
             onSeeAllClick: onMoreClicked,
             moreTag: moreTag,
             longPressLabel: longPressLabel,
-            onEpisodeLongPress: onEpisodeLongPressed
+            onEpisodeLongPress: onEpisodeLongPressed,
+            cardStyle: cardStyle,
+            cardStyleLabel: cardStyleLabel,
+            updatingEpisodeIds: updatingEpisodeIds,
+            markWatchedLabel: markWatchedLabel,
+            markWatchedLongPressLabel: markWatchedLongPressLabel,
+            onCheckClick: onCheckClicked,
+            onCheckLongPress: onCheckLongPressed,
+            onCardStyleClick: onCardStyleClicked,
+            cardTag: cardTag,
+            checkButtonTag: checkButtonTag,
+            menuButtonTag: menuButtonTag,
+            watchedRowTag: watchedRowTag,
+            cardStyleButtonTag: cardStyleButtonTag
         )
     }
 }
@@ -66,7 +118,7 @@ public struct DiscoverUpNextContent: View {
                 episodeId: 101,
                 episodeTitle: "Pilot",
                 episodeNumber: "S01E01",
-                runtime: "58 min",
+                runtime: "58m",
                 overview: "A high school chemistry teacher turns to manufacturing methamphetamine.",
                 badge: .premiere,
                 remainingEpisodes: 7,
@@ -80,7 +132,7 @@ public struct DiscoverUpNextContent: View {
                 episodeId: 201,
                 episodeTitle: "Winter Is Coming",
                 episodeNumber: "S01E01",
-                runtime: "62 min",
+                runtime: "62m",
                 overview: "Eddard Stark is torn between his family and an old friend.",
                 badge: .new,
                 remainingEpisodes: 9,
