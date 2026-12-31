@@ -349,6 +349,7 @@ graph TB
     direction TB
     :features:change-log:nav[nav]:::multiplatform
     :features:change-log:presenter[presenter]:::multiplatform
+    :features:change-log:ui[ui]:::android-library
   end
   subgraph :features:continue-watching
     direction TB
@@ -719,6 +720,7 @@ graph TB
   :app -.-> :features:cast-list:ui
   :app -.-> :features:change-log:nav
   :app -.-> :features:change-log:presenter
+  :app -.-> :features:change-log:ui
   :app -.-> :features:continue-watching:presenter
   :app -.-> :features:continue-watching:ui
   :app -.-> :features:debug:nav
@@ -1471,6 +1473,12 @@ graph TB
   :features:change-log:presenter --> :i18n:api
   :features:change-log:presenter -.-> :i18n:generator
   :features:change-log:presenter --> :navigation:api
+  :features:change-log:ui -.-> :android-designsystem
+  :features:change-log:ui --> :core:base
+  :features:change-log:ui -.-> :core:test-tags
+  :features:change-log:ui --> :features:change-log:presenter
+  :features:change-log:ui --> :navigation:api
+  :features:change-log:ui --> :navigation:ui
   :features:continue-watching:presenter --> :core:base
   :features:continue-watching:presenter --> :core:feature-flags:api
   :features:continue-watching:presenter --> :core:logger:api

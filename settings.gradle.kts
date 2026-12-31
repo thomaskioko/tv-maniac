@@ -386,6 +386,7 @@ include(
     ":features:whats-new:ui",
     ":features:change-log:nav",
     ":features:change-log:presenter",
+    ":features:change-log:ui",
     ":features:upnext:presenter",
     ":features:my-shows:presenter",
     ":ios-framework",
