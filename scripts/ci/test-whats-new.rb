@@ -82,6 +82,7 @@ Dir.mktmpdir do |directory|
     commit("fix: Refresh the widget\n\nWhats-New: Widget refresh | The widget updates again.",
       date: "2026-04-02T12:00:00+00:00")
     commit("feat: Nothing to say", date: "2026-04-05T12:00:00+00:00")
+    commit("release: Prepare the build", date: "2026-04-06T12:00:00+00:00")
 
     unreleased = <<~LINES
       Fixed | Widget refresh | The widget updates again.
@@ -89,14 +90,43 @@ Dir.mktmpdir do |directory|
     LINES
     written = change_log("--unreleased")
     raise "Write unreleased lines under the version of version.txt: #{written}" unless
-      written == "# 1.3.0 | 2026-04-05\n#{unreleased}#{released}"
+      written == "# 1.3.0 | 2026-04-06\n#{unreleased}#{released}"
     lines, = written_lines("--unreleased")
     raise "Leave the lines of fix commits out of What's New: #{lines}" unless lines == "Home widget | Add | your next episode.\n"
 
     File.write("version.txt", "VERSION_NUMBER = 1.2.0\nBUILD_NUMBER = 1\n")
     written = change_log("--unreleased")
     raise "Write each version once: #{written}" unless
-      written == "# 1.2.0 | 2026-04-05\n#{unreleased}#{released.sub("# 1.2.0 | 2026-03-03\n", "")}"
+      written == "# 1.2.0 | 2026-04-06\n#{unreleased}#{released.sub("# 1.2.0 | 2026-03-03\n", "")}"
+  end
+end
+
+Dir.mktmpdir do |directory|
+  Dir.chdir(directory) do
+    create_repository("1.0.0")
+    line = "Whats-New: Faster start | The app opens sooner."
+    released = "# 1.0.0 | 2026-03-02\nImproved | Faster start | The app opens sooner.\n"
+
+    commit("perf: Load faster\n\n#{line}", date: "2026-03-01T12:00:00+00:00")
+    commit("perf: Load even faster\n\n#{line}", date: "2026-03-02T12:00:00+00:00")
+    written = change_log("--unreleased")
+    raise "Write the line of two commits once, also with no tag: #{written}" unless written == released
+
+    git("tag", "v1.0.0")
+    written = change_log("--current")
+    raise "Keep the release as it is with no commit after its tag: #{written}" unless written == released
+
+    commit("release: v1.0.0", date: "2026-03-03T12:00:00+00:00")
+    written = change_log("--unreleased")
+    raise "Keep the release as it is with only a skipped commit after its tag: #{written}" unless written == released
+
+    commit("feat: Nothing to say", date: "2026-03-04T12:00:00+00:00")
+    written = change_log("--unreleased")
+    raise "Keep the release as it is with no line after its tag: #{written}" unless written == released
+
+    commit("perf: Load faster again\n\n#{line}", date: "2026-03-05T12:00:00+00:00")
+    written = change_log("--unreleased")
+    raise "Keep the release as it is with only a repeated line after its tag: #{written}" unless written == released
   end
 end
 

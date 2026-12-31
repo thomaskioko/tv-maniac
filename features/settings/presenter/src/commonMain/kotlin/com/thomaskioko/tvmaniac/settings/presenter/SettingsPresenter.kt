@@ -122,6 +122,7 @@ public class SettingsPresenter internal constructor(
     private val uiMessageManager = UiMessageManager()
     private var backupFolder: String? = null
     private var premiumThemeJob: Job? = null
+    private val changeLogAvailable by lazy { changeLogInteractor.hasReleases }
 
     private val _state: MutableStateFlow<SettingsState> =
         MutableStateFlow(SettingsState.DEFAULT_STATE)
@@ -192,7 +193,7 @@ public class SettingsPresenter internal constructor(
             showLastSyncDate = preferences.showLastSyncDate,
             versionName = appMetadata.versionName,
             whatsNewAvailable = whatsNewInteractor.hasHighlights,
-            changeLogAvailable = changeLogInteractor.hasReleases,
+            changeLogAvailable = changeLogAvailable,
             episodeNotificationsEnabled = preferences.episodeNotificationsEnabled,
             crashReportingEnabled = preferences.crashReportingEnabled,
             hapticFeedbackEnabled = preferences.layout.hapticFeedbackEnabled,

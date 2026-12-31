@@ -13,9 +13,13 @@ private const val ACCOUNT = "Fixed | Account switch | Switching accounts no long
 
 internal class ChangeLogInteractorTest {
 
-    private val cast = Change(ChangeType.New, "Meet the cast", "Tap a person to see their other shows.")
-    private val start = Change(ChangeType.Improved, "Faster start", "The app opens sooner.")
-    private val account = Change(ChangeType.Fixed, "Account switch", "Switching accounts no longer gets stuck.")
+    private val cast = Change(type = ChangeType.New, title = "Meet the cast", description = "Tap a person to see their other shows.")
+    private val start = Change(type = ChangeType.Improved, title = "Faster start", description = "The app opens sooner.")
+    private val account = Change(
+        type = ChangeType.Fixed,
+        title = "Account switch",
+        description = "Switching accounts no longer gets stuck.",
+    )
 
     @Test
     fun `should give the releases and their changes in the order of the text given two releases`() {
@@ -53,7 +57,7 @@ internal class ChangeLogInteractorTest {
         val interactor = createInteractor(LATEST, "New | Home widget | Add | your next episode.")
 
         interactor.releases().single().changes shouldBe
-            listOf(Change(ChangeType.New, "Home widget", "Add | your next episode."))
+            listOf(Change(type = ChangeType.New, title = "Home widget", description = "Add | your next episode."))
     }
 
     @Test
@@ -61,7 +65,7 @@ internal class ChangeLogInteractorTest {
         val interactor = createInteractor(LATEST, "Removed | Old search | The old search is gone.")
 
         interactor.releases().single().changes shouldBe
-            listOf(Change(ChangeType.Improved, "Old search", "The old search is gone."))
+            listOf(Change(type = ChangeType.Improved, title = "Old search", description = "The old search is gone."))
     }
 
     @Test
@@ -69,8 +73,8 @@ internal class ChangeLogInteractorTest {
         val interactor = createInteractor(LATEST, "New | Meet the cast | Tap a person\nto see their shows.")
 
         interactor.releases().single().changes shouldBe listOf(
-            Change(ChangeType.New, "Meet the cast", "Tap a person"),
-            Change(ChangeType.Improved, "to see their shows.", "to see their shows."),
+            Change(type = ChangeType.New, title = "Meet the cast", description = "Tap a person"),
+            Change(type = ChangeType.Improved, title = "to see their shows.", description = "to see their shows."),
         )
     }
 

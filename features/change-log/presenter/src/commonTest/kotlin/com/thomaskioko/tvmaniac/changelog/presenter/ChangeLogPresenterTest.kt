@@ -9,7 +9,8 @@ import com.thomaskioko.tvmaniac.domain.whatsnew.ChangeLogInteractor
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
-import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
+import com.thomaskioko.tvmaniac.navigation.testing.TestNavigator
+import com.thomaskioko.tvmaniac.navigation.testing.test
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import io.kotest.matchers.shouldBe
@@ -40,7 +41,7 @@ internal class ChangeLogPresenterTest : BaseLocalizerTest() {
     private val lifecycle = LifecycleRegistry()
     private val testDispatcher = StandardTestDispatcher()
     private val localizer = FakeLocalizer()
-    private val navigator = FakeNavigator()
+    private val navigator = TestNavigator()
     private val whatsNewConfig = object : WhatsNewConfig {
         override val highlights: String = ""
         override val changeLog: String = CHANGE_LOG
@@ -114,9 +115,11 @@ internal class ChangeLogPresenterTest : BaseLocalizerTest() {
     fun `should go back given the viewer taps back`() = runTest {
         val presenter = createPresenter()
 
-        presenter.dispatch(ChangeLogAction.BackClicked)
+        navigator.test {
+            presenter.dispatch(ChangeLogAction.BackClicked)
 
-        navigator.navigateBackCount shouldBe 1
+            awaitNavigateBack()
+        }
     }
 
     private fun createPresenter(): ChangeLogPresenter = ChangeLogPresenter(

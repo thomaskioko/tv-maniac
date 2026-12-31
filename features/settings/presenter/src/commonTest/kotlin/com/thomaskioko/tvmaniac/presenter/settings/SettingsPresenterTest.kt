@@ -899,6 +899,24 @@ class SettingsPresenterTest {
     }
 
     @Test
+    fun `should keep offering the change log given a setting changes later`() = runTest {
+        buildChangeLog = "# 0.2.0 | 2026-12-30\nNew | Meet the cast | Tap a person to see their other shows."
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+            expectMostRecentItem().changeLogAvailable shouldBe true
+
+            buildChangeLog = ""
+            presenter.dispatch(WhatsNewToggled(false))
+            testScheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            state.whatsNewEnabled shouldBe false
+            state.changeLogAvailable shouldBe true
+        }
+    }
+
+    @Test
     fun `should hide the change log given the build has no releases`() = runTest {
         presenter.state.test {
             testScheduler.advanceUntilIdle()

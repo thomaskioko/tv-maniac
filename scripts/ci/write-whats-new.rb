@@ -65,17 +65,25 @@ def version_of(release)
 end
 
 def date_of(release)
-  seconds = release["timestamp"] || release["commits"].map { |commit| commit.dig("committer", "timestamp") }.max
+  seconds = release["timestamp"] || capture("git", "log", "-1", "--format=%ct").to_i
   Time.at(seconds).utc.strftime("%F")
+end
+
+def change_lines(release)
+  release["commits"].flat_map do |commit|
+    highlight_values(commit).filter_map { |value| parse(value) }
+      .map { |highlight| [CHANGE_TYPES[commit["group"]], *highlight].join(" | ") }
+  end.uniq
 end
 
 def change_log(releases)
   releases.group_by { |release| version_of(release) }.flat_map do |version, same_version|
-    changes = same_version.flat_map { |release| release["commits"] }.flat_map do |commit|
-      highlight_values(commit).filter_map { |value| parse(value) }
-        .map { |highlight| [CHANGE_TYPES[commit["group"]], *highlight].join(" | ") }
-    end.uniq
-    changes.empty? ? [] : ["# #{version} | #{date_of(same_version.first)}", *changes]
+    date, lines = nil, []
+    same_version.reverse_each do |release|
+      added = change_lines(release) - lines
+      date, lines = date_of(release), added + lines unless added.empty?
+    end
+    lines.empty? ? [] : ["# #{version} | #{date}", *lines]
   end
 end
 
