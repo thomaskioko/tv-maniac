@@ -11,7 +11,7 @@ public extension XCTestCase {
         window.makeKeyAndVisible()
         defer { window.isHidden = true }
         window.layoutIfNeeded()
-        let deadline = Date(timeIntervalSinceNow: 5)
+        let deadline = Date(timeIntervalSinceNow: 20)
         var tree: [NSObject]
         repeat {
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))

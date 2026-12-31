@@ -4,6 +4,7 @@ import TvManiacTestTags
 enum FixtureData {
     static let breakingBadId: Int64 = 1396
     static let breakingBadLink = URL(string: "tvmaniac://show/\(breakingBadId)")
+    static let breakingBadFirstEpisodeId: Int64 = 73640
     static let breakingBadSecondEpisodeId: Int64 = 73641
     static let breakingBadThirdEpisodeId: Int64 = 73484
     static let breakingBadFirstSeasonLastEpisodeId: Int64 = 73488

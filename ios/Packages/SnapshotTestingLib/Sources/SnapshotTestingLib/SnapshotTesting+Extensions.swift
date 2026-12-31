@@ -155,6 +155,7 @@ public extension View {
         layout: SwiftUISnapshotLayout = .defaultDevice,
         styles: SnapshotStyles = .all,
         settleSystemSearch: Bool = false,
+        perceptualPrecision: Float = 1,
         timeout: TimeInterval = {
             // Use longer timeout in CI environment
             if ProcessInfo.processInfo.environment["CI"] != nil {
@@ -172,7 +173,7 @@ public extension View {
             let traits = UITraitCollection(userInterfaceStyle: style)
             return settleSystemSearch
                 ? .settledImage(layout: layout, traits: traits)
-                : .image(layout: layout, traits: traits)
+                : .image(perceptualPrecision: perceptualPrecision, layout: layout, traits: traits)
         }
 
         if settleSystemSearch {

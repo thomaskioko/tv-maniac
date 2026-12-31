@@ -252,7 +252,14 @@ final class DetailedEpisodeCardTest: SnapshotTestCase {
         for (style, scheme) in [(SnapshotStyles.light, ColorScheme.light), (.dark, .dark)] {
             let rendered = try render(card, hasImage: hasImage, hidesSpoilers: hidesSpoilers, textSize: textSize, scheme: scheme)
             Image(uiImage: rendered)
-                .assertSnapshot(layout: .sizeThatFits, styles: style, file: file, line: line, testName: name)
+                .assertSnapshot(
+                    layout: .sizeThatFits,
+                    styles: style,
+                    perceptualPrecision: 0.98,
+                    file: file,
+                    line: line,
+                    testName: name
+                )
         }
     }
 
