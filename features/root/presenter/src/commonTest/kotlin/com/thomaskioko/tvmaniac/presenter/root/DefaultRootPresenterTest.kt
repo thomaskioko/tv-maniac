@@ -1462,7 +1462,7 @@ abstract class DefaultRootPresenterTest {
 
             advanceTimeBy(2.milliseconds)
             runCurrent()
-            rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+            rootNavigator.activatedOverlays shouldContainExactly listOf(WhatsNewRoute)
         }
 
     @Test
@@ -1478,7 +1478,7 @@ abstract class DefaultRootPresenterTest {
         createRoot(buildHighlights = UPDATED_BUILD)
         advanceUntilIdle()
 
-        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        rootNavigator.activatedOverlays shouldContainExactly listOf(WhatsNewRoute)
         preferences.observeSeenHighlights().first() shouldBe setOf(OLD_HIGHLIGHT, NEW_HIGHLIGHT)
     }
 
@@ -1553,7 +1553,7 @@ abstract class DefaultRootPresenterTest {
         root.onDeepLinkUrl("tvmaniac://unknown")
         advanceUntilIdle()
 
-        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        rootNavigator.activatedOverlays shouldContainExactly listOf(WhatsNewRoute)
     }
 
     @Test
@@ -1617,19 +1617,6 @@ abstract class DefaultRootPresenterTest {
         advanceUntilIdle()
 
         rootNavigator.activatedOverlays.shouldBeEmpty()
-    }
-
-    @Test
-    fun `should not open What's New given the viewer closes it from Settings during the wait`() = runTest(testDispatcher) {
-        insertViewerOfTheOldBuild()
-        createRoot(buildHighlights = UPDATED_BUILD)
-        advanceTimeBy(500.milliseconds)
-
-        rootNavigator.navigateTo(settingsWhatsNewRoute)
-        openedWhatsNewScreens.single().dispatch(WhatsNewAction.Dismissed)
-        advanceUntilIdle()
-
-        rootNavigator.activatedOverlays shouldContainExactly listOf(settingsWhatsNewRoute)
     }
 
     @Test
@@ -1731,7 +1718,7 @@ abstract class DefaultRootPresenterTest {
         createRoot(componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)), buildHighlights = UPDATED_BUILD)
         advanceUntilIdle()
 
-        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        rootNavigator.activatedOverlays shouldContainExactly listOf(WhatsNewRoute)
     }
 
     @Test
@@ -1747,7 +1734,7 @@ abstract class DefaultRootPresenterTest {
         createRoot(componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)), buildHighlights = UPDATED_BUILD)
         advanceUntilIdle()
 
-        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        rootNavigator.activatedOverlays shouldContainExactly listOf(WhatsNewRoute)
     }
 
     @Test
@@ -1764,7 +1751,7 @@ abstract class DefaultRootPresenterTest {
         createRoot(componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)), buildHighlights = UPDATED_BUILD)
         advanceUntilIdle()
 
-        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        rootNavigator.activatedOverlays shouldContainExactly listOf(WhatsNewRoute)
     }
 
     @Test
@@ -1782,7 +1769,7 @@ abstract class DefaultRootPresenterTest {
         createRoot(componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)), buildHighlights = UPDATED_BUILD)
         advanceUntilIdle()
 
-        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute, whatsNewRoute)
+        rootNavigator.activatedOverlays shouldContainExactly listOf(WhatsNewRoute, WhatsNewRoute)
     }
 
     @Test
@@ -1807,7 +1794,7 @@ abstract class DefaultRootPresenterTest {
         )
         advanceUntilIdle()
 
-        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        rootNavigator.activatedOverlays shouldContainExactly listOf(WhatsNewRoute)
     }
 
     @Test
@@ -1821,7 +1808,7 @@ abstract class DefaultRootPresenterTest {
         createRoot(buildHighlights = UPDATED_BUILD)
         advanceUntilIdle()
 
-        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        rootNavigator.activatedOverlays shouldContainExactly listOf(WhatsNewRoute)
         preferences.observeSeenHighlights().first() shouldBe setOf(OLD_HIGHLIGHT)
     }
 
@@ -1864,7 +1851,7 @@ abstract class DefaultRootPresenterTest {
         createRoot(componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)), buildHighlights = UPDATED_BUILD)
         advanceUntilIdle()
 
-        rootNavigator.activatedOverlays shouldContainExactly listOf(ratingSheetRoute, whatsNewRoute)
+        rootNavigator.activatedOverlays shouldContainExactly listOf(ratingSheetRoute, WhatsNewRoute)
     }
 
     @Test
@@ -1893,35 +1880,12 @@ abstract class DefaultRootPresenterTest {
     }
 
     @Test
-    fun `should keep a What's New that Settings opened given the activity is recreated during the wait`() = runTest(testDispatcher) {
-        insertViewerOfTheOldBuild()
-        val stateKeeper = StateKeeperDispatcher()
-        val beforeRotation = LifecycleRegistry()
-        createRoot(componentContext = rootContext(beforeRotation, stateKeeper = stateKeeper), buildHighlights = UPDATED_BUILD)
-        rootNavigator.navigateTo(settingsWhatsNewRoute)
-        advanceTimeBy(500.milliseconds)
-        val saved = stateKeeper.save()
-        beforeRotation.destroy()
-        rootNavigator.reset()
-
-        val root = createRoot(
-            componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)),
-            navigator = navigatorRestoring(settingsWhatsNewRoute),
-            buildHighlights = UPDATED_BUILD,
-        )
-        advanceUntilIdle()
-
-        root.episodeSheetSlot.value.child.shouldNotBeNull()
-        rootNavigator.overlayDismissCount shouldBe 0
-    }
-
-    @Test
     fun `should not open What's New again given the viewer closes a restored one during the wait`() = runTest(testDispatcher) {
         insertViewerOfTheOldBuild()
         val saved = saveStateWhileWhatsNewShows()
         createRoot(
             componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)),
-            navigator = navigatorRestoring(whatsNewRoute),
+            navigator = navigatorRestoring(WhatsNewRoute),
             buildHighlights = UPDATED_BUILD,
         )
         advanceTimeBy(500.milliseconds)
@@ -1929,7 +1893,7 @@ abstract class DefaultRootPresenterTest {
         openedWhatsNewScreens.last().dispatch(WhatsNewAction.Dismissed)
         advanceUntilIdle()
 
-        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        rootNavigator.activatedOverlays shouldContainExactly listOf(WhatsNewRoute)
     }
 
     @Test
@@ -1944,7 +1908,7 @@ abstract class DefaultRootPresenterTest {
         )
         advanceUntilIdle()
 
-        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        rootNavigator.activatedOverlays shouldContainExactly listOf(WhatsNewRoute)
     }
 
     @Test
@@ -1954,7 +1918,7 @@ abstract class DefaultRootPresenterTest {
 
         val root = createRoot(
             componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)),
-            navigator = navigatorRestoring(whatsNewRoute),
+            navigator = navigatorRestoring(WhatsNewRoute),
             buildHighlights = OLD_HIGHLIGHT,
             appMetadata = newerBuild,
         )
@@ -1972,7 +1936,7 @@ abstract class DefaultRootPresenterTest {
 
         val root = createRoot(
             componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)),
-            navigator = navigatorRestoring(whatsNewRoute),
+            navigator = navigatorRestoring(WhatsNewRoute),
             buildHighlights = UPDATED_BUILD,
             appMetadata = newerBuild,
         )
@@ -1980,7 +1944,7 @@ abstract class DefaultRootPresenterTest {
         root.episodeSheetSlotValue.subscribe { slot -> published.add(slot.child?.configuration) }
         advanceUntilIdle()
 
-        published.zipWithNext().filter { (before, after) -> before != after } shouldContainExactly listOf(null to whatsNewRoute)
+        published.zipWithNext().filter { (before, after) -> before != after } shouldContainExactly listOf(null to WhatsNewRoute)
         openedWhatsNewScreens.last().state.value.highlights.map { it.title } shouldContainExactly listOf("Meet the cast")
         preferences.observeSeenHighlights().first() shouldBe setOf(OLD_HIGHLIGHT)
     }
@@ -1992,13 +1956,13 @@ abstract class DefaultRootPresenterTest {
 
         val root = createRoot(
             componentContext = rootContext(stateKeeper = StateKeeperDispatcher(saved)),
-            navigator = navigatorRestoring(whatsNewRoute),
+            navigator = navigatorRestoring(WhatsNewRoute),
             buildHighlights = UPDATED_BUILD,
         )
         advanceUntilIdle()
 
         root.episodeSheetSlot.value.child.shouldNotBeNull()
-        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        rootNavigator.activatedOverlays shouldContainExactly listOf(WhatsNewRoute)
         rootNavigator.overlayDismissCount shouldBe 0
     }
 
@@ -2007,7 +1971,7 @@ abstract class DefaultRootPresenterTest {
         val firstRun = LifecycleRegistry()
         createRoot(componentContext = rootContext(firstRun, stateKeeper = stateKeeper), buildHighlights = UPDATED_BUILD)
         advanceUntilIdle()
-        rootNavigator.activatedOverlays shouldContainExactly listOf(whatsNewRoute)
+        rootNavigator.activatedOverlays shouldContainExactly listOf(WhatsNewRoute)
         val saved = stateKeeper.save()
         firstRun.destroy()
         rootNavigator.reset()
@@ -2110,7 +2074,7 @@ abstract class DefaultRootPresenterTest {
     private fun whatsNewDestination(
         whatsNewConfig: WhatsNewConfig,
         datastoreRepository: DatastoreRepository,
-    ) = NavDestination.Overlay(WhatsNewRoute::class) { route, componentContext ->
+    ) = NavDestination.Overlay(WhatsNewRoute::class) { _, componentContext ->
         val screen = createGraphFactory<WhatsNewTestGraph.Factory>().create(
             componentContext = componentContext,
             navigator = rootNavigator,
@@ -2119,7 +2083,7 @@ abstract class DefaultRootPresenterTest {
             appScopeLauncher = FakeAppScopeLauncher(CoroutineScope(testDispatcher)),
             localizer = FakeLocalizer(),
             appMetadata = FakeAppMetadata.DEFAULT,
-        ).presenterFactory.create(route.unseenOnly)
+        ).presenter
         openedWhatsNewScreens.add(screen)
         ScreenDestination(screen)
     }
@@ -2128,10 +2092,6 @@ abstract class DefaultRootPresenterTest {
         preferences.setOnboardingCompleted(true)
         preferences.setSeenHighlights(setOf(OLD_HIGHLIGHT))
     }
-
-    private val whatsNewRoute = WhatsNewRoute(unseenOnly = true)
-
-    private val settingsWhatsNewRoute = WhatsNewRoute(unseenOnly = false)
 
     private val ratingSheetRoute = RatingSheetRoute(RatingSheetParam(ratingType = RatingSheetType.EPISODE, id = 1))
 

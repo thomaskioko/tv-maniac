@@ -46,7 +46,6 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
     private val whatsNewInteractor = WhatsNewInteractor(whatsNewConfig, datastoreRepository)
 
     private val newHighlight = WhatsNewHighlight(title = "Meet the cast", subtitle = "Tap a person to see their other shows.")
-    private val seenHighlight = WhatsNewHighlight(title = "Episode shortcuts", subtitle = "Hold an episode to see what you can do.")
 
     @BeforeTest
     fun setUp() {
@@ -60,8 +59,8 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should show the texts and every highlight of the build given the screen opens from settings`() = runTest {
-        val presenter = createPresenter(unseenOnly = false)
+    fun `should show the texts and only the unseen highlights given the screen opens after an update`() = runTest {
+        val presenter = createPresenter()
 
         presenter.state.test {
             testDispatcher.scheduler.advanceUntilIdle()
@@ -77,24 +76,13 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
             state.settingsHint shouldContain settingsPage
             state.settingsHint shouldContain behaviorPage
             state.closeLabel shouldBe localizer.getString(StringResourceKey.CdDismiss)
-            state.highlights shouldBe listOf(newHighlight, seenHighlight)
-        }
-    }
-
-    @Test
-    fun `should show only the unseen highlights given the screen opens after an update`() = runTest {
-        val presenter = createPresenter(unseenOnly = true)
-
-        presenter.state.test {
-            testDispatcher.scheduler.advanceUntilIdle()
-
-            expectMostRecentItem().highlights shouldBe listOf(newHighlight)
+            state.highlights shouldBe listOf(newHighlight)
         }
     }
 
     @Test
     fun `should save the highlights and close the screen given the viewer dismisses it`() = runTest {
-        val presenter = createPresenter(unseenOnly = true)
+        val presenter = createPresenter()
 
         presenter.state.test {
             testDispatcher.scheduler.advanceUntilIdle()
@@ -112,7 +100,7 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
     @Test
     fun `should save every new highlight only when the viewer dismisses the screen given five are unseen`() = runTest {
         buildLines = MORE_NEW_LINES + NEW_LINE
-        val presenter = createPresenter(unseenOnly = true)
+        val presenter = createPresenter()
 
         presenter.state.test {
             testDispatcher.scheduler.advanceUntilIdle()
@@ -129,7 +117,7 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
 
     @Test
     fun `should save the highlights given the screen is gone before the save ends`() = runTest {
-        val presenter = createPresenter(unseenOnly = true)
+        val presenter = createPresenter()
         testDispatcher.scheduler.advanceUntilIdle()
 
         presenter.dispatch(WhatsNewAction.Dismissed)
@@ -139,8 +127,7 @@ internal class WhatsNewPresenterTest : BaseLocalizerTest() {
         datastoreRepository.observeSeenHighlights().first() shouldBe setOf(SEEN_LINE, NEW_LINE)
     }
 
-    private fun createPresenter(unseenOnly: Boolean): WhatsNewPresenter = WhatsNewPresenter(
-        unseenOnly = unseenOnly,
+    private fun createPresenter(): WhatsNewPresenter = WhatsNewPresenter(
         componentContext = DefaultComponentContext(lifecycle = lifecycle),
         whatsNewInteractor = whatsNewInteractor,
         navigator = navigator,

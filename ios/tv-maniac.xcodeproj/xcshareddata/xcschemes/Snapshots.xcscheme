@@ -341,6 +341,26 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "ChangeLogTests"
+               BuildableName = "ChangeLogTests"
+               BlueprintName = "ChangeLogTests"
+               ReferencedContainer = "container:Packages/ChangeLog">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "ChangeLogMappingTests"
+               BuildableName = "ChangeLogMappingTests"
+               BlueprintName = "ChangeLogMappingTests"
+               ReferencedContainer = "container:Packages/ChangeLog">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "WhatsNewTests"
                BuildableName = "WhatsNewTests"
                BlueprintName = "WhatsNewTests"

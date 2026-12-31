@@ -8,7 +8,7 @@ final class SettingsNavigationTests: XCTestCase {
     }
 
     func test_Settings_WalksItsPagesAndOpensAgainAfterReturningToProfile() {
-        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_WHATS_NEW": ""])
+        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_CHANGE_LOG": ""])
         app.openTab(.profile)
 
         let settingsButton = app.buttons[ProfileTestTags.shared.SETTINGS_BUTTON_TEST_TAG]
@@ -69,8 +69,8 @@ final class SettingsNavigationTests: XCTestCase {
             "The about page never showed the version."
         )
         XCTAssertFalse(
-            app.element(SettingsTestTags.shared.INFO_WHATS_NEW_ROW_TEST_TAG).exists,
-            "The about page showed What's New for a build without highlights."
+            app.element(SettingsTestTags.shared.INFO_CHANGE_LOG_ROW_TEST_TAG).exists,
+            "The about page showed the change log for a build without one."
         )
         app.leaveSettingsPage()
 
@@ -81,12 +81,15 @@ final class SettingsNavigationTests: XCTestCase {
         app.awaitScreen(SettingsTestTags.shared.SCREEN_TEST_TAG)
     }
 
-    func test_Settings_OpensWhatsNewFromTheInfoPageAndClosesItBothWays() {
-        let title = "Meet the cast"
-        let sentence = "Tap a person to see their other shows."
-        let lines = ["\(title) | \(sentence)"] + (2 ... 12).map { "Highlight \($0) | \(sentence)" }
+    func test_Settings_OpensTheChangeLogFromTheInfoPageAndGoesBack() {
+        let lines = [
+            "# 0.2.0 | 2026-12-30",
+            "New | Meet the cast | Tap a person to see their other shows.",
+            "# 0.1.2 | 2026-11-14",
+            "Fixed | Account switch | Switching accounts no longer gets stuck.",
+        ]
         let app = XCUIApplication.launchTvManiac(
-            environment: ["TVMANIAC_WHATS_NEW": lines.joined(separator: "\n")]
+            environment: ["TVMANIAC_CHANGE_LOG": lines.joined(separator: "\n")]
         )
         app.openTab(.profile)
 
@@ -99,47 +102,54 @@ final class SettingsNavigationTests: XCTestCase {
         app.awaitScreen(SettingsTestTags.shared.SCREEN_TEST_TAG)
         app.openSettingsPage(SettingsTestTags.shared.ABOUT_INFO_ROW_TEST_TAG)
 
-        app.openSettingsPage(SettingsTestTags.shared.INFO_WHATS_NEW_ROW_TEST_TAG)
-        let screen = app.awaitScreen(WhatsNewTestTags.shared.SCREEN_TEST_TAG)
-        XCTAssertTrue(
-            screen.waitToStopMoving(timeout: UITestTimeouts.screen),
-            "What's New never stopped moving."
+        app.openSettingsPage(SettingsTestTags.shared.INFO_CHANGE_LOG_ROW_TEST_TAG)
+        let screen = app.awaitScreen(ChangeLogTestTags.shared.SCREEN_TEST_TAG)
+
+        let latest = app.element(ChangeLogTestTags.shared.release(index: 0))
+        XCTAssertTrue(latest.waitToAppear(timeout: UITestTimeouts.screen), "The change log never showed a version.")
+        XCTAssertTrue(latest.label.hasPrefix("0.2.0, Latest, "), "The first version reads \(latest.label).")
+        XCTAssertEqual(
+            app.element(ChangeLogTestTags.shared.change(releaseIndex: 0, changeIndex: 0)).label,
+            "New, Meet the cast, Tap a person to see their other shows."
         )
-        XCTAssertEqual(screen.frame, app.windows.firstMatch.frame, "What's New does not cover the whole screen.")
-        let highlight = app.element(WhatsNewTestTags.shared.highlight(index: 0))
-        XCTAssertTrue(
-            highlight.waitToAppear(timeout: UITestTimeouts.screen),
-            "What's New never showed the highlight \"\(title)\"."
-        )
-        XCTAssertEqual(highlight.label, "\(title), \(sentence)")
-        XCTAssertTrue(
-            app.staticTexts["You can turn this off in Settings > Behavior."].exists,
-            "What's New never said where to turn it off."
+        let earlier = app.element(ChangeLogTestTags.shared.release(index: 1))
+        XCTAssertTrue(earlier.label.hasPrefix("0.1.2, "), "The second version reads \(earlier.label).")
+        XCTAssertEqual(
+            app.element(ChangeLogTestTags.shared.change(releaseIndex: 1, changeIndex: 0)).label,
+            "Fixed, Account switch, Switching accounts no longer gets stuck."
         )
 
-        let continueButton = app.buttons[WhatsNewTestTags.shared.CONTINUE_BUTTON_TEST_TAG]
-        let continueFrame = continueButton.frame
-        let lastHighlight = app.element(WhatsNewTestTags.shared.highlight(index: Int32(lines.count - 1)))
-        XCTAssertFalse(lastHighlight.isHittable, "Every highlight fits on the screen, so nothing is left to scroll to.")
-        app.scrollUntilHittable(lastHighlight)
-        XCTAssertTrue(continueButton.isHittable, "Continue left the screen when the highlights scrolled.")
-        XCTAssertEqual(continueButton.frame, continueFrame, "Continue moved when the highlights scrolled.")
-
-        continueButton.tap()
+        app.buttons[ChangeLogTestTags.shared.BACK_BUTTON_TEST_TAG].tap()
         XCTAssertTrue(
             screen.waitToDisappear(timeout: UITestTimeouts.screen),
-            "Continue did not close What's New."
+            "Back did not close the change log."
+        )
+        XCTAssertTrue(
+            app.element(SettingsTestTags.shared.INFO_VERSION_TEXT_TEST_TAG)
+                .waitToAppear(timeout: UITestTimeouts.screen),
+            "Back did not return to the about page."
         )
 
-        app.openSettingsPage(SettingsTestTags.shared.INFO_WHATS_NEW_ROW_TEST_TAG)
-        app.awaitScreen(WhatsNewTestTags.shared.SCREEN_TEST_TAG)
-        let closeButton = app.buttons[WhatsNewTestTags.shared.CLOSE_BUTTON_TEST_TAG]
-        XCTAssertGreaterThanOrEqual(closeButton.frame.width, 44, "The close icon is too narrow to tap with ease.")
-        XCTAssertGreaterThanOrEqual(closeButton.frame.height, 44, "The close icon is too low to tap with ease.")
-        closeButton.tap()
+        app.openSettingsPage(SettingsTestTags.shared.INFO_CHANGE_LOG_ROW_TEST_TAG)
+        app.awaitScreen(ChangeLogTestTags.shared.SCREEN_TEST_TAG)
+        XCTAssertTrue(latest.waitToStopMoving(timeout: UITestTimeouts.screen), "The change log never stood still.")
+
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let middle = app.frame.height / 2
+        origin.withOffset(CGVector(dx: 1, dy: middle)).press(
+            forDuration: 0.05,
+            thenDragTo: origin.withOffset(CGVector(dx: app.frame.width * 0.9, dy: middle)),
+            withVelocity: .slow,
+            thenHoldForDuration: 0.3
+        )
         XCTAssertTrue(
-            screen.waitToDisappear(timeout: UITestTimeouts.screen),
-            "The close icon did not close What's New."
+            latest.waitToDisappear(timeout: UITestTimeouts.screen),
+            "Swiping from the leading edge did not close the change log."
+        )
+        XCTAssertTrue(
+            app.element(SettingsTestTags.shared.INFO_VERSION_TEXT_TEST_TAG)
+                .waitToAppear(timeout: UITestTimeouts.screen),
+            "Swiping back did not return to the about page."
         )
     }
 

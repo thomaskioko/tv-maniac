@@ -13,7 +13,7 @@ import dev.zacsweers.metro.Provides
 
 @DependencyGraph
 internal interface WhatsNewTestGraph {
-    val presenterFactory: WhatsNewPresenter.Factory
+    val presenter: WhatsNewPresenter
 
     @DependencyGraph.Factory
     fun interface Factory {

@@ -55,7 +55,7 @@ internal class NavigationRouteTest : BaseAppFlowTest() {
             PersonSheetRoute(personId = 1L, showId = 1L),
             MarkConfirmationRoute(MarkConfirmationParam(kind = MarkConfirmationKind.SEASON, showId = 1L, seasonNumber = 1L)),
             EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = 1L)),
-            WhatsNewRoute(unseenOnly = false),
+            WhatsNewRoute,
             ChangeLogRoute,
         )
 
