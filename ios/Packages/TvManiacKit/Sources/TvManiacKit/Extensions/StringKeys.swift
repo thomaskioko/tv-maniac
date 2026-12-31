@@ -155,6 +155,11 @@ public enum StringKey: String {
     case label_cancel
     case label_cast_search_empty
     case label_cast_search_hint
+    case label_change_log_fixed
+    case label_change_log_improved
+    case label_change_log_latest
+    case label_change_log_new
+    case label_change_log_title
     case label_continue_watching
     case label_crew
     case label_debug_account_type_description
