@@ -8,12 +8,16 @@ public struct CircularButton: View {
     private let iconName: String
     private let width: CGFloat
     private let height: CGFloat
+    private let containerColor: Color?
+    private let minTargetSize: CGFloat?
     private let action: () -> Void
 
     public init(
         iconName: String,
         width: CGFloat = 40,
         height: CGFloat = 40,
+        containerColor: Color? = nil,
+        minTargetSize: CGFloat? = nil,
         action: @escaping () -> Void,
         isPressed: Bool = false
     ) {
@@ -21,6 +25,8 @@ public struct CircularButton: View {
         self.action = action
         self.width = width
         self.height = height
+        self.containerColor = containerColor
+        self.minTargetSize = minTargetSize
         self.isPressed = isPressed
     }
 
@@ -34,7 +40,7 @@ public struct CircularButton: View {
         }) {
             ZStack {
                 Circle()
-                    .fill(.appSurface.opacity(0.6))
+                    .fill(containerColor.map(AnyShapeStyle.init) ?? AnyShapeStyle(.appSurface.opacity(0.6)))
                     .overlay(
                         Image(systemName: iconName)
                             .resizable()
@@ -46,6 +52,8 @@ public struct CircularButton: View {
                     .frame(width: width, height: height)
                     .buttonElevationEffect(isPressed: $isPressed)
             }
+            .frame(minWidth: minTargetSize, minHeight: minTargetSize)
+            .contentShape(minTargetSize == nil ? AnyShape(Circle()) : AnyShape(Rectangle()))
         }
         .buttonStyle(PlainButtonStyle())
     }
