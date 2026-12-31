@@ -5,6 +5,7 @@ import androidx.collection.LruCache
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -17,6 +18,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
@@ -162,6 +164,12 @@ private fun ColorScheme.withPageColors(colors: List<Color>): ColorScheme = copy(
 @Composable
 private fun TintedPagePreview() {
     TintedPage(imageUrl = null) {
-        Scaffold { Text(text = "Overview", color = MaterialTheme.colorScheme.onBackground) }
+        Scaffold { innerPadding ->
+            Text(
+                text = "Overview",
+                modifier = Modifier.padding(innerPadding),
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
     }
 }
