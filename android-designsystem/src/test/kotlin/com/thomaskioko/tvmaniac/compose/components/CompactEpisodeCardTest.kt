@@ -9,12 +9,15 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Rule
 import org.junit.Test
@@ -89,6 +92,16 @@ internal class CompactEpisodeCardTest {
         composeTestRule.onNodeWithText("S01 | E01 · Pilot", useUnmergedTree = true).assertIsDisplayed()
     }
 
+    @Test
+    fun `should run the long press given a card without a menu is held`() {
+        var holds = 0
+        composeTestRule.setContent { TvManiacTheme { Card(isWatched = false, onLongClick = { holds++ }) } }
+
+        composeTestRule.onNodeWithTag("card").performTouchInput { longClick() }
+
+        holds shouldBe 1
+    }
+
     private fun markWatchedAccessibilityInfo(): AccessibilityNodeInfo {
         val node = composeTestRule.onNodeWithTag(BUTTON_TAG).fetchSemanticsNode()
         val provider = checkNotNull((node.root as View).accessibilityNodeProvider)
@@ -96,7 +109,12 @@ internal class CompactEpisodeCardTest {
     }
 
     @Composable
-    private fun Card(isWatched: Boolean, hasAired: Boolean = true, showName: String? = null) {
+    private fun Card(
+        isWatched: Boolean,
+        hasAired: Boolean = true,
+        showName: String? = null,
+        onLongClick: (() -> Unit)? = null,
+    ) {
         CompactEpisodeCard(
             episodeId = 123L,
             episodeNumber = "S01 | E01",
@@ -112,6 +130,7 @@ internal class CompactEpisodeCardTest {
             onClick = {},
             onMarkWatched = {},
             showName = showName,
+            onLongClick = onLongClick,
         )
     }
 

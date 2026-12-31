@@ -57,10 +57,11 @@ public fun CompactEpisodeCard(
     onMarkWatchedLongPress: (() -> Unit)? = null,
     isUpdating: Boolean = false,
     showName: String? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val tapLabel = MR.strings.title_go_to_episode.resolve(LocalContext.current)
 
-    EpisodeRowMenu(episodeId = episodeId, items = menuItems, onClick = onClick) { gestures, openMenu ->
+    EpisodeRowMenu(episodeId = episodeId, items = menuItems, onClick = onClick, onLongClick = onLongClick) { gestures, openMenu ->
         WatchedRowOverlay(
             watchedLabel = watchedLabel,
             shape = MaterialTheme.shapes.medium,

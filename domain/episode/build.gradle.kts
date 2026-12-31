@@ -29,6 +29,7 @@ kotlin {
 
                 implementation(projects.core.networkUtil.api)
                 implementation(projects.core.view)
+                implementation(libs.kotlinx.datetime)
             }
         }
 
