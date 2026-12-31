@@ -324,7 +324,7 @@ class ShowDetailsScreenScreenshotTest {
     }
 
     @Test
-    fun showDetailsTinted() {
+    fun `should tint the page given a header image`() {
         capturePage(
             name = "ShowDetailsTinted",
             state = previewHeaderState.copy(headerImageUrl = HEADER_URL),
@@ -334,10 +334,19 @@ class ShowDetailsScreenScreenshotTest {
     }
 
     @Test
-    fun showDetailsTintedMenu() {
+    fun `should tint the menu given a header image`() {
         capturePage(
             name = "ShowDetailsTintedMenu",
             state = previewHeaderStateMarkShowWatched.copy(headerImageUrl = HEADER_URL),
+            themes = TINTED_THEMES,
+        )
+    }
+
+    @Test
+    fun `should tint the confirm dialog given a header image`() {
+        capturePage(
+            name = "ShowDetailsTintedConfirm",
+            state = previewHeaderStateMarkShowWatchedConfirm.copy(headerImageUrl = HEADER_URL),
             themes = TINTED_THEMES,
         )
     }
