@@ -20,6 +20,7 @@ class RefreshButtonTest: SnapshotTestCase {
             refreshingLabel: "Refreshing",
             onRefresh: {}
         )
+        .tint(AppColorStyle.appOnSurface)
         .padding()
         .appPreview()
     }

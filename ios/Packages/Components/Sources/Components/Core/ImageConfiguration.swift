@@ -7,6 +7,7 @@ public enum TmdbImageType {
     case smallBackdrop
     case backdrop
     case profile
+    case thumbnail
 }
 
 public enum ImageConfiguration {
@@ -32,6 +33,8 @@ public enum ImageConfiguration {
         let screenScale = UIScreen.main.scale
 
         switch (qualityString, imageType) {
+        case (_, .thumbnail):
+            return "/w185/"
         case ("AUTO", .smallPoster), ("HIGH", .smallPoster), ("MEDIUM", .smallPoster):
             return "/w342/"
         case ("AUTO", .smallBackdrop), ("HIGH", .smallBackdrop), ("MEDIUM", .smallBackdrop):

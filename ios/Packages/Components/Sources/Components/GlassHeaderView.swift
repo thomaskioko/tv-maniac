@@ -65,6 +65,7 @@ public struct GlassHeaderView<Content: View>: View {
                     .offset(y: -pull)
             }
         }
+        .animation(nil, value: height)
         .background(page)
     }
 

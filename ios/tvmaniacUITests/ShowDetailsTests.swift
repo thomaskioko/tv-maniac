@@ -28,6 +28,23 @@ final class ShowDetailsTests: XCTestCase {
         app.awaitScreen(SearchTestTags.shared.SCREEN_TEST_TAG)
     }
 
+    func test_ShowDetails_TintsThePageWithTheColorOfItsImage() {
+        let app = XCUIApplication.launchShowDetails()
+        let grayTints = [0xE6, 0x1A]
+        var pixel: [Int] = []
+
+        let isTinted = NSPredicate { _, _ in
+            pixel = app.leftEdgePixel(atHeight: 0.9)
+            return grayTints.contains { tint in !pixel.isEmpty && pixel.allSatisfy { abs($0 - tint) <= 3 } }
+        }
+        let result = XCTWaiter().wait(
+            for: [XCTNSPredicateExpectation(predicate: isTinted, object: nil)],
+            timeout: UITestTimeouts.screen
+        )
+
+        XCTAssertEqual(result, .completed, "The page is \(pixel), not the gray tint of the stub image.")
+    }
+
     func test_ShowDetails_ReadsTheTitleOfTheSavedShowAsAHeading() throws {
         let app = XCUIApplication.launchShowDetails()
 
@@ -556,6 +573,25 @@ private extension XCUIElement {
 }
 
 private extension XCUIApplication {
+    func leftEdgePixel(atHeight fraction: CGFloat) -> [Int] {
+        guard let image = screenshot().image.cgImage,
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let pixel = image.cropping(to: CGRect(x: 4, y: CGFloat(image.height) * fraction, width: 1, height: 1))
+        else { return [] }
+        var data = [UInt8](repeating: 0, count: 4)
+        let context = CGContext(
+            data: &data,
+            width: 1,
+            height: 1,
+            bitsPerComponent: 8,
+            bytesPerRow: 4,
+            space: space,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )
+        context?.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return data.prefix(3).map(Int.init)
+    }
+
     static func launchShowDetailsWithATrackedShow(environment: [String: String] = [:]) -> XCUIApplication {
         let app = launchTvManiac(scenario: StubScenario.authenticatedTrakt, environment: environment)
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
