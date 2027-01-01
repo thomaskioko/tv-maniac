@@ -3,10 +3,14 @@ import XCTest
 
 public extension XCTestCase {
     @MainActor
-    func withNodes<Result>(of view: some View, read: ([NSObject]) throws -> Result) throws -> Result {
+    func withNodes<Result>(
+        of view: some View,
+        size: CGSize = CGSize(width: 400, height: 800),
+        read: ([NSObject]) throws -> Result
+    ) throws -> Result {
         try setAccessibilityAutomation(true)
         defer { try? setAccessibilityAutomation(false) }
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
         window.rootViewController = UIHostingController(rootView: view)
         window.makeKeyAndVisible()
         defer { window.isHidden = true }

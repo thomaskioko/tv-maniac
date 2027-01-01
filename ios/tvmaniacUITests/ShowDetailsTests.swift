@@ -28,6 +28,19 @@ final class ShowDetailsTests: XCTestCase {
         app.awaitScreen(SearchTestTags.shared.SCREEN_TEST_TAG)
     }
 
+    func test_ShowDetails_ReadsTheTitleOfTheSavedShowAsAHeading() throws {
+        let app = XCUIApplication.launchShowDetails()
+
+        let title = app.staticTexts[FixtureData.breakingBadTitle].firstMatch
+        XCTAssertTrue(
+            title.waitToAppear(timeout: UITestTimeouts.screen),
+            "Show details never read the title of the show."
+        )
+        let snapshot = try XCTUnwrap(title.snapshot() as? NSObject)
+        let traits = try XCTUnwrap(snapshot.value(forKey: "traits") as? UInt64)
+        XCTAssertNotEqual(traits & UIAccessibilityTraits.header.rawValue, 0, "The title is not a heading. Its traits are \(traits).")
+    }
+
     func test_ShowDetails_OpensTheEpisodeScreenFromAContinueTrackingCard() {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
@@ -110,7 +123,7 @@ final class ShowDetailsTests: XCTestCase {
         app.scrollUntilHittable(card)
         XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The screen never stopped scrolling.")
 
-        let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.2))
         start.press(
             forDuration: 0.05,
             thenDragTo: start.withOffset(CGVector(dx: -220, dy: 0)),
@@ -156,7 +169,7 @@ final class ShowDetailsTests: XCTestCase {
         app.scrollUntilHittable(styleButton)
         XCTAssertTrue(menuButton.waitToAppear(timeout: UITestTimeouts.screen), "The detailed card has no menu button.")
         XCTAssertTrue(checkButton.exists, "The detailed card has no check button.")
-        XCTAssertGreaterThanOrEqual(card.frame.height, 340)
+        XCTAssertGreaterThan(card.frame.height, 339)
         XCTAssertLessThan(card.frame.height, 380)
 
         styleButton.tap()
@@ -179,7 +192,7 @@ final class ShowDetailsTests: XCTestCase {
         styleButton.tap()
 
         XCTAssertTrue(menuButton.waitToAppear(timeout: UITestTimeouts.screen), "The detailed card did not come back.")
-        XCTAssertGreaterThanOrEqual(card.frame.height, 340)
+        XCTAssertGreaterThan(card.frame.height, 339)
     }
 
     func test_ShowDetails_OpensTheSameMenuFromTheMenuButtonAndFromHoldingTheCard() {

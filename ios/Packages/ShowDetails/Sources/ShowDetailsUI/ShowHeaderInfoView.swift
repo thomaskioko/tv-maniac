@@ -6,7 +6,6 @@ import SwiftUI
 public struct ShowHeaderInfoView: View {
     @Environment(\.appTheme) private var theme
 
-    private let title: String
     private let overview: String
     private let showMoreLabel: String
     private let showLessLabel: String
@@ -20,7 +19,6 @@ public struct ShowHeaderInfoView: View {
     private let votesCountFormat: (_ count: Int) -> String
 
     public init(
-        title: String,
         overview: String,
         showMoreLabel: String,
         showLessLabel: String,
@@ -33,7 +31,6 @@ public struct ShowHeaderInfoView: View {
         seasonCountFormat: @escaping (_ count: Int) -> String,
         votesCountFormat: @escaping (_ count: Int) -> String
     ) {
-        self.title = title
         self.overview = overview
         self.showMoreLabel = showMoreLabel
         self.showLessLabel = showLessLabel
@@ -49,13 +46,6 @@ public struct ShowHeaderInfoView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            Text(title)
-                .textStyle(theme.typography.headlineLarge)
-                .foregroundStyle(.appOnSurface)
-                .lineLimit(1)
-                .padding(.horizontal, theme.spacing.medium)
-                .frame(maxWidth: .infinity, alignment: .center)
-
             showDetailMetadata
                 .padding(.horizontal, theme.spacing.medium)
                 .padding(.vertical, theme.spacing.xSmall)
@@ -71,48 +61,88 @@ public struct ShowHeaderInfoView: View {
     }
 
     private var showDetailMetadata: some View {
-        HStack(alignment: .center) {
-            if let status, !status.isEmpty {
-                BorderTextView(
-                    text: status,
-                    colorOpacity: 0.12,
-                    borderOpacity: 0.12,
-                    weight: .bold
-                )
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center) {
+                detailsRow
 
-                Text("•")
-                    .textStyle(theme.typography.labelSmall)
-                    .foregroundStyle(.appAccent)
+                if communityRating != nil, !details.isEmpty {
+                    dot
+                }
+
+                rating
             }
 
-            Text(year)
+            VStack(spacing: theme.spacing.xxSmall) {
+                HStack(alignment: .center) {
+                    detailsRow
+                }
+
+                rating
+            }
+
+            VStack(spacing: theme.spacing.xxSmall) {
+                ForEach(details, id: \.self) { detail in
+                    label(for: detail)
+                }
+
+                rating
+            }
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .center)
+    }
+
+    private var details: [Detail] {
+        [
+            status.map { Detail.status($0) },
+            .year(year),
+            seasonCount > 0 ? .seasons(seasonCountFormat(seasonCount)) : nil,
+            language.map { Detail.language($0) },
+        ]
+        .compactMap { $0 }
+        .filter { !$0.text.isEmpty }
+    }
+
+    private var detailsRow: some View {
+        ForEach(details, id: \.self) { detail in
+            if detail != details.first {
+                dot
+            }
+
+            label(for: detail)
+        }
+    }
+
+    private var dot: some View {
+        Text("•")
+            .textStyle(theme.typography.labelSmall)
+            .foregroundStyle(.appAccent)
+    }
+
+    @ViewBuilder
+    private func label(for detail: Detail) -> some View {
+        switch detail {
+        case let .status(text):
+            BorderTextView(
+                text: text,
+                colorOpacity: 0.12,
+                borderOpacity: 0.12,
+                weight: .bold
+            )
+        case let .year(text), let .language(text):
+            Text(text)
                 .textStyle(theme.typography.bodyMedium)
                 .layoutPriority(1)
+        case let .seasons(text):
+            Text(text)
+                .textStyle(theme.typography.bodyMedium)
+        }
+    }
 
-            if seasonCount > 0 {
-                Text("•")
-                    .textStyle(theme.typography.labelSmall)
-                    .foregroundStyle(.appAccent)
-
-                Text(seasonCountFormat(seasonCount))
-                    .textStyle(theme.typography.bodyMedium)
-            }
-
-            if let language {
-                Text("•")
-                    .textStyle(theme.typography.labelSmall)
-                    .foregroundStyle(.appAccent)
-
-                Text(language)
-                    .textStyle(theme.typography.bodyMedium)
-                    .layoutPriority(1)
-            }
-
-            if let communityRating {
-                Text("•")
-                    .textStyle(theme.typography.labelSmall)
-                    .foregroundStyle(.appAccent)
-
+    @ViewBuilder
+    private var rating: some View {
+        if let communityRating {
+            HStack(alignment: .center) {
                 Image(systemName: "star.fill")
                     .resizable()
                     .frame(width: 14, height: 14)
@@ -125,8 +155,19 @@ public struct ShowHeaderInfoView: View {
                     .layoutPriority(1)
             }
         }
-        .lineLimit(1)
-        .frame(maxWidth: .infinity, alignment: .center)
+    }
+
+    private enum Detail: Hashable {
+        case status(String)
+        case year(String)
+        case seasons(String)
+        case language(String)
+
+        var text: String {
+            switch self {
+            case let .status(text), let .year(text), let .seasons(text), let .language(text): text
+            }
+        }
     }
 
     private func communityRatingAccessibilityLabel(_ communityRating: Double) -> String {
@@ -140,7 +181,6 @@ public struct ShowHeaderInfoView: View {
 #Preview("Community rating") {
     VStack {
         ShowHeaderInfoView(
-            title: "Arcane",
             overview: "Set in Utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League of Legends champions and the power that will tear them apart.",
             showMoreLabel: "Show more",
             showLessLabel: "Show less",
@@ -160,7 +200,6 @@ public struct ShowHeaderInfoView: View {
 #Preview("No community rating") {
     VStack {
         ShowHeaderInfoView(
-            title: "Arcane",
             overview: "Set in Utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League of Legends champions and the power that will tear them apart.",
             showMoreLabel: "Show more",
             showLessLabel: "Show less",

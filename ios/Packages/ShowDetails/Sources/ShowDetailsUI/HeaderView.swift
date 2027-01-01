@@ -3,14 +3,15 @@ import DesignSystem
 import Models
 import SwiftUI
 
-public struct HeaderView: View {
+public struct HeaderView<Content: View>: View {
     @Environment(\.appTheme) private var theme
 
     private let title: String
     private let overview: String
     private let showMoreLabel: String
     private let showLessLabel: String
-    private let backdropImageUrl: String?
+    private let headerImageUrl: String?
+    private let logoImageUrl: String?
     private let status: String?
     private let year: String
     private let language: String?
@@ -19,15 +20,16 @@ public struct HeaderView: View {
     private let seasonCount: Int
     private let seasonCountFormat: (_ count: Int) -> String
     private let votesCountFormat: (_ count: Int) -> String
-    private let progress: CGFloat
-    private let headerHeight: CGFloat
+    private let imageHeight: CGFloat
+    private let content: Content
 
     public init(
         title: String,
         overview: String,
         showMoreLabel: String,
         showLessLabel: String,
-        backdropImageUrl: String?,
+        headerImageUrl: String?,
+        logoImageUrl: String?,
         status: String?,
         year: String,
         language: String?,
@@ -36,14 +38,15 @@ public struct HeaderView: View {
         seasonCount: Int,
         seasonCountFormat: @escaping (_ count: Int) -> String,
         votesCountFormat: @escaping (_ count: Int) -> String,
-        progress: CGFloat,
-        headerHeight: CGFloat = 460
+        imageHeight: CGFloat,
+        @ViewBuilder content: () -> Content = { EmptyView() }
     ) {
         self.title = title
         self.overview = overview
         self.showMoreLabel = showMoreLabel
         self.showLessLabel = showLessLabel
-        self.backdropImageUrl = backdropImageUrl
+        self.headerImageUrl = headerImageUrl
+        self.logoImageUrl = logoImageUrl
         self.status = status
         self.year = year
         self.language = language
@@ -52,39 +55,17 @@ public struct HeaderView: View {
         self.seasonCount = seasonCount
         self.seasonCountFormat = seasonCountFormat
         self.votesCountFormat = votesCountFormat
-        self.progress = progress
-        self.headerHeight = headerHeight
+        self.imageHeight = imageHeight
+        self.content = content()
     }
 
     public var body: some View {
-        ZStack(alignment: .bottom) {
-            HeaderCoverArtWorkView(
-                imageUrl: backdropImageUrl,
-                posterHeight: headerHeight
-            )
-            .foregroundStyle(.ultraThinMaterial)
-            .overlay(
-                LinearGradient(
-                    gradient: Gradient(colors: [
-                        .clear,
-                        .clear,
-                        theme.colors.background.opacity(0.1),
-                        theme.colors.background.opacity(0.3),
-                        theme.colors.background.opacity(0.6),
-                        theme.colors.background.opacity(0.9),
-                        theme.colors.background,
-                    ]),
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-            .frame(height: headerHeight)
-
-            VStack {
-                Spacer()
+        GlassHeaderView(imageUrl: headerImageUrl, height: imageHeight) {
+            VStack(spacing: 0) {
+                ShowLogoView(title: title, logoUrl: logoImageUrl)
+                    .frame(height: imageHeight * GlassHeaderDefaults.logoBottom, alignment: .bottom)
 
                 ShowHeaderInfoView(
-                    title: title,
                     overview: overview,
                     showMoreLabel: showMoreLabel,
                     showLessLabel: showLessLabel,
@@ -97,36 +78,45 @@ public struct HeaderView: View {
                     seasonCountFormat: seasonCountFormat,
                     votesCountFormat: votesCountFormat
                 )
-                .opacity(1 - progress)
-                .padding(.bottom, theme.spacing.xxxSmall)
+
+                content
             }
-            .frame(height: headerHeight)
+            .padding(.bottom, theme.spacing.medium)
         }
-        .frame(height: headerHeight)
-        .clipped()
     }
 }
 
-#Preview {
-    VStack {
-        HeaderView(
-            title: "Arcane",
-            overview: "Set in Utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League of Legends champions and the power that will tear them apart.",
-            showMoreLabel: "Show more",
-            showLessLabel: "Show less",
-            backdropImageUrl: "https://image.tmdb.org/t/p/w780/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg",
-            status: "Continuing",
-            year: "2024",
-            language: "EN",
-            communityRating: 4.8,
-            communityVotes: 12500,
-            seasonCount: 2,
-            seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" },
-            votesCountFormat: { count in count == 1 ? "\(count) vote" : "\(count) votes" },
-            progress: 0
-        )
+#Preview("Logo") {
+    HeaderViewPreview(logoImageUrl: "https://image.tmdb.org/t/p/w500/wheCC4cPW4dQ1fNZzBsZ5BBbsUJ.png")
+}
 
-        Spacer()
+#Preview("No logo") {
+    HeaderViewPreview(logoImageUrl: nil)
+}
+
+private struct HeaderViewPreview: View {
+    let logoImageUrl: String?
+
+    var body: some View {
+        ScrollView {
+            HeaderView(
+                title: "Arcane",
+                overview: "Set in Utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League of Legends champions and the power that will tear them apart.",
+                showMoreLabel: "Show more",
+                showLessLabel: "Show less",
+                headerImageUrl: "https://image.tmdb.org/t/p/w780/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg",
+                logoImageUrl: logoImageUrl,
+                status: "Continuing",
+                year: "2024",
+                language: "EN",
+                communityRating: 4.8,
+                communityVotes: 12500,
+                seasonCount: 2,
+                seasonCountFormat: { count in count == 1 ? "\(count) Season" : "\(count) Seasons" },
+                votesCountFormat: { count in count == 1 ? "\(count) vote" : "\(count) votes" },
+                imageHeight: 526
+            )
+        }
+        .ignoresSafeArea()
     }
-    .edgesIgnoringSafeArea(.top)
 }

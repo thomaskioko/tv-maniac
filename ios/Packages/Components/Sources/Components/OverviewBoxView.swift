@@ -45,7 +45,7 @@ public struct OverviewBoxView: View {
                                     Text(overview)
                                         .textStyle(theme.typography.bodyMedium)
                                         .background(GeometryReader { fullGeometry in
-                                            Color.clear.onAppear {
+                                            Color.clear.onChange(of: fullGeometry.size.height > displayedGeometry.size.height, initial: true) {
                                                 isTruncated = fullGeometry.size.height > displayedGeometry.size.height
                                             }
                                         })
