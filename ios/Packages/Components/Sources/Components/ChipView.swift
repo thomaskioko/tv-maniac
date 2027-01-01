@@ -39,6 +39,7 @@ public struct ChipView: View {
                         .strokeBorder(isSelected ? theme.colors.onPill ?? .clear : .clear)
                 )
         }
+        .allowsHitTesting(action != nil)
         .accessibilityRemoveTraits(action == nil ? .isButton : [])
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

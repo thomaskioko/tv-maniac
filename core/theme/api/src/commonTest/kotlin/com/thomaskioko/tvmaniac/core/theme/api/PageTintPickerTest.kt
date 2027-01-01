@@ -52,7 +52,8 @@ class PageTintPickerTest {
     @Test
     fun `should pick a gray tint given gray pixels`() {
         PageTintPicker.pick(pixelsOf(GRAY to 4), isDark = true) shouldBe tint(0x1A1A1A, 0x282828, 0x313131, pill = 0x424242, onPill = WHITE)
-        PageTintPicker.pick(pixelsOf(GRAY to 4), isDark = false) shouldBe tint(0xE6E6E6, 0xF3F3F3, 0xD8D8D8, pill = 0xC2C2C2, onPill = BLACK)
+        PageTintPicker.pick(pixelsOf(GRAY to 4), isDark = false) shouldBe
+            tint(0xE6E6E6, 0xF3F3F3, 0xD8D8D8, pill = 0xC2C2C2, onPill = BLACK)
     }
 
     @Test
@@ -91,7 +92,8 @@ class PageTintPickerTest {
 
     @Test
     fun `should treat hues on both sides of zero degrees as neighbors given red and crimson pixels`() {
-        PageTintPicker.pick(pixelsOf(GREEN to 5, RED to 4, CRIMSON to 3), isDark = true) shouldBe tint(0x280B0B, 0x351A1A, 0x3E2323, pill = 0x671E1E, onPill = WHITE)
+        PageTintPicker.pick(pixelsOf(GREEN to 5, RED to 4, CRIMSON to 3), isDark = true) shouldBe
+            tint(0x280B0B, 0x351A1A, 0x3E2323, pill = 0x671E1E, onPill = WHITE)
         PageTintPicker.pick(pixelsOf(GREEN to 5, RED to 3, CRIMSON to 4), isDark = true) shouldBe
             PageTintPicker.pick(pixelsOf(CRIMSON to 1), isDark = true)
     }
