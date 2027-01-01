@@ -8,7 +8,6 @@ public struct DiscoverFeaturedContent: View {
 
     private let shows: [SwiftShow]
     @Binding private var currentIndex: Int
-    @State private var motion = CarouselMotion()
     private let pagerTag: String?
     private let onShowClicked: (Int64) -> Void
     private let onIndexChanged: (Int) -> Void
@@ -31,23 +30,19 @@ public struct DiscoverFeaturedContent: View {
         GeometryReader { proxy in
             let scrollY = proxy.frame(in: .named("discoverScroll")).minY
 
-            headerContent
+            headerContent(safeArea: proxy.safeAreaInsets)
                 .frame(width: proxy.size.width, height: CarouselConstants.headerHeight + max(scrollY, 0))
-                .offset(y: -max(scrollY, 0))
                 .overlay(alignment: .bottom) {
-                    FeaturedInfoOverlay(
-                        shows: shows,
-                        currentIndex: currentIndex,
-                        motion: motion
-                    )
+                    pageIndicator
                 }
+                .offset(y: -max(scrollY, 0))
                 .preference(key: DiscoverScrollOffsetKey.self, value: scrollY)
         }
         .frame(height: CarouselConstants.headerHeight)
     }
 
     @ViewBuilder
-    private var headerContent: some View {
+    private func headerContent(safeArea: EdgeInsets) -> some View {
         if shows.isEmpty {
             ProgressView()
                 .progressViewStyle(CircularProgressViewStyle())
@@ -57,14 +52,31 @@ public struct DiscoverFeaturedContent: View {
             CarouselView(
                 items: shows,
                 currentIndex: $currentIndex,
-                motion: motion,
                 onItemScrolled: { _ in
                     onIndexChanged(currentIndex)
+                },
+                poster: { index in
+                    carouselItemView(item: shows[index])
+                },
+                info: { index, fade in
+                    FeaturedInfoOverlay(show: shows[index], fade: fade, safeArea: safeArea)
                 }
-            ) { index in
-                carouselItemView(item: shows[index])
-            }
+            )
             .testTag(pagerTag)
+        }
+    }
+
+    private var pageIndicator: some View {
+        CircularIndicator(
+            totalItems: shows.count,
+            currentIndex: currentIndex,
+            isDragging: false
+        )
+        .frame(height: CarouselConstants.indicatorHeight)
+        .padding(.bottom, appTheme.spacing.medium)
+        .allowsHitTesting(false)
+        .transaction { transaction in
+            transaction.animation = nil
         }
     }
 
@@ -88,6 +100,7 @@ public struct DiscoverFeaturedContent: View {
     enum CarouselConstants {
         static let headerHeight: CGFloat = 580
         static let fixedImageHeight: CGFloat = headerHeight
+        static let indicatorHeight: CGFloat = 10
     }
 }
 
@@ -102,24 +115,19 @@ public struct DiscoverScrollOffsetKey: PreferenceKey {
 struct FeaturedInfoOverlay: View {
     @Environment(\.appTheme) private var appTheme
 
-    let shows: [SwiftShow]
-    let currentIndex: Int
-    let motion: CarouselMotion
-
-    private var selectedShow: SwiftShow? {
-        shows.indices.contains(currentIndex) ? shows[currentIndex] : nil
-    }
+    let show: SwiftShow
+    let fade: CarouselInfoFade
+    let safeArea: EdgeInsets
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text(selectedShow?.title ?? "")
+            Text(show.title)
                 .textStyle(appTheme.typography.headlineLarge)
                 .foregroundStyle(.appOnSurface)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .center)
-                .opacity(motion.titleOpacity)
 
-            if let overview = selectedShow?.overview {
+            if let overview = show.overview {
                 Text(overview)
                     .textStyle(appTheme.typography.bodyLarge)
                     .foregroundStyle(.appOnSurface.opacity(0.9))
@@ -127,11 +135,14 @@ struct FeaturedInfoOverlay: View {
                     .lineLimit(4)
             }
 
-            customIndicator
+            Color.clear
+                .frame(height: DiscoverFeaturedContent.CarouselConstants.indicatorHeight)
                 .padding(.top, appTheme.spacing.xSmall)
-                .frame(maxWidth: .infinity, alignment: .center)
         }
+        .modifier(fade)
         .padding(.horizontal)
+        .padding(.leading, safeArea.leading)
+        .padding(.trailing, safeArea.trailing)
         .padding(.bottom, appTheme.spacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
         .allowsHitTesting(false)
@@ -152,23 +163,6 @@ struct FeaturedInfoOverlay: View {
             .ignoresSafeArea(.container, edges: .horizontal)
             .allowsHitTesting(false)
         )
-    }
-
-    private var customIndicator: some View {
-        ZStack {
-            Color.clear
-                .frame(height: 10)
-
-            CircularIndicator(
-                totalItems: shows.count,
-                currentIndex: currentIndex,
-                isDragging: false
-            )
-            .allowsHitTesting(false)
-            .transaction { transaction in
-                transaction.animation = nil
-            }
-        }
     }
 }
 

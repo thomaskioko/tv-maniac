@@ -1,33 +1,17 @@
-import Observation
-import SwiftUI
+import Foundation
 
-@Observable
 @MainActor
 public final class CarouselMotion {
-    public private(set) var titleOpacity: Double = 1
+    var isMoving = false
+    var offset = CarouselOffset(x: 0, pageWidth: 0, contentWidth: 0)
 
-    @ObservationIgnored var isMoving = false
-    @ObservationIgnored var offset = CarouselOffset(x: 0, pageWidth: 0, contentWidth: 0) {
-        didSet {
-            let opacity = offset.titleOpacity
-            guard opacity != titleOpacity else { return }
-            titleOpacity = opacity
-        }
-    }
-
-    public init() {}
+    public nonisolated init() {}
 }
 
 struct CarouselOffset: Equatable {
     let x: CGFloat
     let pageWidth: CGFloat
     let contentWidth: CGFloat
-
-    var titleOpacity: Double {
-        guard pageWidth > 0 else { return 1 }
-        let pages = x / pageWidth
-        return 1 - 2 * abs(pages - pages.rounded())
-    }
 
     func nearestPage(of pageCount: Int) -> Int {
         guard pageWidth > 0, pageCount > 0 else { return 0 }

@@ -19,16 +19,6 @@ final class CarouselOffsetTest: XCTestCase {
         XCTAssertFalse(offset(x: 567.5).rests(on: 1))
     }
 
-    func test_TitleOpacity_FadesTowardsTheMiddleOfTwoPages() {
-        XCTAssertEqual(offset(x: 400).titleOpacity, 1, accuracy: 0.001)
-        XCTAssertEqual(offset(x: 500).titleOpacity, 0.5, accuracy: 0.001)
-        XCTAssertEqual(offset(x: 600).titleOpacity, 0, accuracy: 0.001)
-    }
-
-    func test_TitleOpacity_IsFullBeforeTheFirstLayout() {
-        XCTAssertEqual(CarouselOffset(x: 0, pageWidth: 0, contentWidth: 0).titleOpacity, 1)
-    }
-
     private func offset(x: CGFloat) -> CarouselOffset {
         CarouselOffset(x: x, pageWidth: 400, contentWidth: 2000)
     }

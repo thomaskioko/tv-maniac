@@ -8,15 +8,15 @@ import XCTest
 final class DiscoverFeaturedTitleTest: XCTestCase {
     func test_showsTheTitleOfTheNewShowWhenTheListChanges() throws {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        let host = UIHostingController(rootView: content(titles: ["Breaking Bad", "Game of Thrones"]))
+        let host = UIHostingController(rootView: content(titles: ["Breaking Bad"]))
         window.rootViewController = host
         window.isHidden = false
         let before = try picture(of: window, named: "before")
 
-        host.rootView = content(titles: ["Game of Thrones", "Breaking Bad"])
+        host.rootView = content(titles: ["Game of Thrones"])
         let after = try picture(of: window, named: "after")
 
-        window.rootViewController = UIHostingController(rootView: content(titles: ["Game of Thrones", "Breaking Bad"]))
+        window.rootViewController = UIHostingController(rootView: content(titles: ["Game of Thrones"]))
         let expected = try picture(of: window, named: "expected")
 
         XCTAssertNotEqual(before, after)

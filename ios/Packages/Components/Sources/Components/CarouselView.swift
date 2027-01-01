@@ -2,30 +2,34 @@ import Combine
 import DesignSystem
 import SwiftUI
 
-public struct CarouselView<T, Content: View>: View {
+public struct CarouselView<T, Poster: View, Info: View>: View {
     private let items: [T]
     @Binding private var currentIndex: Int
-    private let motion: CarouselMotion
     private let onItemScrolled: (T) -> Void
-    private let content: (Int) -> Content
+    private let poster: (Int) -> Poster
+    private let info: (Int, CarouselInfoFade) -> Info
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var timerCancellable: Cancellable?
     @State private var scrollPosition = ScrollPosition(edge: .leading)
+    @State private var motion: CarouselMotion
+    @State private var fadingPage: Int?
 
     public init(
         items: [T],
         currentIndex: Binding<Int>,
-        motion: CarouselMotion,
+        motion: CarouselMotion = CarouselMotion(),
         onItemScrolled: @escaping (T) -> Void,
-        content: @escaping (Int) -> Content
+        @ViewBuilder poster: @escaping (Int) -> Poster,
+        @ViewBuilder info: @escaping (Int, CarouselInfoFade) -> Info
     ) {
         self.items = items
         _currentIndex = currentIndex
-        self.motion = motion
+        _motion = State(initialValue: motion)
         self.onItemScrolled = onItemScrolled
-        self.content = content
+        self.poster = poster
+        self.info = info
     }
 
     public var body: some View {
@@ -36,12 +40,7 @@ public struct CarouselView<T, Content: View>: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 0) {
                     ForEach(items.indices, id: \.self) { index in
-                        content(index)
-                            .visualEffect { image, page in
-                                image.offset(x: -page.frame(in: .scrollView(axis: .horizontal)).minX * imageLag)
-                            }
-                            .frame(width: pageWidth)
-                            .clipped()
+                        page(index, width: pageWidth, imageLag: imageLag)
                     }
                 }
             }
@@ -75,8 +74,30 @@ public struct CarouselView<T, Content: View>: View {
         }
     }
 
+    private func page(_ index: Int, width: CGFloat, imageLag: CGFloat) -> some View {
+        let isFading = index == fadingPage
+        let coveredPages = isFading ? currentIndex - index : 0
+
+        return poster(index)
+            .visualEffect { image, page in
+                image.offset(x: -page.frame(in: .scrollView(axis: .horizontal)).minX * imageLag)
+            }
+            .frame(width: width)
+            .overlay(alignment: .bottom) {
+                info(index, CarouselInfoFade(isFading: isFading))
+            }
+            .clipped()
+            .compositingGroup()
+            .animation(isFading ? CarouselConstants.pageFade : nil) { page in
+                page.opacity(isFading ? 0 : 1)
+            }
+            .offset(x: width * CGFloat(coveredPages))
+            .zIndex(isFading ? 1 : 0)
+    }
+
     private func startOnCurrentPage() {
         guard !items.isEmpty else { return }
+        fadingPage = nil
         currentIndex = min(max(currentIndex, 0), items.count - 1)
         notifyActiveItem()
         guard !motion.isMoving else { return }
@@ -104,6 +125,7 @@ public struct CarouselView<T, Content: View>: View {
             restOnCurrentPage()
             setupAutoScroll()
         } else {
+            fadingPage = nil
             stopAutoScroll()
         }
     }
@@ -133,15 +155,19 @@ public struct CarouselView<T, Content: View>: View {
     private func setupAutoScroll() {
         stopAutoScroll()
         guard items.count > 1, !holdsStillForUITests else { return }
-        let itemCount = items.count
         timerCancellable = Timer.publish(every: 5, on: .main, in: .common)
             .autoconnect()
             .sink { _ in
-                motion.isMoving = true
-                withAnimation(.easeOut(duration: 0.8)) {
-                    scrollPosition.scrollTo(x: motion.offset.pageWidth * CGFloat((currentIndex + 1) % itemCount))
-                }
+                fadeToNextPage()
             }
+    }
+
+    private func fadeToNextPage() {
+        guard !motion.isMoving else { return }
+        fadingPage = currentIndex
+        currentIndex = (currentIndex + 1) % items.count
+        restOnCurrentPage()
+        notifyActiveItem()
     }
 
     /// Most UI tests cannot assert which item is on screen while the carousel moves on its own. Only
@@ -163,6 +189,18 @@ public struct CarouselView<T, Content: View>: View {
     }
 }
 
+public struct CarouselInfoFade: ViewModifier {
+    let isFading: Bool
+
+    public func body(content: Content) -> some View {
+        content.animation(isFading ? CarouselConstants.infoFade : nil) { info in
+            info.opacity(isFading ? 0 : 1)
+        }
+    }
+}
+
 private enum CarouselConstants {
     static let imageLag: CGFloat = 0.3
+    static let infoFade = Animation.easeOut(duration: 0.25)
+    static let pageFade = Animation.easeInOut(duration: 1.0).delay(0.2)
 }

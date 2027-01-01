@@ -282,7 +282,8 @@ final class DiscoverTests: XCTestCase {
         try awaitSettledPage(in: app, expecting: "the saved page")
 
         for _ in 1 ... 3 {
-            awaitPageBetweenEdges(in: app)
+            let title = try XCTUnwrap(featuredCarousel(in: app)?.pageTitle)
+            try awaitSettledPage(in: app, expecting: "a page after \(title)", timeout: Self.oneAutoscrollPeriod) { $0 != title }
             XCUIDevice.shared.press(.home)
             XCTAssertTrue(app.wait(for: .runningBackground, timeout: UITestTimeouts.screen), "The app never left the screen.")
             Thread.sleep(forTimeInterval: Self.pauseInTheBackground)
@@ -322,16 +323,6 @@ final class DiscoverTests: XCTestCase {
             expecting: "an autoscroll away from \(lastTitle)",
             timeout: Self.oneAutoscrollPeriod
         ) { $0 != lastTitle }
-    }
-
-    private func awaitPageBetweenEdges(in app: XCUIApplication) {
-        let deadline = Date().addingTimeInterval(4 * Self.oneAutoscrollPeriod)
-        while Date() < deadline {
-            if featuredCarousel(in: app)?.isBetweenEdges == true {
-                return
-            }
-        }
-        XCTFail("No autoscroll was seen while its page moved.")
     }
 
     @discardableResult
@@ -393,7 +384,7 @@ final class DiscoverTests: XCTestCase {
         let page = pager.flattened
             .filter { $0.elementType == .image && !$0.label.isEmpty }
             .max { $0.visibleWidth(in: pager) < $1.visibleWidth(in: pager) }
-        let titles = root.flattened(skippingIdentifier: pagerTag)
+        let titles = pager.flattened
             .filter { $0.elementType == .staticText && pager.frame.contains($0.frame) }
             .map(\.label)
         return FeaturedCarousel(pagerMinX: pager.frame.minX, pageMinX: page?.frame.minX, pageTitle: page?.label, titles: titles)
@@ -411,11 +402,6 @@ private struct FeaturedCarousel: CustomStringConvertible {
         return pageTitle
     }
 
-    var isBetweenEdges: Bool {
-        guard let pageMinX else { return false }
-        return abs(pageMinX - pagerMinX) > 5
-    }
-
     var description: String {
         "page \(pageTitle ?? "none") with its left edge at x=\(pageMinX.map { "\($0)" } ?? "none") " +
             "(carousel left edge x=\(pagerMinX)), titles over the carousel: \(titles)"
@@ -424,13 +410,7 @@ private struct FeaturedCarousel: CustomStringConvertible {
 
 private extension XCUIElementSnapshot {
     var flattened: [XCUIElementSnapshot] {
-        flattened(skippingIdentifier: nil)
-    }
-
-    func flattened(skippingIdentifier skipped: String?) -> [XCUIElementSnapshot] {
-        children
-            .filter { $0.identifier != skipped }
-            .flatMap { [$0] + $0.flattened(skippingIdentifier: skipped) }
+        children.flatMap { [$0] + $0.flattened }
     }
 
     func visibleWidth(in pager: XCUIElementSnapshot) -> CGFloat {
