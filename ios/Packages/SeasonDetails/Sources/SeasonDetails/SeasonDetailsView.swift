@@ -27,7 +27,6 @@ public struct SeasonDetailsView: View {
             seasonImagesCountFormat: { count in String(.season_images_count, quantity: count) },
             dayLabelFormat: { count in String(.day_label, quantity: count) },
             toast: $toast,
-            showGallery: $showGallery,
             onBack: { presenter.dispatch(action: SeasonDetailsBackClicked()) },
             onRetry: { presenter.dispatch(action: ReloadSeasonDetails()) },
             onGalleryTap: {
@@ -117,6 +116,10 @@ public struct SeasonDetailsView: View {
         } message: {
             Text(String(.dialog_message_mark_previous_seasons))
         }
+        .tintedPage(imageUrl: uiState.imageUrl)
+        .sheet(isPresented: $showGallery) {
+            ImageGalleryContentView(items: uiState.seasonImages.map { $0.toSwift() })
+        }
     }
 
     private func menuItems(for episodeId: Int64) -> [EpisodeRowMenuItem] {
@@ -140,7 +143,7 @@ private extension SeasonDetailsModel {
             showError: showError,
             showEpisodesError: showEpisodesError,
             showUnaired: showUnaired,
-            seasonImages: seasonImages.map { $0.toSwift() },
+            seasonImageCount: seasonImages.count,
             episodes: episodeDetailsList.map { $0.toSwift() },
             casts: seasonCast.map { cast in
                 SwiftCast(

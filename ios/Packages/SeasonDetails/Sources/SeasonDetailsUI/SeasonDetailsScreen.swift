@@ -15,7 +15,7 @@ public struct SeasonDetailsScreen: View {
         public let showError: Bool
         public let showEpisodesError: Bool
         public let showUnaired: Bool
-        public let seasonImages: [ShowPosterImage]
+        public let seasonImageCount: Int
         public let episodes: [SwiftEpisode]
         public let casts: [SwiftCast]
         public let userRating: Int?
@@ -43,7 +43,7 @@ public struct SeasonDetailsScreen: View {
             showError: Bool,
             showEpisodesError: Bool = false,
             showUnaired: Bool = false,
-            seasonImages: [ShowPosterImage],
+            seasonImageCount: Int,
             episodes: [SwiftEpisode],
             casts: [SwiftCast],
             userRating: Int? = nil,
@@ -70,7 +70,7 @@ public struct SeasonDetailsScreen: View {
             self.showError = showError
             self.showEpisodesError = showEpisodesError
             self.showUnaired = showUnaired
-            self.seasonImages = seasonImages
+            self.seasonImageCount = seasonImageCount
             self.episodes = episodes
             self.casts = casts
             self.userRating = userRating
@@ -95,7 +95,6 @@ public struct SeasonDetailsScreen: View {
     private let seasonImagesCountFormat: (Int) -> String
     private let dayLabelFormat: (Int) -> String
     @Binding private var toast: Toast?
-    @Binding private var showGallery: Bool
     private let onBack: () -> Void
     private let onRetry: () -> Void
     private let onGalleryTap: () -> Void
@@ -113,7 +112,6 @@ public struct SeasonDetailsScreen: View {
         seasonImagesCountFormat: @escaping (Int) -> String,
         dayLabelFormat: @escaping (Int) -> String,
         toast: Binding<Toast?>,
-        showGallery: Binding<Bool>,
         onBack: @escaping () -> Void,
         onRetry: @escaping () -> Void,
         onGalleryTap: @escaping () -> Void,
@@ -130,7 +128,6 @@ public struct SeasonDetailsScreen: View {
         self.seasonImagesCountFormat = seasonImagesCountFormat
         self.dayLabelFormat = dayLabelFormat
         _toast = toast
-        _showGallery = showGallery
         self.onBack = onBack
         self.onRetry = onRetry
         self.onGalleryTap = onGalleryTap
@@ -167,7 +164,7 @@ public struct SeasonDetailsScreen: View {
                 Button(action: onBack) {
                     Image(systemName: "chevron.left")
                 }
-                .tint(appTheme.colors.onSurface)
+                .tint(nil)
             }
         }
         .overlay(
@@ -183,9 +180,6 @@ public struct SeasonDetailsScreen: View {
         .scrollEdgeEffectHidden(for: .bottom)
         .ignoresSafeArea(edges: .top)
         .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.top }, action: { toolbarInset = $0 })
-        .sheet(isPresented: $showGallery) {
-            ImageGalleryContentView(items: state.seasonImages)
-        }
         .toastView(toast: $toast)
     }
 
@@ -208,8 +202,7 @@ public struct SeasonDetailsScreen: View {
                         geometry: proxy,
                         imageHeight: DimensionConstants.imageHeight,
                         collapsedImageHeight: DimensionConstants.collapsedImageHeight
-                    ),
-                    headerHeight: proxy.getHeightForHeaderImage(proxy)
+                    )
                 )
             },
             content: {
@@ -275,47 +268,22 @@ public struct SeasonDetailsScreen: View {
         )
     }
 
-    private func headerContent(progress: CGFloat, headerHeight: CGFloat) -> some View {
-        ZStack(alignment: .bottom) {
-            HeaderCoverArtWorkView(
-                imageUrl: state.imageUrl,
-                posterHeight: headerHeight
-            )
-            .foregroundStyle(.ultraThinMaterial)
-            .overlay(
-                LinearGradient(
-                    gradient: Gradient(colors: [
-                        .clear,
-                        .clear,
-                        .clear,
-                        .clear,
-                        .clear,
-                        appTheme.colors.background.opacity(0.8),
-                        appTheme.colors.background,
-                    ]),
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-            .frame(height: headerHeight)
-
-            ZStack(alignment: .bottom) {
-                VStack {
+    private func headerContent(progress: CGFloat) -> some View {
+        GlassHeaderView(imageUrl: state.imageUrl, height: DimensionConstants.imageHeight) {
+            VStack {
+                Spacer()
+                HStack(spacing: appTheme.spacing.medium) {
+                    galleryAffordance
+                    rateAffordance
                     Spacer()
-                    HStack(spacing: appTheme.spacing.medium) {
-                        galleryAffordance
-                        rateAffordance
-                        Spacer()
-                    }
-                    .padding(.horizontal, appTheme.spacing.medium)
-                    .padding(.vertical, appTheme.spacing.xLarge)
                 }
-                .frame(height: headerHeight)
+                .padding(.horizontal, appTheme.spacing.medium)
+                .padding(.vertical, appTheme.spacing.xLarge)
             }
+            .frame(height: DimensionConstants.imageHeight)
             .opacity(1 - progress)
         }
-        .frame(height: headerHeight)
-        .clipped()
+        .frame(maxHeight: .infinity, alignment: .bottom)
     }
 
     private var galleryAffordance: some View {
@@ -324,7 +292,7 @@ public struct SeasonDetailsScreen: View {
                 .textStyle(appTheme.typography.bodyMedium)
                 .foregroundStyle(.appOnSurface)
 
-            Text(seasonImagesCountFormat(state.seasonImages.count))
+            Text(seasonImagesCountFormat(state.seasonImageCount))
                 .textStyle(appTheme.typography.bodyMedium)
                 .foregroundStyle(.appOnSurface)
                 .lineLimit(1)
@@ -368,4 +336,57 @@ public struct SeasonDetailsScreen: View {
 private enum DimensionConstants {
     static let imageHeight: CGFloat = 350
     static let collapsedImageHeight: CGFloat = 120.0
+}
+
+#Preview("Theme") {
+    SeasonDetailsScreenPreview()
+        .appPreview()
+}
+
+#Preview("Tinted") {
+    let tint = TvManiacColorScheme.aqua
+    SeasonDetailsScreenPreview()
+        .appTheme(DarkTheme().withPageColors(PageColors(
+            background: tint.background,
+            surface: tint.surface,
+            surfaceVariant: tint.surfaceVariant
+        )))
+}
+
+private struct SeasonDetailsScreenPreview: View {
+    var body: some View {
+        SeasonDetailsScreen(
+            state: SeasonDetailsScreen.State(
+                seasonName: "Season 1",
+                imageUrl: nil,
+                seasonOverview: "Set in Utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two champions.",
+                episodeCount: 9,
+                watchProgress: 0.3,
+                expandEpisodeItems: false,
+                isSeasonWatched: false,
+                showError: false,
+                seasonImageCount: 0,
+                episodes: [],
+                casts: [],
+                userRating: 9,
+                errorTitle: "Something went wrong",
+                errorRetryText: "Retry",
+                overviewTitle: "Season Overview",
+                showMoreLabel: "Show more",
+                showLessLabel: "Show less",
+                episodesTitle: "Episodes",
+                castTitle: "Cast",
+                tbdLabel: "TBD"
+            ),
+            seasonImagesCountFormat: { "\($0) Images" },
+            dayLabelFormat: { "\($0) days" },
+            toast: .constant(nil),
+            onBack: {},
+            onRetry: {},
+            onGalleryTap: {},
+            onEpisodeHeaderClicked: {},
+            onWatchedStateClicked: {},
+            onEpisodeWatchToggle: { _ in }
+        )
+    }
 }
