@@ -1,4 +1,5 @@
 @testable import Components
+import SnapshotTestingLib
 import SwiftUI
 import XCTest
 
@@ -104,6 +105,40 @@ final class CarouselViewTest: XCTestCase {
         window.isHidden = true
     }
 
+    func test_shouldMixTheTwoPagesAndDropTheOldTextFirstGivenItAdvancesOnItsOwn() {
+        let holder = CarouselHolder(items: ["Severance", "Silo"], currentIndex: 0)
+        let red = Color(.sRGB, red: 1, green: 0, blue: 0)
+        let blue = Color(.sRGB, red: 0, green: 0, blue: 1)
+        let oldText = Color(.sRGB, red: 0, green: 1, blue: 0)
+        let carousel = HostedView(
+            CarouselHost(
+                holder: holder,
+                poster: { $0 == 0 ? red : blue },
+                info: { index, fade in
+                    (index == 0 ? oldText : Color.clear).frame(height: 100).modifier(fade)
+                }
+            ),
+            size: CGSize(width: 400, height: 800)
+        )
+        carousel.settle()
+        XCTAssertGreaterThan(carousel.pixel(x: 200, y: 750).green, 200, "The old text never showed.")
+
+        let deadline = Date(timeIntervalSinceNow: 8)
+        while holder.activeItem != "Silo", Date() < deadline {
+            carousel.settle(0.02)
+        }
+        let samples = (0 ..< 40).map { _ in
+            carousel.settle(0.05)
+            return (page: carousel.pixel(x: 200, y: 200), text: carousel.pixel(x: 200, y: 750))
+        }
+
+        let mixed = samples.filter { $0.page.red > 40 && $0.page.blue > 40 }
+        XCTAssertFalse(mixed.isEmpty, "The two pages never showed at once.")
+        XCTAssertTrue(mixed.contains { $0.text.green < 6 }, "The old text stayed as long as the old page.")
+        let last = samples[samples.count - 1].page
+        XCTAssertTrue(last.isClose(to: UIColor(blue)), "\(last)")
+    }
+
     private func awaitScrollView(in window: UIWindow, contentWidth: CGFloat) throws -> UIScrollView {
         waitUntil { window.firstScrollView?.contentSize.width == contentWidth }
         letTheViewSettle()
@@ -116,7 +151,8 @@ final class CarouselViewTest: XCTestCase {
 
     private func show(_ holder: CarouselHolder) -> UIWindow {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
-        window.rootViewController = UIHostingController(rootView: CarouselHost(holder: holder))
+        let carousel = CarouselHost(holder: holder, poster: { Text(holder.items[$0]) }, info: { _, _ in EmptyView() })
+        window.rootViewController = UIHostingController(rootView: carousel)
         window.makeKeyAndVisible()
         return window
     }
@@ -146,8 +182,10 @@ private final class CarouselHolder: ObservableObject {
     }
 }
 
-private struct CarouselHost: View {
+private struct CarouselHost<Poster: View, Info: View>: View {
     @ObservedObject var holder: CarouselHolder
+    let poster: (Int) -> Poster
+    let info: (Int, CarouselInfoFade) -> Info
 
     var body: some View {
         CarouselView(
@@ -155,8 +193,8 @@ private struct CarouselHost: View {
             currentIndex: $holder.currentIndex,
             motion: holder.motion,
             onItemScrolled: { holder.activeItem = $0 },
-            poster: { Text(holder.items[$0]) },
-            info: { _, _ in EmptyView() }
+            poster: poster,
+            info: info
         )
     }
 }

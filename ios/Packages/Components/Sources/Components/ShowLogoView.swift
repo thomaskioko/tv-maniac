@@ -56,7 +56,7 @@ public struct ShowLogoView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: width, height: height, alignment: .bottom)
-                    .shadow(color: shadowColor, radius: GlassHeaderDefaults.shadowRadius)
+                    .shadow(color: .black.opacity(GlassHeaderDefaults.shadowOpacity), radius: GlassHeaderDefaults.shadowRadius)
             } else {
                 Text(title)
                     .textStyle(textStyle ?? theme.typography.headlineLarge)
@@ -64,7 +64,7 @@ public struct ShowLogoView: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(lineLimit)
                     .fixedSize(horizontal: false, vertical: true)
-                    .shadow(color: shadowColor, radius: GlassHeaderDefaults.shadowRadius)
+                    .shadow(color: .black.opacity(GlassHeaderDefaults.titleShadowOpacity), radius: GlassHeaderDefaults.shadowRadius)
                     .frame(width: width, height: height, alignment: .bottom)
                     .transition(.identity)
             }
@@ -74,10 +74,6 @@ public struct ShowLogoView: View {
                 transaction.animation = nil
             }
         }
-    }
-
-    private var shadowColor: Color {
-        .black.opacity(GlassHeaderDefaults.shadowOpacity)
     }
 }
 

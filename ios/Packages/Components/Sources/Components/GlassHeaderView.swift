@@ -16,6 +16,7 @@ public enum GlassHeaderDefaults {
     public static let logoFadeDuration: Double = 0.3
     public static let shadowRadius: CGFloat = 8
     public static let shadowOpacity: Double = 0.45
+    public static let titleShadowOpacity: Double = 0.8
 
     public static func imageHeight(width: CGFloat, windowHeight: CGFloat) -> CGFloat {
         min(width * imageHeightToWidth, windowHeight * imageMaxWindowHeight)

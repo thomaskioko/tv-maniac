@@ -286,6 +286,30 @@ final class DiscoverTests: XCTestCase {
         try awaitAutoscroll(in: app, from: autoscrolledTitle)
     }
 
+    func test_Discover_FeaturedCarouselShowsTheShowBeforeGivenASwipeBackAfterAnAutoscroll() throws {
+        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_CAROUSEL_AUTOSCROLL": "1", "TVMANIAC_DISABLE_ANIMATIONS": "0"])
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        let pager = featuredPager(in: app)
+        let firstTitle = try awaitSettledPage(in: app, expecting: "the saved page")
+        let secondTitle = try awaitAutoscroll(in: app, from: firstTitle)
+
+        pager.swipeRight()
+
+        let shownTitle = try awaitSettledPage(
+            in: app,
+            expecting: "a page after the swipe back",
+            timeout: Self.lessThanTheNextAutoscroll
+        ) { $0 == firstTitle || $0 == secondTitle }
+        if shownTitle == secondTitle {
+            pager.swipeRight()
+            try awaitSettledPage(
+                in: app,
+                expecting: "\(firstTitle) after a second swipe back",
+                timeout: Self.lessThanTheNextAutoscroll
+            ) { $0 == firstTitle }
+        }
+    }
+
     func test_Discover_FeaturedCarouselRestsOnAPageEdgeAfterTheAppLeavesDuringAnAutoscroll() throws {
         let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_CAROUSEL_AUTOSCROLL": "1", "TVMANIAC_DISABLE_ANIMATIONS": "0"])
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)

@@ -91,6 +91,7 @@ public struct CarouselView<T, Poster: View, Info: View>: View {
             .animation(isFading ? CarouselConstants.pageFade : nil) { page in
                 page.opacity(isFading ? 0 : 1)
             }
+            .allowsHitTesting(!isFading)
             .offset(x: width * CGFloat(coveredPages))
             .zIndex(isFading ? 1 : 0)
     }

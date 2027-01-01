@@ -46,6 +46,16 @@ final class ShowLogoViewTest: SnapshotTestCase {
         XCTAssertTrue(showsTitle(logo))
     }
 
+    func test_shouldKeepTheWhiteTitleReadableGivenAPaleBackground() throws {
+        let pale = Color(.sRGB, red: 191 / 255, green: 193 / 255, blue: 194 / 255)
+        let title = ShowLogoView(title: "Gravity Falls", logoUrl: nil)
+            .background(pale)
+            .frame(width: 280, height: 70)
+            .appTheme(LightTheme())
+
+        XCTAssertGreaterThan(try contrastAroundTheTitle(title), 3)
+    }
+
     func test_shouldShowTheLogoGivenItsAddressArrivesAfterTheFirstDraw() throws {
         let view = HostedView(logo(url: nil), size: size)
         view.settle()
@@ -128,6 +138,48 @@ final class ShowLogoViewTest: SnapshotTestCase {
 
         XCTAssertEqual(area.width, 240, accuracy: 1)
         XCTAssertEqual(area.height, 60, accuracy: 1)
+    }
+
+    private func contrastAroundTheTitle(_ view: some View) throws -> Double {
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 1
+        let image = try XCTUnwrap(renderer.cgImage)
+        let (width, height) = (image.width, image.height)
+        var data = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try XCTUnwrap(CGContext(
+            data: &data,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: width * 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+        func isTitle(_ x: Int, _ y: Int) -> Bool {
+            data[(y * width + x) * 4 ..< (y * width + x) * 4 + 3].allSatisfy { $0 == 255 }
+        }
+        func isNearTitle(_ x: Int, _ y: Int, distance: Int) -> Bool {
+            (max(y - distance, 0) ... min(y + distance, height - 1)).contains { row in
+                (max(x - distance, 0) ... min(x + distance, width - 1)).contains { isTitle($0, row) }
+            }
+        }
+        let around = (0 ..< height).flatMap { y in
+            (0 ..< width)
+                .filter { x in isNearTitle(x, y, distance: 2) && !isNearTitle(x, y, distance: 1) }
+                .map { x in luminance(data[(y * width + x) * 4 ..< (y * width + x) * 4 + 3]) }
+        }.sorted()
+        let median = try XCTUnwrap(around.isEmpty ? nil : around[around.count / 2], "No white title.")
+        return 1.05 / (median + 0.05)
+    }
+
+    private func luminance(_ pixel: ArraySlice<UInt8>) -> Double {
+        let linear = pixel.map { channel in
+            let value = Double(channel) / 255
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
     }
 
     private func assertOneHeading(of view: ShowLogoView) throws {
