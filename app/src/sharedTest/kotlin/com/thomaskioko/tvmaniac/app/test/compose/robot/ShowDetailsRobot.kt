@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.unit.dp
@@ -281,7 +282,7 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
     }
 
     fun assertShowTitleDisplayed(title: String) = apply {
-        assertTextDisplayed(title, substring = false)
+        awaitMatcherAtLeastOne(hasTestTag(ShowDetailsTestTags.SHOW_DETAILS_TITLE_TEST_TAG) and hasContentDescription(title))
     }
 
     fun assertCrewMemberDisplayed(name: String) = apply {

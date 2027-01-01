@@ -60,6 +60,9 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
         discoverRobot
             .assertFeaturedPagerDisplayed()
             .clickShowCard(breakingBadTmdbId)
+
+        showDetailsRobot
+            .assertShowTitleDisplayed("Breaking Bad")
             .assertDoesNotExist(HomeTestTags.NAVIGATION_BAR)
             .assertTrackButtonDisplayed()
             .assertCrewChipDisplayed()

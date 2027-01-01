@@ -75,8 +75,9 @@ public fun TvManiacTopBar(
 @Composable
 public fun rememberShowAppBarBackground(
     listState: LazyListState,
+    firstItemPassHeight: Int = Int.MAX_VALUE,
     appBarHeight: () -> Int,
-): State<Boolean> = remember(listState) {
+): State<Boolean> = remember(listState, firstItemPassHeight) {
     derivedStateOf {
         val visibleItemsInfo = listState.layoutInfo.visibleItemsInfo
         val height = appBarHeight()
@@ -87,7 +88,7 @@ public fun rememberShowAppBarBackground(
                 val firstVisibleItem = visibleItemsInfo[0]
                 when {
                     firstVisibleItem.index > 0 -> true
-                    else -> firstVisibleItem.size + firstVisibleItem.offset - 5 <= height
+                    else -> minOf(firstVisibleItem.size, firstItemPassHeight) + firstVisibleItem.offset - 5 <= height
                 }
             }
         }
@@ -106,9 +107,11 @@ public fun RefreshCollapsableTopAppBar(
     onNavIconClicked: () -> Unit = {},
     onActionIconClicked: () -> Unit = {},
     navIconModifier: Modifier = Modifier,
+    firstItemPassHeight: Dp = Dp.Infinity,
 ) {
     var appBarHeight by remember { mutableIntStateOf(0) }
-    val showAppBarBackground by rememberShowAppBarBackground(listState) { appBarHeight }
+    val passHeight = with(LocalDensity.current) { firstItemPassHeight.roundToPx() }
+    val showAppBarBackground by rememberShowAppBarBackground(listState, passHeight) { appBarHeight }
 
     RefreshCollapsableTopAppBar(
         modifier = modifier

@@ -114,6 +114,7 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
 
         showDetailsRobot
             .assertShowDetailsDisplayed()
+            .assertShowTitleDisplayed("Breaking Bad")
             .assertDoesNotExist(HomeTestTags.NAVIGATION_BAR)
             .assertStopTrackingButtonDisplayed()
             .assertContinueTrackingSectionDisplayed()
