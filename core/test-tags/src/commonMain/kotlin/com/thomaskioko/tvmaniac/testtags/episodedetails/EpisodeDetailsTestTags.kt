@@ -4,6 +4,7 @@ public object EpisodeDetailsTestTags {
     public const val SCREEN_TEST_TAG: String = "episode_details_screen"
     public const val LOADING_TEST_TAG: String = "episode_details_loading"
     public const val BACK_BUTTON_TEST_TAG: String = "episode_details_back_button"
+    public const val REFRESHING_TEST_TAG: String = "episode_details_refreshing"
     public const val SHOW_TITLE_TEST_TAG: String = "episode_details_show_title"
     public const val IMAGE_PAGER_TEST_TAG: String = "episode_details_image_pager"
     public const val TITLE_TEST_TAG: String = "episode_details_title"

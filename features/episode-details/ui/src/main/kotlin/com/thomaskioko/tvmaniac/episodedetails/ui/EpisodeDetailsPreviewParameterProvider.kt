@@ -18,6 +18,7 @@ import kotlinx.collections.immutable.toImmutableList
 
 internal val previewLabels = EpisodeDetailsLabels(
     back = "Navigate back",
+    refreshing = "Refreshing",
     rate = "Rate",
     watchHistory = "Watch history",
     watchAgain = "Watch again",
@@ -130,6 +131,8 @@ internal val previewErrorWithoutPagesState = previewInlineErrorState.copy(
     seasonLink = "",
 )
 
+internal val previewRefreshingState = previewState.copy(isRefreshing = true)
+
 internal val previewSavingState = previewState.copy(episode = previewEpisode.copy(isUpdating = true))
 
 internal fun previewPickerEpisodes(count: Int, current: Int): ImmutableList<PickerEpisodeModel> = (1..count)
@@ -198,5 +201,6 @@ internal class EpisodeDetailsPreviewParameterProvider : PreviewParameterProvider
             previewErrorWithoutEpisodeState,
             previewErrorWithoutPagesState,
             previewSavingState,
+            previewRefreshingState,
         )
 }

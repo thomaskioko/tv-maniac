@@ -44,6 +44,7 @@ import com.thomaskioko.tvmaniac.episodedetails.ui.previewOtherSeasonPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewPages
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewPickerEpisodes
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewRefreshingState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewSavingState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewSeasonListPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewState
@@ -130,6 +131,11 @@ class EpisodeDetailsScreenshotTest {
         )
 
         captureWholeScreen(name = "EpisodeDetailsSwipeMiddle", state = state, beforeCapture = { dragTowardsTheNextPage(0.5f) })
+    }
+
+    @Test
+    fun episodeDetailsRefreshing() {
+        captureWholeScreen("EpisodeDetailsRefreshing", previewRefreshingState)
     }
 
     @Test
