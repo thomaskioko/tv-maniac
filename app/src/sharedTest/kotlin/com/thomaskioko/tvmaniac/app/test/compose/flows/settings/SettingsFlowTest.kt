@@ -41,6 +41,36 @@ internal class SettingsFlowTest : BaseAppFlowTest() {
     }
 
     @Test
+    fun givenSettings_whenHeaderMotionSwitchedOff_thenItStaysOff() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertDiscoverScreenDisplayed()
+
+        scenarios.stubUsersMeUnauthorized()
+
+        homeRobot
+            .clickProfileTab()
+            .assertTabSelected(HomeTestTags.PROFILE_TAB)
+
+        profileRobot
+            .assertSignInButtonDisplayed()
+            .clickSettingsButton()
+
+        settingsRobot
+            .assertSettingsScreenDisplayed()
+            .openLayoutPage()
+            .scrollToHeaderMotionToggle()
+            .assertHeaderMotionEnabled()
+            .clickHeaderMotionToggle()
+            .assertHeaderMotionDisabled()
+            .clickBackButton()
+            .openLayoutPage()
+            .scrollToHeaderMotionToggle()
+            .assertHeaderMotionDisabled()
+    }
+
+    @Test
     fun givenSettings_whenCompactEpisodeCardsChosen_thenShowDetailsShowsCompactCards() = runAppFlowTest {
         scenarios.stubAuthenticatedSync()
         rootRobot.dismissNotificationRationale()

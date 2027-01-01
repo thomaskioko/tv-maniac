@@ -40,6 +40,22 @@ internal class SettingsRobot(composeUi: ComposeUiTest) : BaseRobot<SettingsRobot
         click(SettingsTestTags.GENERAL_LAYOUT_ROW_TEST_TAG)
     }
 
+    fun scrollToHeaderMotionToggle() = apply {
+        scrollToListTag(SettingsTestTags.LIST_TEST_TAG, SettingsTestTags.HEADER_MOTION_TOGGLE_TEST_TAG)
+    }
+
+    fun assertHeaderMotionEnabled() = apply {
+        assertChecked(SettingsTestTags.HEADER_MOTION_TOGGLE_TEST_TAG)
+    }
+
+    fun assertHeaderMotionDisabled() = apply {
+        assertUnchecked(SettingsTestTags.HEADER_MOTION_TOGGLE_TEST_TAG)
+    }
+
+    fun clickHeaderMotionToggle() = apply {
+        click(SettingsTestTags.HEADER_MOTION_TOGGLE_TEST_TAG)
+    }
+
     fun openEpisodeCardStylePage() = apply {
         openLayoutPage()
         scrollToListTag(SettingsTestTags.LIST_TEST_TAG, SettingsTestTags.EPISODE_CARD_STYLE_ROW_TEST_TAG)
