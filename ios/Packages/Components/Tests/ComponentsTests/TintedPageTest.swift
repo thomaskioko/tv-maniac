@@ -52,7 +52,7 @@ final class TintedPageTest: XCTestCase {
         XCTAssertEqual(Array(pixel.dropFirst()), [255, 0, 0])
     }
 
-    func test_shouldAskForASmallCopyOutsideTheMemoryCacheGivenATmdbImage() throws {
+    func test_shouldAskForTheW185ImageAndNotWriteItToTheMemoryCacheGivenATmdbImage() throws {
         let request = try XCTUnwrap(PagePixels.request(for: "https://image.tmdb.org/t/p/w780/header.jpg"))
 
         XCTAssertEqual(request.url?.absoluteString, "https://image.tmdb.org/t/p/w185/header.jpg")
@@ -172,9 +172,36 @@ final class TintedPageTest: XCTestCase {
         let gate = Gate()
         defer { gate.open() }
         let again = HostedView(page(imageUrl: url, pickColors: gate.holding(Self.pickColorOfTheImage)), size: size)
-        again.settle(0.05)
 
         XCTAssertTrue(shows(.testImage, in: again), "\(again.pixel(x: 50, y: 50))")
+    }
+
+    func test_shouldShowASavedTintAtOnceGivenTheModeChangesBackBeforeTheOtherTintLoads() throws {
+        let gate = Gate()
+        defer { gate.open() }
+        let url = try redImage()
+        let view = HostedView(page(imageUrl: url), size: size)
+        wait(view) { self.shows(.testImage, in: view) }
+        view.update(page(imageUrl: url, theme: DarkTheme(), pickColors: gate.holding(Self.pickColorOfTheImage)))
+        wait(view) { gate.isHolding }
+
+        view.update(page(imageUrl: url))
+        view.settle(0.05)
+
+        XCTAssertTrue(shows(.testImage, in: view), "\(view.pixel(x: 50, y: 50))")
+    }
+
+    func test_shouldShowASavedTintAtOnceGivenTheImageChanges() throws {
+        let orange = try orangeImage()
+        let first = HostedView(page(imageUrl: orange), size: size)
+        wait(first) { self.shows(.testLogo, in: first) }
+        let view = try HostedView(page(imageUrl: redImage()), size: size)
+        wait(view) { self.shows(.testImage, in: view) }
+
+        view.update(page(imageUrl: orange))
+        view.settle(0.05)
+
+        XCTAssertTrue(shows(.testLogo, in: view), "\(view.pixel(x: 50, y: 50))")
     }
 
     func test_shouldFadeTheTintInGivenItLoads() throws {
@@ -183,6 +210,25 @@ final class TintedPageTest: XCTestCase {
 
     func test_shouldShowTheTintAtOnceGivenReduceMotionIsOn() throws {
         XCTAssertFalse(try showsAFadeStep(reducesMotion: true))
+    }
+
+    func test_shouldMoveTheLayoutAtOnceGivenTheTintFadesIn() throws {
+        let page = try PageThatGrowsWithTheTint()
+            .tintedPage(imageUrl: redImage(), pickColors: Self.pickColorOfTheImage)
+            .appTheme(LightTheme())
+        let view = HostedView(page, size: size)
+        let start = background(LightTheme())
+        let deadline = Date(timeIntervalSinceNow: 2)
+        var sawStep = false
+        while Date() < deadline {
+            view.settle(0.01)
+            let color = view.pixel(x: 50, y: 90)
+            if !color.isClose(to: start, tolerance: 3) {
+                sawStep = sawStep || !color.isClose(to: .testImage, tolerance: 3)
+                XCTAssertTrue(view.pixel(x: 50, y: 70).isClose(to: .testPage), "\(view.pixel(x: 50, y: 70)) under \(color)")
+            }
+        }
+        XCTAssertTrue(sawStep, "The color never faded.")
     }
 
     func test_shouldKeepEveryOtherColorOfTheThemeGivenPageColors() {
@@ -314,6 +360,20 @@ final class TintedPageTest: XCTestCase {
 
     private func channels(_ pixel: Int32) -> [Int] {
         [24, 16, 8, 0].map { Int((UInt32(bitPattern: pixel) >> $0) & 0xFF) }
+    }
+}
+
+private struct PageThatGrowsWithTheTint: View {
+    @Environment(\.appTheme) private var theme
+
+    var body: some View {
+        let isTinted = theme.colors.background.resolve(in: EnvironmentValues()).green < 0.98
+
+        VStack(spacing: 0) {
+            Color.testPage.frame(height: isTinted ? 80 : 20)
+            Color.clear
+        }
+        .background(.appBackground)
     }
 }
 

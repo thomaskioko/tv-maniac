@@ -20,10 +20,12 @@ private struct TintedPage: ViewModifier {
     func body(content: Content) -> some View {
         let key = imageUrl.map { TintKey(imageUrl: $0, isDark: isDark) }
         let colors = key.flatMap(shownColors)
+        let fades = !reduceMotion && key != nil && loaded?.key == key
 
         content
-            .appTheme(colors.map { theme.withPageColors($0) } ?? theme)
-            .animation(reduceMotion ? nil : .easeInOut(duration: fadeDuration), value: loaded)
+            .animation(fades ? .easeInOut(duration: fadeDuration) : nil) { page in
+                page.modifier(PageColorsMix(theme: theme, tint: colors))
+            }
             .task(id: key) { await load(key) }
     }
 
@@ -44,16 +46,69 @@ private struct TintedPage: ViewModifier {
             loaded = nil
             return
         }
+        if loaded?.key.isDark != key.isDark {
+            loaded = nil
+        }
         var colors = savedTints.object(forKey: key.cacheKey)?.colors
         if colors == nil, let request = PagePixels.request(for: key.imageUrl) {
             colors = await PagePixels.colors(for: request, isDark: key.isDark, pickColors: pickColors)
         }
         guard !Task.isCancelled else { return }
-        let tint = colors.map { Tint(key: key, colors: $0) }
-        if let tint {
-            savedTints.setObject(SavedTint(tint.colors), forKey: key.cacheKey)
+        if let colors {
+            savedTints.setObject(SavedTint(colors), forKey: key.cacheKey)
         }
-        loaded = tint
+        loaded = Tint(key: key, colors: colors)
+    }
+}
+
+private struct PageColorsMix: ViewModifier, Animatable {
+    let theme: TvManiacTheme
+    let tint: PageColors?
+    var animatableData: PageChannels
+
+    init(theme: TvManiacTheme, tint: PageColors?) {
+        self.theme = theme
+        self.tint = tint
+        animatableData = tint?.channels ?? theme.pageChannels
+    }
+
+    func body(content: Content) -> some View {
+        let isTheme = tint == nil && animatableData == theme.pageChannels
+        content.appTheme(isTheme ? theme : theme.withPageColors(PageColors(animatableData)))
+    }
+}
+
+private typealias Channels = AnimatablePair<Double, AnimatablePair<Double, Double>>
+private typealias PageChannels = AnimatablePair<Channels, AnimatablePair<Channels, Channels>>
+
+private extension Color {
+    var channels: Channels {
+        let color = resolve(in: EnvironmentValues())
+        return Channels(Double(color.red), AnimatablePair(Double(color.green), Double(color.blue)))
+    }
+
+    init(_ channels: Channels) {
+        self.init(.sRGB, red: channels.first, green: channels.second.first, blue: channels.second.second)
+    }
+}
+
+private extension PageColors {
+    var channels: PageChannels {
+        PageChannels(background.channels, AnimatablePair(surface.channels, surfaceVariant.channels))
+    }
+
+    init(_ channels: PageChannels) {
+        self.init(
+            background: Color(channels.first),
+            surface: Color(channels.second.first),
+            surfaceVariant: Color(channels.second.second)
+        )
+    }
+}
+
+private extension TvManiacTheme {
+    var pageChannels: PageChannels {
+        PageColors(background: colors.background, surface: colors.surface, surfaceVariant: colors.surfaceVariant).channels
     }
 }
 
@@ -68,9 +123,9 @@ private struct TintKey: Hashable {
     }
 }
 
-private struct Tint: Equatable {
+private struct Tint {
     let key: TintKey
-    let colors: PageColors
+    let colors: PageColors?
 }
 
 private final class SavedTint {
