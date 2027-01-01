@@ -141,8 +141,22 @@ class ShowDetailsScreenTest: SnapshotTestCase {
         try flatImageUrl(.testImage, size: CGSize(width: 780, height: 1170))
     }
 
+    private var providers: some View {
+        ProviderListView(
+            title: "Where to Watch",
+            credit: "Streaming data powered by JustWatch",
+            items: [
+                .init(providerId: 8, logoUrl: nil, name: "Netflix", offerLabel: "Stream"),
+                .init(providerId: 300, logoUrl: nil, name: "Pluto TV", offerLabel: "Free or With Ads"),
+                .init(providerId: 582, logoUrl: nil, name: "Paramount+ Amazon Channel with Showtime", offerLabel: "Stream"),
+            ]
+        )
+        .padding(.bottom, TvManiacSpacingScheme.default.medium)
+    }
+
     private var cards: some View {
         VStack(alignment: .leading, spacing: 0) {
+            providers
             CompactEpisodeCard(
                 episodeNumber: "S01 | E08",
                 episodeTitle: "When We Are in Need",

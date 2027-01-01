@@ -191,7 +191,7 @@ public extension SwiftCastTab {
 
 public extension TvManiac.ProviderModel {
     func toSwift() -> SwiftProviders {
-        .init(providerId: id, logoUrl: logoUrl)
+        .init(providerId: id, logoUrl: logoUrl, name: name, offerLabel: offerLabel)
     }
 }
 

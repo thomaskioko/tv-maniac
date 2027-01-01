@@ -28,6 +28,27 @@ final class ShowDetailsTests: XCTestCase {
         app.awaitScreen(SearchTestTags.shared.SCREEN_TEST_TAG)
     }
 
+    func test_ShowDetails_ShowsTheStreamFreeAndAdOffersBelowTheHeaderButtons() {
+        let app = XCUIApplication.launchShowDetails(arguments: ["-AppleLocale", "en_US"])
+        let row = app.element(ShowDetailsTestTags.shared.WATCH_PROVIDERS_SECTION_TEST_TAG)
+        XCTAssertTrue(
+            row.waitToAppear(timeout: UITestTimeouts.screen),
+            "Show details has no row of watch providers."
+        )
+
+        let card = row.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "Pluto TV, Free or With Ads"))
+            .firstMatch
+        XCTAssertTrue(card.waitToAppear(timeout: UITestTimeouts.screen), "No card says that Pluto TV is free or has ads.")
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Apple TV Store")).firstMatch.exists,
+            "A service that only rents or sells the show has a card."
+        )
+
+        XCTAssertGreaterThan(card.frame.minY, app.buttons["Add To List"].firstMatch.frame.maxY)
+        XCTAssertLessThan(card.frame.maxY, app.element(ShowDetailsTestTags.shared.seasonChip(seasonNumber: 1)).frame.minY)
+    }
+
     func test_ShowDetails_TintsThePageWithTheColorOfItsImage() {
         let app = XCUIApplication.launchShowDetails()
 
@@ -126,6 +147,7 @@ final class ShowDetailsTests: XCTestCase {
 
         let card = app.continueTrackingCard(FixtureData.breakingBadSecondEpisodeId)
         XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The cards never stopped scrolling.")
+        app.swipeUp()
         app.scrollUntilHittable(card)
         XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The screen never stopped scrolling.")
 
