@@ -3,10 +3,8 @@ import com.thomaskioko.tvmaniac.db.ShowId;
 import com.thomaskioko.tvmaniac.db.TraktId;
 import com.thomaskioko.tvmaniac.db.TmdbId;
 
--- The parent reference `trakt_id` is intentionally not FK-constrained and stays a plain
--- trakt id: ShowDetailsStore inserts the parent show into tvshow on a parallel coroutine, and the
--- related-shows writer can finish first, so the parent's tvshow row (and internal id) may not exist
--- yet. `similarShows` finds the parent by its TMDB id, so it returns the rows once the parent is saved.
+-- `trakt_id` is the plain Trakt id of the parent show, with no foreign key. `similarShows` finds the
+-- parent by its TMDB id.
 CREATE TABLE similar_shows (
     show_id INTEGER AS Id<ShowId>,
     tmdb_id INTEGER AS Id<TmdbId> NOT NULL,

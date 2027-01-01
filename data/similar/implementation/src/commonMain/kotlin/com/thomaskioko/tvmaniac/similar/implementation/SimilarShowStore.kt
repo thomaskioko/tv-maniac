@@ -7,6 +7,7 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.getOrThrow
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
+import com.thomaskioko.tvmaniac.db.Provider
 import com.thomaskioko.tvmaniac.db.SimilarShows
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestManagerRepository
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestTypeConfig.SIMILAR_SHOWS
@@ -42,7 +43,19 @@ public class SimilarShowStore(
 ) : Store<SimilarParams, List<SimilarShows>> by storeBuilder(
     fetcher = Fetcher.of { param: SimilarParams ->
         coroutineScope {
-            val traktId = tvShowsDao.getTraktIdByTmdbId(param.showId) ?: return@coroutineScope emptyList()
+            val traktId = tvShowsDao.getTraktIdByTmdbId(param.showId)
+                ?: traktRemoteDataSource.getShowByTmdbId(param.showId).getOrThrow()
+                    .firstNotNullOfOrNull { result -> result.show?.ids?.takeIf { it.tmdb == param.showId }?.trakt }
+                    ?.also { foundTraktId ->
+                        withContext(dispatchers.databaseWrite) {
+                            tvShowsDao.upsertExternalId(
+                                tmdbId = param.showId,
+                                provider = Provider.TRAKT,
+                                externalId = foundTraktId.toString(),
+                            )
+                        }
+                    }
+                ?: return@coroutineScope emptyList()
             val results = traktRemoteDataSource.getRelatedShows(
                 showId = traktId,
                 page = param.page.toInt(),

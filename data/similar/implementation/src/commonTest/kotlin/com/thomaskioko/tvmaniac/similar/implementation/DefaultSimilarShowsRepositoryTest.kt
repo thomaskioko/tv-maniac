@@ -6,16 +6,22 @@ import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
+import com.thomaskioko.tvmaniac.shows.api.ShowToPersist
 import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.tmdb.testing.FakeTmdbShowDetailsNetworkDataSource
 import com.thomaskioko.tvmaniac.trakt.api.model.ShowIds
+import com.thomaskioko.tvmaniac.trakt.api.model.TraktSearchResult
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowResponse
+import com.thomaskioko.tvmaniac.trakt.testing.FakeTraktShowsRemoteDataSource
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.mobilenativefoundation.store.store5.impl.extensions.get
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
@@ -36,20 +42,9 @@ internal class DefaultSimilarShowsRepositoryTest : BaseDatabaseTest() {
         showIdResolver = showIdResolver,
         dispatchers = dispatchers,
     )
-    private val repository = DefaultSimilarShowsRepository(
-        store = SimilarShowStore(
-            traktRemoteDataSource = traktDataSource,
-            tmdbDataSource = FakeTmdbShowDetailsNetworkDataSource(),
-            tvShowsDao = tvShowsDao,
-            similarShowsDao = similarShowsDao,
-            requestManagerRepository = FakeRequestManagerRepository(initialRequestValid = false),
-            formatterUtil = FakeFormatterUtil(),
-            dateTimeProvider = FakeDateTimeProvider(),
-            databaseTransactionRunner = ImmediateTransactionRunner,
-            dispatchers = dispatchers,
-        ),
-        dao = similarShowsDao,
-    )
+    private val requestManagerRepository = FakeRequestManagerRepository(initialRequestValid = false)
+    private val store = createStore()
+    private val repository = DefaultSimilarShowsRepository(store = store, dao = similarShowsDao)
 
     @AfterTest
     fun tearDown() {
@@ -87,24 +82,86 @@ internal class DefaultSimilarShowsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should not show the similar shows of another show given the show has no Trakt id`() = runTest(testDispatcher) {
-        insertShow(tmdbId = OPEN_TMDB_ID, name = "Open Show")
+    fun `should show the similar shows given the Trakt id of the show is not saved`() = runTest(testDispatcher) {
+        insertShow(tmdbId = OPEN_TMDB_ID, name = OPEN_NAME)
+        insertShow(tmdbId = SIMILAR_TMDB_ID, name = SIMILAR_NAME)
+        showIdForTraktId(traktId = OPEN_TRAKT_ID, tmdbId = OPEN_TMDB_ID)
+        traktDataSource.setSearchResults(tmdbId = OPEN_TMDB_ID, results = listOf(searchResult(tmdbId = OPEN_TMDB_ID)))
+        traktDataSource.setRelatedShows(traktId = OPEN_TRAKT_ID, shows = listOf(similarShow))
+
+        repository.fetchSimilarShows(showId = OPEN_TMDB_ID, forceRefresh = true)
+
+        tvShowsDao.getTraktIdByTmdbId(OPEN_TMDB_ID) shouldBe OPEN_TRAKT_ID
+        similarShowNames(OPEN_TMDB_ID) shouldBe listOf(SIMILAR_NAME)
+    }
+
+    @Test
+    fun `should show no similar shows given Trakt does not have the show`() = runTest(testDispatcher) {
+        insertShow(tmdbId = OPEN_TMDB_ID, name = OPEN_NAME)
+        traktDataSource.setSearchResults(tmdbId = OPEN_TMDB_ID, results = emptyList())
+
+        repository.fetchSimilarShows(showId = OPEN_TMDB_ID, forceRefresh = true)
+
+        similarShowNames(OPEN_TMDB_ID).shouldBeEmpty()
+    }
+
+    @Test
+    fun `should not save the Trakt id given Trakt finds a different show`() = runTest(testDispatcher) {
+        insertShow(tmdbId = OPEN_TMDB_ID, name = OPEN_NAME)
+        traktDataSource.setSearchResults(tmdbId = OPEN_TMDB_ID, results = listOf(searchResult(tmdbId = OTHER_TMDB_ID)))
+
+        repository.fetchSimilarShows(showId = OPEN_TMDB_ID, forceRefresh = true)
+
+        tvShowsDao.getTraktIdByTmdbId(OPEN_TMDB_ID).shouldBeNull()
+    }
+
+    @Test
+    fun `should use the saved similar shows given the show is opened again`() = runTest(testDispatcher) {
+        insertOpenShow()
+        insertShow(tmdbId = SIMILAR_TMDB_ID, name = SIMILAR_NAME)
+        traktDataSource.setRelatedShows(traktId = OPEN_TRAKT_ID, shows = listOf(similarShow))
+        repository.fetchSimilarShows(showId = OPEN_TMDB_ID, forceRefresh = true)
+        requestManagerRepository.requestExpired = false
+        traktDataSource.setRelatedShows(traktId = OPEN_TRAKT_ID, shows = emptyList())
+
+        val savedShows = createStore().get(SimilarParams(showId = OPEN_TMDB_ID))
+
+        savedShows.map { it.name } shouldBe listOf(SIMILAR_NAME)
+    }
+
+    @Test
+    fun `should keep the similar shows of another show given a show with no Trakt id is cleared`() = runTest(testDispatcher) {
+        insertShow(tmdbId = OPEN_TMDB_ID, name = OPEN_NAME)
         insertShow(tmdbId = OTHER_TMDB_ID, name = "Other Show")
         insertTraktId(traktId = OPEN_TMDB_ID, tmdbId = OTHER_TMDB_ID)
         insertShow(tmdbId = SIMILAR_TMDB_ID, name = SIMILAR_NAME)
         traktDataSource.setRelatedShows(traktId = OPEN_TMDB_ID, shows = listOf(similarShow))
+        repository.fetchSimilarShows(showId = OTHER_TMDB_ID, forceRefresh = true)
 
-        repository.fetchSimilarShows(showId = OPEN_TMDB_ID, forceRefresh = true)
+        store.clear(SimilarParams(showId = OPEN_TMDB_ID))
 
-        repository.observeSimilarShows(OPEN_TMDB_ID).test {
-            awaitItem().shouldBeEmpty()
-            cancelAndConsumeRemainingEvents()
-        }
-        repository.observeSimilarShows(OTHER_TMDB_ID).test {
-            awaitItem().shouldBeEmpty()
-            cancelAndConsumeRemainingEvents()
-        }
+        similarShowNames(OTHER_TMDB_ID) shouldBe listOf(SIMILAR_NAME)
     }
+
+    private fun createStore() = SimilarShowStore(
+        traktRemoteDataSource = traktDataSource,
+        tmdbDataSource = FakeTmdbShowDetailsNetworkDataSource(),
+        tvShowsDao = tvShowsDao,
+        similarShowsDao = similarShowsDao,
+        requestManagerRepository = requestManagerRepository,
+        formatterUtil = FakeFormatterUtil(),
+        dateTimeProvider = FakeDateTimeProvider(),
+        databaseTransactionRunner = ImmediateTransactionRunner,
+        dispatchers = dispatchers,
+    )
+
+    private suspend fun similarShowNames(tmdbId: Long): List<String> =
+        repository.observeSimilarShows(tmdbId).first().map { it.name }
+
+    private fun searchResult(tmdbId: Long) = TraktSearchResult(
+        type = "show",
+        show = TraktShowResponse(title = OPEN_NAME, ids = ShowIds(trakt = OPEN_TRAKT_ID, tmdb = tmdbId)),
+    )
 
     private val similarShow = TraktShowResponse(
         title = SIMILAR_NAME,
@@ -113,16 +170,26 @@ internal class DefaultSimilarShowsRepositoryTest : BaseDatabaseTest() {
     )
 
     private fun insertOpenShow() {
-        insertShow(tmdbId = OPEN_TMDB_ID, name = "Open Show")
+        insertShow(tmdbId = OPEN_TMDB_ID, name = OPEN_NAME)
         insertTraktId(traktId = OPEN_TRAKT_ID, tmdbId = OPEN_TMDB_ID)
     }
 
     private fun insertTraktId(traktId: Long, tmdbId: Long) {
         showIdForTraktId(traktId = traktId, tmdbId = tmdbId)
-        tvShowsDao.setTraktIdForTmdbId(tmdbId = tmdbId, traktId = traktId)
+        tvShowsDao.upsert(showToSave(traktId = traktId, tmdbId = tmdbId))
     }
 
+    private fun showToSave(traktId: Long?, tmdbId: Long) = ShowToPersist(
+        showId = traktId?.let { Id(it) },
+        tmdbId = Id(tmdbId),
+        name = "",
+        overview = "",
+        ratings = 0.0,
+        voteCount = 0L,
+    )
+
     private fun insertShow(tmdbId: Long, name: String) {
+        tvShowsDao.upsert(showToSave(traktId = null, tmdbId = tmdbId))
         database.tvShowQueries.upsert(
             tmdb_id = Id(tmdbId),
             name = name,
@@ -141,6 +208,7 @@ internal class DefaultSimilarShowsRepositoryTest : BaseDatabaseTest() {
     }
 
     private companion object {
+        private const val OPEN_NAME = "Breaking Bad"
         private const val OPEN_TMDB_ID = 1396L
         private const val OPEN_TRAKT_ID = 1388L
         private const val OTHER_TMDB_ID = 900L

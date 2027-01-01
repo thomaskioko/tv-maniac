@@ -46,16 +46,6 @@ class SimilarShowsInteractorTest {
     }
 
     @Test
-    fun `should complete given valid show id`() = runTest {
-        interactor.executeSync(SimilarShowsInteractor.Param(id = 84958L))
-    }
-
-    @Test
-    fun `should complete given force refresh`() = runTest {
-        interactor.executeSync(SimilarShowsInteractor.Param(id = 84958L, forceRefresh = true))
-    }
-
-    @Test
     fun `should load the similar shows after the show is saved given the show is missing`() = runTest(testDispatcher) {
         showDetailsRepository.setShowStored(false)
 

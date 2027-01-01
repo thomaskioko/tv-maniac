@@ -4,8 +4,8 @@ import com.thomaskioko.tvmaniac.db.TraktId;
 import com.thomaskioko.tvmaniac.db.TmdbId;
 
 -- The parent reference `trakt_id` is intentionally not FK-constrained and stays a
--- plain trakt id, for the same reason as similar_shows: the parent show's tvshow row (and internal
--- id) may not exist yet when this writer commits (parallel fetch race with ShowDetailsStore).
+-- plain trakt id: the parent show's tvshow row (and internal id) may not exist yet when this writer
+-- commits (parallel fetch race with ShowDetailsStore).
 -- Queries filter by parent id without joining tvshow on this column.
 CREATE TABLE recommended_shows (
     show_id INTEGER AS Id<ShowId>,
