@@ -41,8 +41,9 @@ public class WatchProvidersMapper(
             entriesOf(offerType)
                 .dedupedByBrand { it.providerName }
                 .forEach { entry ->
-                    val service = services.firstOrNull { it.entry.isSameService(entry) }
+                    val service = services.firstOrNull { service -> service.entries.any { it.isSameService(entry) } }
                         ?: Service(entry).also(services::add)
+                    service.entries.add(entry)
                     service.offerTypes.add(offerType)
                 }
         }
@@ -61,6 +62,7 @@ public class WatchProvidersMapper(
 
     private class Service(
         val entry: WatchProviderEntry,
+        val entries: MutableSet<WatchProviderEntry> = mutableSetOf(entry),
         val offerTypes: MutableSet<WatchOfferType> = mutableSetOf(),
     )
 }

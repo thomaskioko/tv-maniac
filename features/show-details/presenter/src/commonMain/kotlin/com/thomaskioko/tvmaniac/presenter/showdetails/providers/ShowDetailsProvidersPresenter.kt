@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -60,6 +61,8 @@ public class ShowDetailsProvidersPresenter internal constructor(
         observeWatchProvidersInteractor.flow,
         uiMessageManager.message,
     ) { isLoading, providers, message ->
+        Triple(isLoading, providers, message)
+    }.map { (isLoading, providers, message) ->
         ShowDetailsProvidersState(
             providers = providers.toProviderModels(localizer),
             isRefreshing = isLoading,

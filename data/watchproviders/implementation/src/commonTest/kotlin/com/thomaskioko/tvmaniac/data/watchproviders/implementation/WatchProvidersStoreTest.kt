@@ -49,6 +49,7 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
     private lateinit var tmdbSource: FakeTmdbShowDetailsNetworkDataSource
     private lateinit var dao: DefaultWatchProviderDao
     private lateinit var store: WatchProvidersStore
+    private lateinit var repository: DefaultWatchProviderRepository
 
     @BeforeTest
     fun setUp() {
@@ -68,6 +69,7 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
             databaseTransactionRunner = ImmediateTransactionRunner,
             dispatchers = dispatchers,
         )
+        repository = DefaultWatchProviderRepository(store = store, dao = dao)
     }
 
     @AfterTest
@@ -127,7 +129,7 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
         saveRow(id = 350, name = "Apple TV+", offerTypes = "STREAM", displayOrder = 0)
         saveRow(id = 30, name = "WOW", offerTypes = "STREAM", displayOrder = 0, country = "DE")
 
-        dao.observeWatchProvidersByShowId(SHOW_TMDB_ID, "US").test {
+        repository.observeWatchProviders(SHOW_TMDB_ID).test {
             awaitItem().map { it.name to it.offer_types } shouldBe listOf(
                 "Apple TV+" to "STREAM",
                 "Apple TV" to "FREE,ADS",

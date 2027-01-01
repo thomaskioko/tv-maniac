@@ -208,7 +208,7 @@ internal class WatchProvidersMapperTest {
     }
 
     @Test
-    fun `should return empty list when flatrate has no providers`() {
+    fun `should give no rows given the country has no offers`() {
         val rows = mapToRows(CountryWatchProviders())
 
         rows.shouldBeEmpty()
@@ -291,6 +291,21 @@ internal class WatchProvidersMapperTest {
 
         row.name shouldBe "Pluto TV"
         row.offer_types shouldBe "FREE,ADS"
+    }
+
+    @Test
+    fun `should give one row given the free offer has the name of one service and the id of another`() {
+        val us = CountryWatchProviders(
+            flatrate = listOf(entry(34, "MGM+")),
+            free = listOf(entry(99, "MGM Plus")),
+            ads = listOf(entry(99, "MGM Channel")),
+        )
+
+        val row = mapToRows(us).single()
+
+        row.id.id shouldBe 34L
+        row.name shouldBe "MGM+"
+        row.offer_types shouldBe "STREAM,FREE,ADS"
     }
 
     @Test

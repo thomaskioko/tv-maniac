@@ -146,6 +146,17 @@ class ShowDetailsScreenScreenshotTest {
     }
 
     @Test
+    fun showDetailsProvidersSection() {
+        composeTestRule.captureMultiDevice("ShowDetailsProvidersSection") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsProvidersSection(state = previewProvidersState)
+                }
+            }
+        }
+    }
+
+    @Test
     fun showDetailsTrailersSection() {
         composeTestRule.captureMultiDevice("ShowDetailsTrailersSection") {
             TvManiacBackground {
