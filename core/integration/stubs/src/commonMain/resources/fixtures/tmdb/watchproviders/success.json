@@ -194,6 +194,44 @@
         },
         "US": {
             "link": "https://www.themoviedb.org/tv/112388-beacon-23/watch?locale=US",
+            "free": [
+                {
+                    "logo_path": "/dB8G41Q6tSL5NBisrIeqByfepBc.jpg",
+                    "provider_id": 300,
+                    "provider_name": "Pluto TV",
+                    "display_priority": 70
+                }
+            ],
+            "ads": [
+                {
+                    "logo_path": "/dB8G41Q6tSL5NBisrIeqByfepBc.jpg",
+                    "provider_id": 300,
+                    "provider_name": "Pluto TV",
+                    "display_priority": 70
+                },
+                {
+                    "logo_path": "/zLYr7OPvpskMA4S79E3vlCi71iC.jpg",
+                    "provider_id": 73,
+                    "provider_name": "Tubi TV",
+                    "display_priority": 71
+                }
+            ],
+            "rent": [
+                {
+                    "logo_path": "/9ghgSC0MA082EL6HLCW3GalykFD.jpg",
+                    "provider_id": 2,
+                    "provider_name": "Apple TV Store",
+                    "display_priority": 61
+                }
+            ],
+            "buy": [
+                {
+                    "logo_path": "/9ghgSC0MA082EL6HLCW3GalykFD.jpg",
+                    "provider_id": 2,
+                    "provider_name": "Apple TV Store",
+                    "display_priority": 61
+                }
+            ],
             "flatrate": [
                 {
                     "logo_path": "/9BgaNQRMDvVlji1JBZi6tcfxpKx.jpg",

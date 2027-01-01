@@ -17,7 +17,7 @@ package com.thomaskioko.tvmaniac.data.watchproviders.implementation
  *
  * Word-prefix matching is dynamic: no hardcoded suffix list, so new TMDB variants
  * (e.g. "Hulu with Live TV", "Paramount+ with Showtime") collapse automatically as
- * long as the canonical brand is present in the same payload.
+ * long as the canonical brand is present in the same list.
  */
 internal inline fun <T> List<T>.dedupedByBrand(name: (T) -> String?): List<T> {
     if (isEmpty()) return this
@@ -44,7 +44,7 @@ internal inline fun <T> List<T>.dedupedByBrand(name: (T) -> String?): List<T> {
     return filterIndexed { i, _ -> keep[i] && seen.add(words[i]) }
 }
 
-private fun String.toBrandWords(): List<String> =
+internal fun String.toBrandWords(): List<String> =
     replace("+", " Plus")
         .lowercase()
         .split(Regex("\\s+"))

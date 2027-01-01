@@ -805,7 +805,7 @@ private class EmptyWatchProviderDao : WatchProviderDao {
 
     override fun observeWatchProviders(tmdbId: Long): Flow<List<WatchProviders>> = flowOf(emptyList())
 
-    override fun observeWatchProvidersByShowId(showId: Long): Flow<List<WatchProvidersByShowId>> = flowOf(emptyList())
+    override fun observeWatchProvidersByShowId(showId: Long, country: String): Flow<List<WatchProvidersByShowId>> = flowOf(emptyList())
 
     override fun deleteByShowId(showId: Long) {}
 

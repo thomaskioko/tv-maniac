@@ -1,12 +1,13 @@
 package com.thomaskioko.tvmaniac.domain.showdetails
 
+import com.thomaskioko.tvmaniac.data.watchproviders.api.WatchOfferType
 import com.thomaskioko.tvmaniac.db.RecommendedShows
 import com.thomaskioko.tvmaniac.db.SelectByShowId
 import com.thomaskioko.tvmaniac.db.ShowCast
 import com.thomaskioko.tvmaniac.db.ShowCrew
 import com.thomaskioko.tvmaniac.db.ShowSeasons
 import com.thomaskioko.tvmaniac.db.SimilarShows
-import com.thomaskioko.tvmaniac.db.WatchProviders
+import com.thomaskioko.tvmaniac.db.WatchProvidersByShowId
 import com.thomaskioko.tvmaniac.domain.showdetails.model.Casts
 import com.thomaskioko.tvmaniac.domain.showdetails.model.CrewMember
 import com.thomaskioko.tvmaniac.domain.showdetails.model.Providers
@@ -59,14 +60,18 @@ internal fun List<RecommendedShows>.toRecommendedShowList(): List<Show> =
         )
     }
 
-internal fun List<WatchProviders>.toWatchProviderList(): List<Providers> =
+internal fun List<WatchProvidersByShowId>.toWatchProviderList(): List<Providers> =
     map {
         Providers(
             id = it.provider_id.id,
             name = it.name ?: "",
             logoUrl = it.logo_path,
+            offers = it.offer_types.toWatchOfferTypes(),
         )
     }
+
+private fun String.toWatchOfferTypes(): List<WatchOfferType> =
+    split(",").mapNotNull { savedName -> WatchOfferType.entries.firstOrNull { it.name == savedName } }
 
 internal fun List<ShowSeasons>.toSeasonsList(
     progressMap: Map<Long, SeasonWatchProgress> = emptyMap(),

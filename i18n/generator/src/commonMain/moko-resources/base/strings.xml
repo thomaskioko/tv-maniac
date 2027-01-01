@@ -249,8 +249,12 @@
     <string name="title_season_overview">Overview</string>
     <string name="title_trailer">Trailers</string>
     <string name="title_release">Recent Release</string>
-    <string name="title_providers">Where To Watch</string>
-    <string name="title_providers_label">Provided by JustWatch</string>
+    <string name="title_providers">Where to Watch</string>
+    <string name="title_providers_label">Streaming data powered by JustWatch</string>
+    <string name="label_watch_offer_stream">Stream</string>
+    <string name="label_watch_offer_free">Free</string>
+    <string name="label_watch_offer_ads">With Ads</string>
+    <string name="label_watch_offer_last_two">%1$s or %2$s</string>
 
     <string name="title_casts">Cast</string>
     <string name="title_cast_and_crew">Cast &amp; crew</string>

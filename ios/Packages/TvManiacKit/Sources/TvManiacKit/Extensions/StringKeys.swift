@@ -418,6 +418,10 @@ public enum StringKey: String {
     case label_watch_again_confirm_message
     case label_watch_again_confirm_title
     case label_watch_history
+    case label_watch_offer_ads
+    case label_watch_offer_free
+    case label_watch_offer_last_two
+    case label_watch_offer_stream
     case label_watch_status_completed
     case label_watch_status_dropped
     case label_watch_status_on_hold

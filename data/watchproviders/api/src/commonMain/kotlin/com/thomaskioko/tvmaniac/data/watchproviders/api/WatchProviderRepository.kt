@@ -1,6 +1,6 @@
 package com.thomaskioko.tvmaniac.data.watchproviders.api
 
-import com.thomaskioko.tvmaniac.db.WatchProviders
+import com.thomaskioko.tvmaniac.db.WatchProvidersByShowId
 import kotlinx.coroutines.flow.Flow
 
 public interface WatchProviderRepository {
@@ -9,5 +9,5 @@ public interface WatchProviderRepository {
         forceRefresh: Boolean = false,
     )
 
-    public fun observeWatchProviders(showId: Long): Flow<List<WatchProviders>>
+    public fun observeWatchProviders(showId: Long): Flow<List<WatchProvidersByShowId>>
 }

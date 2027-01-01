@@ -187,6 +187,7 @@ internal val previewProvidersState = ShowDetailsProvidersState(
             id = 1L,
             logoUrl = "/kEl2t3OhXc3Zb9FBh1AuYzRTgZp.jpg",
             name = "Netflix",
+            offerLabel = "Stream",
         ),
     ),
 )

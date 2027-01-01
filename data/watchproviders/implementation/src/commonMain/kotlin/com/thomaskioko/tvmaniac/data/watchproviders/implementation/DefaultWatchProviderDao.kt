@@ -14,7 +14,6 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -31,25 +30,25 @@ public class DefaultWatchProviderDao(
             show_id = entity.show_id,
             logo_path = entity.logo_path,
             name = entity.name,
+            country = entity.country,
+            offer_types = entity.offer_types,
+            display_order = entity.display_order,
         )
     }
 
     override fun fetchWatchProviders(tmdbId: Long): List<WatchProviders> =
         database.watchProvidersQueries.watchProviders(Id(tmdbId))
             .executeAsList()
-            .dedupedByBrand { it.name }
 
     override fun observeWatchProviders(tmdbId: Long): Flow<List<WatchProviders>> =
         database.watchProvidersQueries.watchProviders(Id(tmdbId))
             .asFlow()
             .mapToList(dispatcher.io)
-            .map { rows -> rows.dedupedByBrand { it.name } }
 
-    override fun observeWatchProvidersByShowId(showId: Long): Flow<List<WatchProvidersByShowId>> =
-        database.watchProvidersQueries.watchProvidersByShowId(Id(showId))
+    override fun observeWatchProvidersByShowId(showId: Long, country: String): Flow<List<WatchProvidersByShowId>> =
+        database.watchProvidersQueries.watchProvidersByShowId(tmdbId = Id(showId), country = country)
             .asFlow()
             .mapToList(dispatcher.io)
-            .map { rows -> rows.dedupedByBrand { it.name } }
 
     override fun deleteByShowId(showId: Long) {
         val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return

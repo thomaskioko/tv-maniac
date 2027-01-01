@@ -11,6 +11,9 @@ import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.db.Watch_providers
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
+import com.thomaskioko.tvmaniac.tmdb.api.model.CountryWatchProviders
+import com.thomaskioko.tvmaniac.tmdb.api.model.WatchProviderEntry
+import com.thomaskioko.tvmaniac.tmdb.api.model.WatchProvidersResult
 import com.thomaskioko.tvmaniac.tmdb.testing.FakeTmdbShowDetailsNetworkDataSource
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -26,6 +29,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.mobilenativefoundation.store.store5.StoreReadRequest
 import org.mobilenativefoundation.store.store5.StoreReadResponse
+import org.mobilenativefoundation.store.store5.impl.extensions.fresh
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -45,6 +49,7 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
     private lateinit var tmdbSource: FakeTmdbShowDetailsNetworkDataSource
     private lateinit var dao: DefaultWatchProviderDao
     private lateinit var store: WatchProvidersStore
+    private lateinit var repository: DefaultWatchProviderRepository
 
     @BeforeTest
     fun setUp() {
@@ -64,6 +69,7 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
             databaseTransactionRunner = ImmediateTransactionRunner,
             dispatchers = dispatchers,
         )
+        repository = DefaultWatchProviderRepository(store = store, dao = dao)
     }
 
     @AfterTest
@@ -74,7 +80,7 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
 
     @Test
     fun `should show the watch providers given the show is saved after the screen opens`() = runTest(testDispatcher) {
-        dao.observeWatchProvidersByShowId(SHOW_TMDB_ID).test {
+        dao.observeWatchProvidersByShowId(SHOW_TMDB_ID, "US").test {
             awaitItem().shouldBeEmpty()
 
             addShow()
@@ -85,6 +91,9 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
                     show_id = showIdResolver.showIdForTmdbId(SHOW_TMDB_ID).shouldNotBeNull(),
                     logo_path = null,
                     name = "Netflix",
+                    country = "US",
+                    offer_types = "STREAM",
+                    display_order = 0,
                 ),
             )
             testScheduler.advanceUntilIdle()
@@ -113,6 +122,94 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
         error.toSyncError().shouldBeInstanceOf<SyncError.Retryable.Offline>()
     }
 
+    @Test
+    fun `should read the rows of the country in their order given rows of two countries`() = runTest(testDispatcher) {
+        addShow()
+        saveRow(id = 2, name = "Apple TV", offerTypes = "FREE,ADS", displayOrder = 1)
+        saveRow(id = 350, name = "Apple TV+", offerTypes = "STREAM", displayOrder = 0)
+        saveRow(id = 30, name = "WOW", offerTypes = "STREAM", displayOrder = 0, country = "DE")
+
+        repository.observeWatchProviders(SHOW_TMDB_ID).test {
+            awaitItem().map { it.name to it.offer_types } shouldBe listOf(
+                "Apple TV+" to "STREAM",
+                "Apple TV" to "FREE,ADS",
+            )
+        }
+    }
+
+    @Test
+    fun `should give the library every saved service in order given two similar names`() = runTest(testDispatcher) {
+        addShow()
+        saveRow(id = 350, name = "Apple TV+", offerTypes = "STREAM", displayOrder = 1)
+        saveRow(id = 2, name = "Apple TV", offerTypes = "FREE", displayOrder = 2)
+        saveRow(id = 8, name = "Netflix", offerTypes = "STREAM", displayOrder = 0)
+
+        val names = listOf("Netflix", "Apple TV+", "Apple TV")
+        dao.fetchWatchProviders(SHOW_TMDB_ID).map { it.name } shouldBe names
+        dao.observeWatchProviders(SHOW_TMDB_ID).first().map { it.name } shouldBe names
+    }
+
+    @Test
+    fun `should save the offers of the US given a response with two countries`() = runTest(testDispatcher) {
+        addShow()
+        answerWith(
+            "US" to CountryWatchProviders(free = listOf(APPLE_TV), ads = listOf(APPLE_TV)),
+            "DE" to CountryWatchProviders(flatrate = listOf(NETFLIX)),
+        )
+
+        store.fresh(SHOW_TMDB_ID)
+
+        savedServices() shouldBe listOf("Apple TV" to "FREE,ADS")
+    }
+
+    @Test
+    fun `should remove the saved service given the new response no longer has it`() = runTest(testDispatcher) {
+        addShow()
+        answerWith("US" to CountryWatchProviders(flatrate = listOf(NETFLIX), free = listOf(APPLE_TV)))
+        store.fresh(SHOW_TMDB_ID)
+
+        answerWith("US" to CountryWatchProviders(flatrate = listOf(NETFLIX)))
+        store.fresh(SHOW_TMDB_ID)
+
+        savedServices() shouldBe listOf("Netflix" to "STREAM")
+    }
+
+    @Test
+    fun `should remove every saved service given the new response has no US`() = runTest(testDispatcher) {
+        addShow()
+        answerWith("US" to CountryWatchProviders(flatrate = listOf(NETFLIX)))
+        store.fresh(SHOW_TMDB_ID)
+
+        answerWith("DE" to CountryWatchProviders(flatrate = listOf(NETFLIX)))
+        store.fresh(SHOW_TMDB_ID)
+
+        savedServices().shouldBeEmpty()
+    }
+
+    private fun answerWith(vararg countries: Pair<String, CountryWatchProviders>) {
+        tmdbSource.setShowWatchProviders(
+            ApiResponse.Success(WatchProvidersResult(id = SHOW_TMDB_ID.toInt(), results = mapOf(*countries))),
+        )
+    }
+
+    private suspend fun savedServices(): List<Pair<String?, String>> =
+        dao.observeWatchProvidersByShowId(SHOW_TMDB_ID, "US").first().map { it.name to it.offer_types }
+
+    private fun saveRow(id: Long, name: String, offerTypes: String, displayOrder: Long, country: String = "US") {
+        dao.upsert(
+            Watch_providers(
+                id = Id(id),
+                tmdb_id = Id(SHOW_TMDB_ID),
+                show_id = showIdResolver.showIdForTmdbId(SHOW_TMDB_ID).shouldNotBeNull(),
+                logo_path = null,
+                name = name,
+                country = country,
+                offer_types = offerTypes,
+                display_order = displayOrder,
+            ),
+        )
+    }
+
     private fun addShow() {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(SHOW_TMDB_ID),
@@ -139,6 +236,8 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
 
     private companion object {
         private const val SHOW_TMDB_ID = 1000L
+        private val NETFLIX = WatchProviderEntry(providerId = 8, providerName = "Netflix")
+        private val APPLE_TV = WatchProviderEntry(providerId = 2, providerName = "Apple TV")
     }
 }
 

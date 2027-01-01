@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.presenter.showdetails
 
+import com.thomaskioko.tvmaniac.data.watchproviders.api.WatchOfferType
 import com.thomaskioko.tvmaniac.domain.episode.episodeCode
 import com.thomaskioko.tvmaniac.domain.episode.episodeScore
 import com.thomaskioko.tvmaniac.domain.episode.formatAirDate
@@ -95,14 +96,31 @@ private fun DomainCrewMember.toCrewMemberModel(): CrewMemberModel =
         job = job,
     )
 
-internal fun List<DomainProviders>.toProviderModels(): ImmutableList<ProviderModel> =
+internal fun List<DomainProviders>.toProviderModels(localizer: Localizer): ImmutableList<ProviderModel> =
     map {
         ProviderModel(
             id = it.id,
             name = it.name,
             logoUrl = it.logoUrl,
+            offerLabel = it.offers.toOfferLabel(localizer),
         )
     }.toImmutableList()
+
+private fun List<WatchOfferType>.toOfferLabel(localizer: Localizer): String {
+    val labels = map { localizer.getString(it.toStringKey()) }
+    if (labels.size < 2) return labels.joinToString()
+    return localizer.getString(
+        StringResourceKey.LabelWatchOfferLastTwo,
+        labels.dropLast(1).joinToString(),
+        labels.last(),
+    )
+}
+
+private fun WatchOfferType.toStringKey(): StringResourceKey = when (this) {
+    WatchOfferType.STREAM -> StringResourceKey.LabelWatchOfferStream
+    WatchOfferType.FREE -> StringResourceKey.LabelWatchOfferFree
+    WatchOfferType.ADS -> StringResourceKey.LabelWatchOfferAds
+}
 
 internal fun List<DomainSeason>.toSeasonModels(): ImmutableList<SeasonModel> =
     map {

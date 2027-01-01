@@ -6,7 +6,7 @@ import com.thomaskioko.tvmaniac.db.ShowCast
 import com.thomaskioko.tvmaniac.db.ShowSeasons
 import com.thomaskioko.tvmaniac.db.SimilarShows
 import com.thomaskioko.tvmaniac.db.TvshowDetails
-import com.thomaskioko.tvmaniac.db.WatchProviders
+import com.thomaskioko.tvmaniac.db.WatchProvidersByShowId
 import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowWatchProgress
 import com.thomaskioko.tvmaniac.seasondetails.api.model.ContinueTrackingResult
@@ -85,11 +85,13 @@ val showCast = listOf(
 )
 
 val watchProviderList = listOf(
-    WatchProviders(
+    WatchProvidersByShowId(
         provider_id = Id(184958),
         name = "Netflix",
         logo_path = "/kEl2t3OhXc3Zb9FBh1AuYzRTgZp.jpg",
         tmdb_id = Id(18495),
+        show_id = Id(18495),
+        offer_types = "STREAM",
     ),
 )
 

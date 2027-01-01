@@ -2,13 +2,11 @@ package com.thomaskioko.tvmaniac.data.watchproviders.implementation
 
 import com.thomaskioko.tvmaniac.data.watchproviders.api.WatchProviderDao
 import com.thomaskioko.tvmaniac.data.watchproviders.api.WatchProviderRepository
-import com.thomaskioko.tvmaniac.db.WatchProviders
 import com.thomaskioko.tvmaniac.db.WatchProvidersByShowId
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import org.mobilenativefoundation.store.store5.impl.extensions.fresh
 import org.mobilenativefoundation.store.store5.impl.extensions.get
 
@@ -26,15 +24,6 @@ public class DefaultWatchProviderRepository(
         }
     }
 
-    override fun observeWatchProviders(showId: Long): Flow<List<WatchProviders>> =
-        dao.observeWatchProvidersByShowId(showId)
-            .map { providers -> providers.map { it.toWatchProviders() } }
-
-    private fun WatchProvidersByShowId.toWatchProviders(): WatchProviders =
-        WatchProviders(
-            provider_id = provider_id,
-            name = name,
-            logo_path = logo_path,
-            tmdb_id = tmdb_id,
-        )
+    override fun observeWatchProviders(showId: Long): Flow<List<WatchProvidersByShowId>> =
+        dao.observeWatchProvidersByShowId(showId, WATCH_COUNTRY)
 }

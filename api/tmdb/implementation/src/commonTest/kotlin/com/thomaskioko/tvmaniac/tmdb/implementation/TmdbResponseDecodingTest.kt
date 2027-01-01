@@ -10,6 +10,7 @@ import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbAggregateCreditsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbPersonResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbSeasonDetailsResponse
 import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowDetailsResponse
+import com.thomaskioko.tvmaniac.tmdb.api.model.WatchProvidersResult
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -300,6 +301,36 @@ internal class TmdbResponseDecodingTest {
         person.tvCredits?.crew shouldBe null
     }
 
+    @Test
+    fun `should decode the offers of the US given the saved watch provider reply`() = runTest {
+        val providers = decodeWatchProviders(FixtureLoader.load(WATCH_PROVIDERS_FIXTURE))
+
+        val us = providers.results.getValue("US")
+        us.free.map { it.providerName } shouldBe listOf("Pluto TV")
+        us.ads.map { it.providerName } shouldBe listOf("Pluto TV", "Tubi TV")
+    }
+
+    @Test
+    fun `should decode watch providers given a country has no offer types`() = runTest {
+        val providers = decodeWatchProviders("""{ "id": 1399, "results": { "DE": { "link": "https://example.com" } } }""")
+
+        val germany = providers.results.getValue("DE")
+        listOf(germany.flatrate, germany.free, germany.ads).flatten() shouldBe emptyList()
+    }
+
+    @Test
+    fun `should decode watch providers given the reply has no countries`() = runTest {
+        val providers = decodeWatchProviders("""{ "id": 1399 }""")
+
+        providers.results shouldBe emptyMap()
+    }
+
+    private suspend fun decodeWatchProviders(reply: String): WatchProvidersResult =
+        DefaultTmdbShowDetailsNetworkDataSource(httpClient = clientAnswering(reply))
+            .getShowWatchProviders(id = 1399)
+            .shouldBeInstanceOf<ApiResponse.Success<WatchProvidersResult>>()
+            .body
+
     private suspend fun decodeShowImages(images: String?): ShowImagesResponse? {
         val show = Json.parseToJsonElement(SHOW_WITH_NEXT_EPISODE_MISSING_SHOW_ID).jsonObject
         val reply = images?.let { JsonObject(show + ("images" to Json.parseToJsonElement(it))) } ?: show
@@ -369,6 +400,7 @@ internal class TmdbResponseDecodingTest {
     private companion object {
         const val AGGREGATE_CREDITS_FIXTURE = "tmdb/credits/success.json"
         const val PERSON_FIXTURE = "tmdb/person/success.json"
+        const val WATCH_PROVIDERS_FIXTURE = "tmdb/watchproviders/success.json"
 
         const val SEASON_WITHOUT_IMAGES_OR_CREDITS = """
             {

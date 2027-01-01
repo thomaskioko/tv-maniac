@@ -19,6 +19,8 @@ import org.mobilenativefoundation.store.store5.SourceOfTruth
 import org.mobilenativefoundation.store.store5.Store
 import org.mobilenativefoundation.store.store5.Validator
 
+internal const val WATCH_COUNTRY: String = "US"
+
 @Inject
 public class WatchProvidersStore(
     private val remoteDataSource: TmdbShowDetailsNetworkDataSource,
@@ -39,16 +41,19 @@ public class WatchProvidersStore(
     },
     sourceOfTruth = SourceOfTruth.of<Long, WatchProvidersFetchResult, List<WatchProvidersByShowId>>(
         reader = { showId ->
-            dao.observeWatchProvidersByShowId(showId)
+            dao.observeWatchProvidersByShowId(showId, WATCH_COUNTRY)
         },
         writer = { showId, result ->
             databaseTransactionRunner {
                 dao.deleteByShowId(showId)
                 val internalShowId = showIdResolver.showIdForTmdbId(showId)
                 if (internalShowId != null) {
-                    result.response.results.US
-                        ?.let { mapper.mapToRows(us = it, tmdbId = result.tmdbId, showId = internalShowId) }
-                        ?.forEach(dao::upsert)
+                    mapper.mapToRows(
+                        results = result.response.results,
+                        country = WATCH_COUNTRY,
+                        tmdbId = result.tmdbId,
+                        showId = internalShowId,
+                    ).forEach(dao::upsert)
                 }
             }
         },

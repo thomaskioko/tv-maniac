@@ -1,5 +1,7 @@
 package com.thomaskioko.tvmaniac.domain.showdetails.model
 
+import com.thomaskioko.tvmaniac.data.watchproviders.api.WatchOfferType
+
 public data class ShowDetails(
     val tmdbId: Long,
     val showId: Long,
@@ -57,6 +59,7 @@ public data class Providers(
     val id: Long,
     val logoUrl: String?,
     val name: String,
+    val offers: List<WatchOfferType>,
 )
 
 public data class Season(

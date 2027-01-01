@@ -12,7 +12,7 @@ public interface WatchProviderDao {
 
     public fun observeWatchProviders(tmdbId: Long): Flow<List<WatchProviders>>
 
-    public fun observeWatchProvidersByShowId(showId: Long): Flow<List<WatchProvidersByShowId>>
+    public fun observeWatchProvidersByShowId(showId: Long, country: String): Flow<List<WatchProvidersByShowId>>
 
     public fun deleteByShowId(showId: Long)
 
