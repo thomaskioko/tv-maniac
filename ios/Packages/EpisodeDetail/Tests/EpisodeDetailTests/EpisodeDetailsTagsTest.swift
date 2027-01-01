@@ -18,10 +18,13 @@ final class EpisodeDetailsTagsTest: AccessibilityHostTestCase {
         assertTagged(["retryButton"])
     }
 
-    func test_shouldTagEachControlGivenAWatchedEpisodeRefreshes() {
+    func test_shouldTagTheIndicatorAndShowTitleGivenAnUnwatchedEpisodeRefreshes() {
         showScreen(.preview(isRefreshing: true))
-        assertTagged(["refreshing", "showTitle"])
 
+        assertTagged(["refreshing", "showTitle"])
+    }
+
+    func test_shouldTagTheImageRowSummaryWatchAgainAndSeasonLinksGivenAWatchedEpisode() {
         showList(
             .preview(
                 episode: .preview(isWatched: true),
@@ -59,7 +62,7 @@ final class EpisodeDetailsTagsTest: AccessibilityHostTestCase {
         showPicker(.preview(episodes: [], isLoading: true))
         assertTagged(["pickerLoading"])
 
-        host(EpisodePickerStatus(error: "Failed", labels: .preview, retryTestTag: "pickerRetry", onRetry: {}))
+        host(EpisodePickerStatus(error: "Failed", labels: .preview, tags: .named, onRetry: {}))
         assertTagged(["pickerRetry"])
 
         showPicker(.preview(isChoosingSeason: true))

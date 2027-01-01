@@ -148,7 +148,7 @@ struct EpisodePickerSheet: View {
         } else if picker.error != nil || picker.episodes.isEmpty {
             ScrollView {
                 header
-                EpisodePickerStatus(error: picker.error, labels: labels, retryTestTag: tags.pickerRetry, onRetry: { onAction(.pickerRetry) })
+                EpisodePickerStatus(error: picker.error, labels: labels, tags: tags, onRetry: { onAction(.pickerRetry) })
             }
         } else {
             EpisodePickerGrid(
@@ -170,7 +170,7 @@ struct EpisodePickerStatus: View {
 
     let error: String?
     let labels: EpisodeDetailsLabels
-    var retryTestTag: String?
+    let tags: EpisodeDetailsTags
     let onRetry: () -> Void
 
     var body: some View {
@@ -180,7 +180,7 @@ struct EpisodePickerStatus: View {
                 retryLabel: labels.retry,
                 messageLineLimit: nil,
                 minimumRetryHeight: 44,
-                retryTestTag: retryTestTag,
+                retryTestTag: tags.pickerRetry,
                 onRetry: onRetry
             )
         } else {

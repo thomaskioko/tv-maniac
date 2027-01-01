@@ -36,9 +36,11 @@ public struct EpisodeDetailsView: View {
                     Button(confirmation.confirmLabel, role: .destructive) {
                         presenter.dispatch(action: EpisodeDetailsActionRemoveWatchConfirmed())
                     }
+                    .testTag(EpisodeDetailsTestTags.shared.REMOVE_WATCH_CONFIRM_BUTTON_TEST_TAG)
                     Button(confirmation.dismissLabel, role: .cancel) {
                         presenter.dispatch(action: EpisodeDetailsActionRemoveWatchDismissed())
                     }
+                    .testTag(EpisodeDetailsTestTags.shared.REMOVE_WATCH_DISMISS_BUTTON_TEST_TAG)
                 }
             } message: {
                 Text(state.removeWatchConfirmation?.message ?? "")

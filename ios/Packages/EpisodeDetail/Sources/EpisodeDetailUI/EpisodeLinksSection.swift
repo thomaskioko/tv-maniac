@@ -6,7 +6,7 @@ struct EpisodeLinksSection: View {
 
     let seasonLink: String
     let adjacentSeason: String?
-    var tags = EpisodeDetailsTags()
+    let tags: EpisodeDetailsTags
     let onAction: (EpisodeDetailsScreenAction) -> Void
 
     var body: some View {
@@ -68,5 +68,5 @@ struct EpisodeLinksSection: View {
 }
 
 #Preview {
-    EpisodeLinksSection(seasonLink: "Season 2 episodes", adjacentSeason: "Next season", onAction: { _ in })
+    EpisodeLinksSection(seasonLink: "Season 2 episodes", adjacentSeason: "Next season", tags: EpisodeDetailsTags(), onAction: { _ in })
 }
