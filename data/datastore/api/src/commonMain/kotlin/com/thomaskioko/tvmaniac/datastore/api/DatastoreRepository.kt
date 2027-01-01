@@ -462,14 +462,14 @@ public interface DatastoreRepository {
     /**
      * Saves whether the image at the top of a show moves slowly.
      *
-     * @param enabled Whether the header image moves.
+     * @param enabled Whether the viewer chose movement of the header image.
      */
     public suspend fun saveHeaderMotionEnabled(enabled: Boolean)
 
     /**
      * Observes whether the image at the top of a show moves slowly.
      *
-     * @return A Flow of Boolean, true if the header image moves. Defaults to true.
+     * @return A Flow of Boolean, true if the viewer chose movement. Device animations that are off still stop it. Defaults to true.
      */
     public fun observeHeaderMotionEnabled(): Flow<Boolean>
 

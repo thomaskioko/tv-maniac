@@ -64,7 +64,7 @@ internal class ObserveLayoutPreferencesInteractorTest {
     }
 
     @Test
-    fun `should emit header motion enabled by default`() = runTest {
+    fun `should emit header motion enabled given nothing has been saved`() = runTest {
         interactor(Unit)
 
         interactor.flow.test {
