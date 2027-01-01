@@ -24,7 +24,9 @@ SELECT
     COALESCE(featured_shows.name, '') AS name,
     featured_shows.poster_path,
     featured_shows.overview,
-    show_tracked.in_library
+    show_tracked.in_library,
+    tvshow.logo_path,
+    COALESCE(tvshow.textless_poster_path, tvshow.backdrop_path, featured_shows.poster_path) AS header_image_path
 FROM featured_shows
 INNER JOIN tvshow ON tvshow.id = featured_shows.show_id
 INNER JOIN show_tracked ON show_tracked.show_id = tvshow.id

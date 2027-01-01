@@ -38,7 +38,7 @@ public class DefaultFeaturedShowsDao(
 
     override fun observeFeaturedShows(page: Long): Flow<List<ShowEntity>> =
         featuredShowsQueries
-            .entriesInPage { showId, tmdbId, name, posterPath, overview, inLibrary ->
+            .entriesInPage { showId, tmdbId, name, posterPath, overview, inLibrary, logoPath, headerImagePath ->
                 ShowEntity(
                     showId = showId.id,
                     tmdbId = tmdbId.id,
@@ -46,6 +46,8 @@ public class DefaultFeaturedShowsDao(
                     posterPath = posterPath,
                     overview = overview,
                     inLibrary = inLibrary == 1L,
+                    logoPath = logoPath,
+                    headerImagePath = headerImagePath,
                 )
             }
             .asFlow()

@@ -18,6 +18,9 @@ import com.thomaskioko.tvmaniac.shows.api.model.DEFAULT_PAGE_SIZE
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import com.thomaskioko.tvmaniac.shows.api.traktGenreName
 import com.thomaskioko.tvmaniac.tmdb.api.TmdbShowDetailsNetworkDataSource
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowDetailsResponse
+import com.thomaskioko.tvmaniac.tmdb.api.model.logoFilePath
+import com.thomaskioko.tvmaniac.tmdb.api.model.textlessPosterFilePath
 import com.thomaskioko.tvmaniac.trakt.api.TraktShowsRemoteDataSource
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowResponse
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
@@ -52,25 +55,20 @@ public class FeaturedShowsStore(
                 .mapNotNull { (index, traktResponse) ->
                     val tmdbId = traktResponse.show.ids.tmdb ?: return@mapNotNull null
                     async {
-                        when (val tmdbDetails = tmdbDetailsDataSource.getShowDetails(tmdbId)) {
-                            is ApiResponse.Success -> FeaturedShowWithImages(
-                                traktShow = traktResponse.show,
-                                tmdbId = tmdbId,
-                                tmdbPosterPath = tmdbDetails.body.posterPath,
-                                tmdbBackdropPath = tmdbDetails.body.backdropPath,
-                                pageOrder = index,
-                            )
+                        val tmdbDetails = when (val tmdbResponse = tmdbDetailsDataSource.getShowDetailsWithImages(tmdbId)) {
+                            is ApiResponse.Success -> tmdbResponse.body
 
                             is ApiResponse.Unauthenticated,
                             is ApiResponse.Error,
-                            -> FeaturedShowWithImages(
-                                traktShow = traktResponse.show,
-                                tmdbId = tmdbId,
-                                tmdbPosterPath = null,
-                                tmdbBackdropPath = null,
-                                pageOrder = index,
-                            )
+                            -> null
                         }
+
+                        FeaturedShowWithImages(
+                            traktShow = traktResponse.show,
+                            tmdbId = tmdbId,
+                            tmdbDetails = tmdbDetails,
+                            pageOrder = index,
+                        )
                     }
                 }
                 .awaitAll()
@@ -93,14 +91,21 @@ public class FeaturedShowsStore(
                         val show = showWithImages.traktShow
                         val showId = show.ids.trakt
                         val tmdbId = showWithImages.tmdbId
-                        val posterPath = showWithImages.tmdbPosterPath?.let {
+                        val posterPath = showWithImages.tmdbDetails?.posterPath?.let {
                             formatterUtil.formatTmdbPosterPath(it)
                         }
-                        val backdropPath = showWithImages.tmdbBackdropPath?.let {
+                        val backdropPath = showWithImages.tmdbDetails?.backdropPath?.let {
                             formatterUtil.formatTmdbPosterPath(it)
                         }
 
                         tvShowsDao.upsertMerging(show.toTvshow(showId, tmdbId, posterPath, backdropPath, dateTimeProvider))
+                        showWithImages.tmdbDetails?.let { details ->
+                            tvShowsDao.updateArtwork(
+                                tmdbId = tmdbId,
+                                logoPath = details.images?.logoFilePath()?.let { formatterUtil.formatTmdbPosterPath(it) },
+                                textlessPosterPath = details.images?.textlessPosterFilePath()?.let { formatterUtil.formatTmdbPosterPath(it) },
+                            )
+                        }
 
                         val internalShowId = showIdResolver.showIdForTmdbId(tmdbId) ?: return@forEach
 
@@ -136,8 +141,7 @@ public class FeaturedShowsStore(
 private data class FeaturedShowWithImages(
     val traktShow: TraktShowResponse,
     val tmdbId: Long,
-    val tmdbPosterPath: String?,
-    val tmdbBackdropPath: String?,
+    val tmdbDetails: TmdbShowDetailsResponse?,
     val pageOrder: Int,
 )
 
