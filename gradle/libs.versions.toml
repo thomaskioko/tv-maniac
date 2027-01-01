@@ -45,7 +45,7 @@ coroutines = "1.11.0"
 crashkios = "0.10.1"
 datetime = "0.9.1-0.6.x-compat"
 decompose = "3.5.0"
-firebase-bom = "34.19.0"
+firebase-bom = "35.3.0"
 firebase-crashlytics-plugin = "3.0.8"
 essenty = "2.7.1"
 desugar = "2.1.5"
@@ -165,7 +165,7 @@ essenty-lifecycle = { module = "com.arkivanov.essenty:lifecycle", version.ref = 
 
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
 firebase-config = { module = "com.google.firebase:firebase-config", version = "24.0.2" }
-firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics", version = "20.1.1" }
+firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics", version = "21.1.1" }
 
 
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
