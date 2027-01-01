@@ -30,19 +30,8 @@ final class ShowDetailsTests: XCTestCase {
 
     func test_ShowDetails_TintsThePageWithTheColorOfItsImage() {
         let app = XCUIApplication.launchShowDetails()
-        let grayTints = [0xE6, 0x1A]
-        var pixel: [Int] = []
 
-        let isTinted = NSPredicate { _, _ in
-            pixel = app.leftEdgePixel(atHeight: 0.9)
-            return grayTints.contains { tint in !pixel.isEmpty && pixel.allSatisfy { abs($0 - tint) <= 3 } }
-        }
-        let result = XCTWaiter().wait(
-            for: [XCTNSPredicateExpectation(predicate: isTinted, object: nil)],
-            timeout: UITestTimeouts.screen
-        )
-
-        XCTAssertEqual(result, .completed, "The page is \(pixel), not the gray tint of the stub image.")
+        app.awaitLeftEdgePixel(closeTo: [0xE6E6E6, 0x1A1A1A], message: "the gray tint of the stub image")
     }
 
     func test_ShowDetails_ReadsTheTitleOfTheSavedShowAsAHeading() throws {
@@ -537,6 +526,35 @@ final class ShowDetailsTests: XCTestCase {
         XCTAssertTrue(unairedMessage.exists, "The message went away after the season loaded.")
     }
 
+    func test_SeasonDetails_TintsThePageWithTheColorOfItsImage() {
+        let app = XCUIApplication.launchShowDetails()
+        app.element(ShowDetailsTestTags.shared.seasonChip(seasonNumber: 1)).tap()
+        XCTAssertTrue(
+            app.element(SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG).waitToAppear(timeout: UITestTimeouts.screen),
+            "Season details never opened."
+        )
+
+        app.awaitLeftEdgePixel(closeTo: [0xE6E6E6, 0x1A1A1A], message: "the gray tint of the stub image")
+    }
+
+    func test_SeasonDetails_KeepsTheColorOfTheThemeInTheImageGallery() {
+        let app = XCUIApplication.launchShowDetails()
+        app.element(ShowDetailsTestTags.shared.seasonChip(seasonNumber: 1)).tap()
+        XCTAssertTrue(
+            app.element(SeasonDetailsTestTags.shared.RATE_BUTTON_TEST_TAG).waitToAppear(timeout: UITestTimeouts.screen),
+            "Season details never opened."
+        )
+        app.awaitLeftEdgePixel(closeTo: [0xE6E6E6, 0x1A1A1A], message: "the gray tint of the stub image")
+
+        app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'Images'")).firstMatch.tap()
+        XCTAssertTrue(
+            app.buttons["Dismiss"].waitToAppear(timeout: UITestTimeouts.screen),
+            "The image gallery never showed its close button."
+        )
+
+        app.awaitLeftEdgePixel(closeTo: [0xF8FDFF, 0x373737], message: "the background of the theme")
+    }
+
     func test_SeasonDetails_ClosesTheImageGallery() {
         let app = XCUIApplication.launchShowDetails()
         app.element(ShowDetailsTestTags.shared.seasonChip(seasonNumber: 1)).tap()
@@ -573,6 +591,22 @@ private extension XCUIElement {
 }
 
 private extension XCUIApplication {
+    func awaitLeftEdgePixel(closeTo colors: [UInt32], message: String, file: StaticString = #filePath, line: UInt = #line) {
+        let channels = colors.map { color in [16, 8, 0].map { Int((color >> $0) & 0xFF) } }
+        var pixel: [Int] = []
+
+        let isPainted = NSPredicate { _, _ in
+            pixel = self.leftEdgePixel(atHeight: 0.9)
+            return channels.contains { color in pixel.count == color.count && zip(pixel, color).allSatisfy { abs($0 - $1) <= 3 } }
+        }
+        let result = XCTWaiter().wait(
+            for: [XCTNSPredicateExpectation(predicate: isPainted, object: nil)],
+            timeout: UITestTimeouts.screen
+        )
+
+        XCTAssertEqual(result, .completed, "The page is \(pixel), not \(message).", file: file, line: line)
+    }
+
     func leftEdgePixel(atHeight fraction: CGFloat) -> [Int] {
         guard let image = screenshot().image.cgImage,
               let space = CGColorSpace(name: CGColorSpace.sRGB),

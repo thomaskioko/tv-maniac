@@ -82,7 +82,6 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
             seasonImagesCountFormat: { "\($0) Images" },
             dayLabelFormat: { "\($0) days" },
             toast: .constant(nil),
-            showGallery: .constant(false),
             onBack: {},
             onRetry: {},
             onGalleryTap: {},
@@ -90,8 +89,50 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
             onWatchedStateClicked: {},
             onEpisodeWatchToggle: { _ in }
         )
-        .appPreview()
-        view.assertSnapshot(layout: .defaultDevice, testName: "SeasonDetailsScreen_Default")
+        tinted(view, imageUrl: nil)
+            .appPreview()
+            .assertSnapshot(layout: .defaultDevice, testName: "SeasonDetailsScreen_Default")
+    }
+
+    func test_SeasonDetailsScreen_Tinted() throws {
+        let imageUrl = try flatImageUrl(.testImage, size: CGSize(width: 780, height: 1170))
+        let view = SeasonDetailsScreen(
+            state: SeasonDetailsScreen.State(
+                seasonName: "Season 1",
+                imageUrl: imageUrl,
+                seasonOverview: "Ned Stark, Lord of Winterfell, is asked by his old friend King Robert to serve as Hand of the King.",
+                episodeCount: 10,
+                watchProgress: 0.3,
+                expandEpisodeItems: true,
+                isSeasonWatched: false,
+                showError: false,
+                seasonImages: [],
+                episodes: sampleEpisodes,
+                casts: sampleCasts,
+                userRating: 8,
+                errorTitle: "Something went wrong",
+                errorRetryText: "Retry",
+                overviewTitle: "Season Overview",
+                showMoreLabel: "Show more",
+                showLessLabel: "Show less",
+                episodesTitle: "Episodes",
+                castTitle: "Cast",
+                tbdLabel: "TBD",
+                rateLabel: "Rate"
+            ),
+            seasonImagesCountFormat: { "\($0) Images" },
+            dayLabelFormat: { "\($0) days" },
+            toast: .constant(nil),
+            onBack: {},
+            onRetry: {},
+            onGalleryTap: {},
+            onEpisodeHeaderClicked: {},
+            onWatchedStateClicked: {},
+            onEpisodeWatchToggle: { _ in }
+        )
+        tinted(view, imageUrl: imageUrl)
+            .appPreview()
+            .assertSnapshot(layout: .defaultDevice, settleSystemSearch: true, testName: "SeasonDetailsScreen_Tinted")
     }
 
     func test_SeasonDetailsScreen_Error() {
@@ -122,7 +163,6 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
             seasonImagesCountFormat: { "\($0) Images" },
             dayLabelFormat: { "\($0) days" },
             toast: .constant(nil),
-            showGallery: .constant(false),
             onBack: {},
             onRetry: {},
             onGalleryTap: {},
@@ -164,7 +204,6 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
             seasonImagesCountFormat: { "\($0) Images" },
             dayLabelFormat: { "\($0) days" },
             toast: .constant(nil),
-            showGallery: .constant(false),
             onBack: {},
             onRetry: {},
             onGalleryTap: {},
@@ -206,7 +245,6 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
             seasonImagesCountFormat: { "\($0) Images" },
             dayLabelFormat: { "\($0) days" },
             toast: .constant(nil),
-            showGallery: .constant(false),
             onBack: {},
             onRetry: {},
             onGalleryTap: {},
@@ -247,7 +285,6 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
             seasonImagesCountFormat: { "\($0) Images" },
             dayLabelFormat: { "\($0) days" },
             toast: .constant(nil),
-            showGallery: .constant(false),
             onBack: {},
             onRetry: {},
             onGalleryTap: {},
@@ -303,7 +340,6 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
             seasonImagesCountFormat: { "\($0) Images" },
             dayLabelFormat: { "\($0) days" },
             toast: .constant(nil),
-            showGallery: .constant(false),
             onBack: {},
             onRetry: {},
             onGalleryTap: {},
@@ -313,5 +349,15 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "SeasonDetailsScreen_FullyWatched")
+    }
+
+    private func tinted(_ page: some View, imageUrl: String?) -> some View {
+        let dark = PageColors(background: color(0x280B0B), surface: color(0x351A1A), surfaceVariant: color(0x3E2323))
+        let light = PageColors(background: color(0xF5D6D6), surface: color(0xFAEBEB), surfaceVariant: color(0xE6C9C9))
+        return page.tintedPage(imageUrl: imageUrl) { _, isDark in isDark ? dark : light }
+    }
+
+    private func color(_ rgb: UInt32) -> Color {
+        Color(argb: Int32(bitPattern: 0xFF00_0000 | rgb))
     }
 }
