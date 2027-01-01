@@ -24,5 +24,16 @@ kotlin {
                 implementation(libs.sqldelight.extensions)
             }
         }
+
+        commonTest {
+            dependencies {
+                implementation(projects.api.tmdb.testing)
+                implementation(projects.api.trakt.testing)
+                implementation(projects.core.util.testing)
+                implementation(projects.data.database.testing)
+                implementation(projects.data.requestManager.testing)
+                implementation(projects.data.shows.testing)
+            }
+        }
     }
 }

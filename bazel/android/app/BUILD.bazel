@@ -2409,6 +2409,66 @@ kmp_library(
 )
 
 kmp_library(
+    name = "data_recommendedshows_api",
+    module_name = "tv-maniac.data.recommendedshows.api",
+    targets = ["android"],
+    conventions = _CONVENTIONS,
+    android = android_options(
+        namespace = "com.thomaskioko.tvmaniac.data.recommendedshows.api",
+    ),
+    extra_srcs = {
+        "commonMain": ["//data/recommendedshows/api:api_commonMain"],
+    },
+    platform_srcs = {"androidMain": []},
+    kotlinc_opts = _OPTIONS,
+    opt_ins = [
+        "kotlin.time.ExperimentalTime",
+        "kotlin.uuid.ExperimentalUuidApi",
+    ],
+    visibility = ["//visibility:private"],
+    deps = {"androidMain": [
+        ":data_database_sqldelight",
+        "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+    ]},
+)
+
+kmp_library(
+    name = "data_recommendedshows_implementation",
+    module_name = "tv-maniac.data.recommendedshows.implementation",
+    targets = ["android"],
+    conventions = _CONVENTIONS,
+    android = android_options(
+        namespace = "com.thomaskioko.tvmaniac.data.recommendedshows.implementation",
+    ),
+    extra_srcs = {
+        "commonMain": ["//data/recommendedshows/implementation:implementation_commonMain"],
+    },
+    platform_srcs = {"androidMain": []},
+    kotlinc_opts = _OPTIONS,
+    opt_ins = [
+        "kotlin.time.ExperimentalTime",
+        "kotlin.uuid.ExperimentalUuidApi",
+    ],
+    plugins = [":metro"],
+    visibility = ["//visibility:private"],
+    deps = {"androidMain": [
+        ":api_tmdb_api",
+        ":core_base",
+        ":core_network-util_api",
+        ":core_util_api",
+        ":data_database_sqldelight",
+        ":data_recommendedshows_api",
+        ":data_request-manager_api",
+        ":data_shows_api",
+        "@android_app_maven//:app_cash_sqldelight_coroutines_extensions_jvm",
+        "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
+        "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
+        "@android_app_maven//:org_mobilenativefoundation_store_store5_android",
+    ]},
+)
+
+kmp_library(
     name = "data_request-manager_api",
     module_name = "tv-maniac.data.request-manager.api",
     targets = ["android"],
@@ -4428,6 +4488,7 @@ kmp_library(
         ":data_episode_api",
         ":data_followedshows_api",
         ":data_library_api",
+        ":data_recommendedshows_api",
         ":data_seasondetails_api",
         ":data_seasons_api",
         ":data_showdetails_api",
@@ -4461,6 +4522,7 @@ kmp_library(
     visibility = ["//visibility:private"],
     deps = {"androidMain": [
         ":core_base",
+        ":data_showdetails_api",
         ":data_similar_api",
         "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
         "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
@@ -11466,6 +11528,7 @@ kmp_library(
         ":data_popularshows_implementation",
         ":data_ratings_api",
         ":data_ratings_implementation",
+        ":data_recommendedshows_implementation",
         ":data_request-manager_implementation",
         ":data_rewatch_api",
         ":data_rewatch_implementation",
@@ -11732,6 +11795,8 @@ filegroup(
         ":data_popularshows_implementation",
         ":data_ratings_api",
         ":data_ratings_implementation",
+        ":data_recommendedshows_api",
+        ":data_recommendedshows_implementation",
         ":data_request-manager_api",
         ":data_request-manager_implementation",
         ":data_rewatch_api",

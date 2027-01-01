@@ -9,10 +9,6 @@ graph TB
     direction TB
     :api:tmdb:api[api]:::multiplatform
   end
-  subgraph :api:trakt
-    direction TB
-    :api:trakt:api[api]:::multiplatform
-  end
   subgraph :core
     direction TB
     :core:base[base]:::multiplatform
@@ -61,7 +57,6 @@ graph TB
   end
 
   :api:tmdb:api --> :core:network-util:api
-  :api:trakt:api --> :core:network-util:api
   :core:base --> :core:logger:api
   :core:base --> :core:view
   :core:network-util:api --> :core:connectivity:api
@@ -71,7 +66,6 @@ graph TB
   :data:database:sqldelight --> :core:logger:api
   :data:recommendedshows:api --> :data:database:sqldelight
   :data:recommendedshows:implementation --> :api:tmdb:api
-  :data:recommendedshows:implementation --> :api:trakt:api
   :data:recommendedshows:implementation --> :core:base
   :data:recommendedshows:implementation -.-> :core:network-util:api
   :data:recommendedshows:implementation --> :core:util:api
