@@ -564,6 +564,7 @@ internal class EpisodeDetailsPresenterTest {
         presenter.state.test {
             settled().labels shouldBe EpisodeDetailsLabels(
                 back = "Back",
+                refreshing = "Refreshing",
                 rate = "Rate",
                 watchHistory = "Watch history",
                 watchAgain = "Watch again",
@@ -710,12 +711,79 @@ internal class EpisodeDetailsPresenterTest {
 
         presenter.state.test {
             testScheduler.runCurrent()
-            expectMostRecentItem().isLoading shouldBe true
+            val loading = expectMostRecentItem()
+            loading.isLoading shouldBe true
+            loading.isRefreshing shouldBe false
             loadDispatcher.scheduler.advanceUntilIdle()
             val state = settled()
 
             state.isLoading shouldBe false
             state.episodes.map { it.id } shouldContainExactly listOf(11L, 12L, 13L)
+        }
+    }
+
+    @Test
+    fun `should show refreshing until the load ends given the season is saved`() = runTest {
+        givenSeasons(1L to 3)
+        val fetch = CompletableDeferred<Unit>()
+        val presenter = createPresenter(seasonFetchRepository = seasonFetching(number = 1L) { fetch.await() })
+
+        presenter.state.test {
+            val refreshing = running()
+            refreshing.isRefreshing shouldBe true
+            refreshing.isLoading shouldBe false
+            refreshing.episodes.map { it.id } shouldContainExactly listOf(11L, 12L, 13L)
+
+            fetch.complete(Unit)
+
+            settled().isRefreshing shouldBe false
+        }
+    }
+
+    @Test
+    fun `should stop refreshing given the load of a saved season fails`() = runTest {
+        givenSeasons(1L to 3)
+        val fetch = CompletableDeferred<Unit>()
+        val presenter = createPresenter(seasonFetchRepository = seasonFetching(number = 1L) { fetch.await() })
+
+        presenter.state.test {
+            running().isRefreshing shouldBe true
+
+            fetch.completeExceptionally(IllegalStateException("No connection"))
+            val failed = settled()
+
+            failed.isRefreshing shouldBe false
+            failed.message?.message shouldBe "No connection"
+        }
+    }
+
+    @Test
+    fun `should not show refreshing given a watch is being removed`() = runTest {
+        givenSeasons(1L to 3)
+        givenWatched(11L)
+        givenWatches(11L, count = 1)
+        val removal = CompletableDeferred<Unit>()
+        var isRemoving = false
+        val presenter = createPresenter(
+            removalRepository = object : EpisodeRepository by episodeRepository {
+                override suspend fun markEpisodeAsUnwatched(showId: Long, episodeId: Long) {
+                    isRemoving = true
+                    removal.await()
+                }
+            },
+        )
+
+        presenter.state.test {
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.RemoveWatchClicked)
+            settled()
+            presenter.dispatch(EpisodeDetailsAction.RemoveWatchConfirmed)
+            val removing = running()
+
+            isRemoving shouldBe true
+            removing.isRefreshing shouldBe false
+            removal.complete(Unit)
+            testDispatcher.scheduler.advanceUntilIdle()
         }
     }
 
@@ -1520,9 +1588,11 @@ internal class EpisodeDetailsPresenterTest {
             presenter.dispatch(EpisodeDetailsAction.AdjacentSeasonClicked)
             running().episode?.title shouldBe "Episode 21"
             fetch.completeExceptionally(IllegalStateException("No connection"))
-            testScheduler.runCurrent()
+            val state = running()
 
-            expectNoEvents()
+            state.message.shouldBeNull()
+            state.loadError.shouldBeNull()
+            state.isRefreshing shouldBe false
         }
     }
 
@@ -1538,9 +1608,11 @@ internal class EpisodeDetailsPresenterTest {
             presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(12L))
             running().episode?.title shouldBe "Episode 12"
             fetch.completeExceptionally(IllegalStateException("No connection"))
-            testScheduler.runCurrent()
+            val state = running()
 
-            expectNoEvents()
+            state.message.shouldBeNull()
+            state.loadError.shouldBeNull()
+            state.isRefreshing shouldBe false
         }
     }
 

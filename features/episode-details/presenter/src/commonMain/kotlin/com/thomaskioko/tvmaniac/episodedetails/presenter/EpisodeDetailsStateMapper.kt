@@ -35,6 +35,7 @@ internal class EpisodeDetailsStateMapper(
 
         return EpisodeDetailsState(
             isLoading = pages.isEmpty() && loadError == null && (current == null || status.isLoading),
+            isRefreshing = pages.isNotEmpty() && status.isLoading,
             message = status.message,
             loadError = loadError,
             showName = data?.episode?.show_name.orEmpty(),
@@ -200,6 +201,7 @@ internal class EpisodeDetailsStateMapper(
 
     private fun labels() = EpisodeDetailsLabels(
         back = localizer.getString(StringResourceKey.CdBack),
+        refreshing = localizer.getString(StringResourceKey.CdRefreshing),
         rate = localizer.getString(StringResourceKey.LabelActionRate),
         watchHistory = localizer.getString(StringResourceKey.LabelWatchHistory),
         watchAgain = localizer.getString(StringResourceKey.LabelActionWatchAgain),
