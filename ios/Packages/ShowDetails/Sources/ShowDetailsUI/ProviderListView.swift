@@ -15,30 +15,45 @@ public struct ProviderListView: View {
     @Environment(\.appTheme) private var theme
 
     private let title: String
-    private let subtitle: String
+    private let credit: String
     private let items: [SwiftProviders]
+    private let rowTag: String?
 
-    public init(title: String, subtitle: String, items: [SwiftProviders]) {
+    @State private var maxCardWidth: CGFloat = .infinity
+
+    public init(title: String, credit: String, items: [SwiftProviders], rowTag: String? = nil) {
         self.title = title
-        self.subtitle = subtitle
+        self.credit = credit
         self.items = items
+        self.rowTag = rowTag
     }
 
     public var body: some View {
         if !items.isEmpty {
-            ChevronTitle(
-                title: title,
-                subtitle: subtitle
-            )
+            VStack(alignment: .leading, spacing: theme.spacing.small) {
+                ChevronTitle(title: title)
+                    .accessibilityAddTraits(.isHeader)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack {
-                    ForEach(items, id: \.providerId) { item in
-                        ProviderItemView(logoUrl: item.logoUrl)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: theme.spacing.small) {
+                        ForEach(items) { item in
+                            ProviderCardView(provider: item, maxWidth: maxCardWidth)
+                        }
                     }
+                    .padding(.horizontal, theme.spacing.medium)
                 }
-                .padding([.trailing, .leading], theme.spacing.medium)
-                .padding(.bottom, theme.spacing.xxSmall)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.width
+                } action: { width in
+                    maxCardWidth = width - 2 * theme.spacing.medium
+                }
+                .screenTag(rowTag)
+
+                Text(credit)
+                    .textStyle(theme.typography.bodySmall)
+                    .fontWeight(.regular)
+                    .foregroundStyle(theme.colors.onSurface.opacity(ProviderCardView.secondaryTextOpacity))
+                    .padding(.horizontal, theme.spacing.medium)
             }
         }
     }
@@ -46,21 +61,13 @@ public struct ProviderListView: View {
 
 #Preview {
     ProviderListView(
-        title: "Where To Watch",
-        subtitle: "Provided by JustWatch",
+        title: "Where to Watch",
+        credit: "Streaming data powered by JustWatch",
         items: [
-            .init(
-                providerId: 123,
-                logoUrl: "https://image.tmdb.org/t/p/w780/https://image.tmdb.org/t/p/w780/4KAy34EHvRM25Ih8wb82AuGU7zJ.png"
-            ),
-            .init(
-                providerId: 1233,
-                logoUrl: "https://image.tmdb.org/t/p/w780/https://image.tmdb.org/t/p/w780/alqLicR1ZMHMaZGP3xRQxn9sq7p.png"
-            ),
-            .init(
-                providerId: 23,
-                logoUrl: "https://image.tmdb.org/t/p/w780/https://image.tmdb.org/t/p/w780/wwemzKWzjKYJFfCeiB57q3r4Bcm.png"
-            ),
+            .init(providerId: 8, logoUrl: nil, name: "Netflix", offerLabel: "Stream"),
+            .init(providerId: 300, logoUrl: nil, name: "Pluto TV", offerLabel: "Free or With Ads"),
+            .init(providerId: 582, logoUrl: nil, name: "Paramount+ Amazon Channel with Showtime", offerLabel: "Stream"),
         ]
     )
+    .appPreview(DarkTheme())
 }

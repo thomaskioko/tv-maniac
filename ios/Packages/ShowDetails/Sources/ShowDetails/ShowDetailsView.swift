@@ -70,11 +70,11 @@ private struct ShowDetailsContentSections: View {
 
     var body: some View {
         VStack(spacing: theme.spacing.medium) {
+            ShowDetailsProvidersSection(presenter: presenter.providersPresenter)
             ShowDetailsSeasonEpisodesSection(
                 presenter: presenter.seasonsEpisodesPresenter,
                 showStatus: showStatus
             )
-            ShowDetailsProvidersSection(presenter: presenter.providersPresenter)
             ShowDetailsTrailersSection(presenter: presenter.trailersPresenter)
             ShowDetailsCastSection(presenter: presenter.castPresenter)
             ShowDetailsSimilarSection(presenter: presenter.similarPresenter)
