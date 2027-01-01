@@ -8,7 +8,7 @@ import XCTest
 
 @MainActor
 class ShowDetailsScreenTest: SnapshotTestCase {
-    private typealias Screen = ShowDetailsScreen<ShowInfoView, Color>
+    private typealias Screen<Content: View> = ShowDetailsScreen<ShowInfoView, Content>
 
     private let title = "The Last of Us"
     private let overview = "Twenty years after modern civilization has been destroyed, Joel is hired to smuggle Ellie out of an oppressive quarantine zone."
@@ -46,7 +46,7 @@ class ShowDetailsScreenTest: SnapshotTestCase {
     func test_ShowDetailsScreen_Tinted() throws {
         let imageUrl = try headerImageUrl()
 
-        try tinted(screen(headerImageUrl: imageUrl), imageUrl: imageUrl)
+        try tinted(screen(headerImageUrl: imageUrl, content: cards), imageUrl: imageUrl)
             .appPreview()
             .assertSnapshot(layout: .defaultDevice, settleSystemSearch: true, testName: "ShowDetailsScreen_Tinted")
     }
@@ -54,7 +54,7 @@ class ShowDetailsScreenTest: SnapshotTestCase {
     func test_ShowDetailsScreen_TintedAmber() throws {
         let imageUrl = try headerImageUrl()
 
-        try tinted(screen(headerImageUrl: imageUrl), imageUrl: imageUrl)
+        try tinted(screen(headerImageUrl: imageUrl, content: cards), imageUrl: imageUrl)
             .appPreview(AmberTheme())
             .assertSnapshot(layout: .defaultDevice, styles: .dark, settleSystemSearch: true, testName: "ShowDetailsScreen_TintedAmber")
     }
@@ -62,7 +62,7 @@ class ShowDetailsScreenTest: SnapshotTestCase {
     func test_ShowDetailsScreen_TintedCrimson() throws {
         let imageUrl = try headerImageUrl()
 
-        try tinted(screen(headerImageUrl: imageUrl), imageUrl: imageUrl)
+        try tinted(screen(headerImageUrl: imageUrl, content: cards), imageUrl: imageUrl)
             .appPreview(CrimsonTheme())
             .assertSnapshot(layout: .defaultDevice, styles: .dark, settleSystemSearch: true, testName: "ShowDetailsScreen_TintedCrimson")
     }
@@ -121,9 +121,43 @@ class ShowDetailsScreenTest: SnapshotTestCase {
         try flatImageUrl(.testImage, size: CGSize(width: 780, height: 1170))
     }
 
-    private func screen(headerImageUrl imageUrl: String? = nil) throws -> Screen {
-        try Screen(
-            state: Screen.State(
+    private var cards: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            CompactEpisodeCard(
+                episodeNumber: "S01 | E08",
+                episodeTitle: "When We Are in Need",
+                imageUrl: nil,
+                isWatched: false,
+                hasAired: true,
+                daysUntilAir: nil,
+                watchedLabel: nil,
+                dayLabelFormat: { "\($0) days" },
+                tbdLabel: "TBD",
+                onClick: {},
+                onMarkWatched: {}
+            )
+            .padding(.horizontal, TvManiacSpacingScheme.default.medium)
+            SeasonProgressSection(
+                title: "Season Details",
+                status: "Returning Series",
+                watchedEpisodesCount: 7,
+                totalEpisodesCount: 16,
+                seasonsList: [
+                    .init(tvShowId: 1, seasonId: 1, seasonNumber: 1, name: "Season 1", watchedCount: 7, totalCount: 9, progressPercentage: 0.78),
+                    .init(tvShowId: 1, seasonId: 2, seasonNumber: 2, name: "Season 2", watchedCount: 0, totalCount: 7, progressPercentage: 0),
+                ],
+                seasonCountFormat: { "\($0) Seasons" },
+                episodesWatchedFormat: { "\($0) of \($1) episodes watched" },
+                episodesLeftFormat: { "\($0) episodes left to watch" },
+                upToDateLabel: "You're up-to-date",
+                onSeasonClicked: { _, _ in }
+            )
+        }
+    }
+
+    private func screen<Content: View>(headerImageUrl imageUrl: String? = nil, content: Content = Color.clear) throws -> Screen<Content> {
+        try Screen<Content>(
+            state: Screen<Content>.State(
                 title: title,
                 overview: overview,
                 headerImageUrl: imageUrl ?? headerImageUrl(),
@@ -163,7 +197,7 @@ class ShowDetailsScreenTest: SnapshotTestCase {
                 )
             },
             content: {
-                Color.clear
+                content
             }
         )
     }
