@@ -189,6 +189,18 @@ internal val previewProvidersState = ShowDetailsProvidersState(
             name = "Netflix",
             offerLabel = "Stream",
         ),
+        ProviderModel(
+            id = 300L,
+            logoUrl = "/kEl2t3OhXc3Zb9FBh1AuYzRTgZp.jpg",
+            name = "Pluto TV",
+            offerLabel = "Free or With Ads",
+        ),
+        ProviderModel(
+            id = 582L,
+            logoUrl = "/kEl2t3OhXc3Zb9FBh1AuYzRTgZp.jpg",
+            name = "Paramount+ Amazon Channel with Showtime",
+            offerLabel = "Stream",
+        ),
     ),
 )
 

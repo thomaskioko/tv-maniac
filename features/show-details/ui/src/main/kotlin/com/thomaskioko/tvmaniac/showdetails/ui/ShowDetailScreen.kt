@@ -92,14 +92,14 @@ public fun ShowDetailsScreen(
         item(key = "header") {
             ShowDetailsHeaderSection(presenter = presenter.headerPresenter)
         }
+        item(key = "providers") {
+            ShowDetailsProvidersSection(presenter = presenter.providersPresenter)
+        }
         item(key = "season_episodes") {
             ShowDetailsSeasonEpisodesSection(
                 presenter = presenter.seasonsEpisodesPresenter,
                 status = headerState.status,
             )
-        }
-        item(key = "providers") {
-            ShowDetailsProvidersSection(presenter = presenter.providersPresenter)
         }
         item(key = "trailers") {
             ShowDetailsTrailersSection(presenter = presenter.trailersPresenter)

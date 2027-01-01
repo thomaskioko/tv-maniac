@@ -62,6 +62,21 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
     }
 
     @Test
+    fun givenShowDetails_whenOpened_thenWhereToWatchIsAboveTheEpisodesWithoutRentOrBuy() = runAppFlowTest {
+        scenarios.discover.stubBrowseGraph()
+
+        discoverRobot
+            .assertFeaturedPagerDisplayed()
+            .clickShowCard(breakingBadTmdbId)
+
+        showDetailsRobot
+            .assertShowDetailsDisplayed()
+            .assertWatchProvidersAboveEpisodes()
+            .assertWatchProviderDisplayed(name = "Pluto TV", offers = "Free or With Ads")
+            .assertWatchProviderDoesNotExist("Apple TV Store")
+    }
+
+    @Test
     fun givenShowDetails_whenTheCardStyleChanges_thenKeepsTheNextEpisodeAtTheStartAndTheStyle() = runAppFlowTest {
         scenarios.discover.stubBrowseGraph()
         stubShowWithItsOwnSeasons(tmdbId = otherShowTmdbId, title = otherShowTitle)
