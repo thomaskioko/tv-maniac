@@ -59,11 +59,9 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
     }
 
     fun assertWatchProviderDoesNotExist(name: String) = apply {
-        val scrollToCard = runCatching {
-            composeUi.onNode(hasTestTag(ShowDetailsTestTags.WATCH_PROVIDERS_SECTION_TEST_TAG))
-                .performScrollToNode(hasText(name))
-        }
-        check(scrollToCard.isFailure) { "$name has a card" }
+        val row = composeUi.onNode(hasTestTag(ShowDetailsTestTags.WATCH_PROVIDERS_SECTION_TEST_TAG)).assertExists()
+        val error = runCatching { row.performScrollToNode(hasText(name)) }.exceptionOrNull()
+        check(error is AssertionError && error.message.orEmpty().contains("No node found that matches")) { "$name has a card: $error" }
     }
 
     fun assertEpisodesWatchedCount(watchedCount: Int) = apply {

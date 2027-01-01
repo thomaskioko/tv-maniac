@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,9 +51,9 @@ import com.thomaskioko.tvmaniac.presenter.showdetails.providers.ShowDetailsProvi
 import com.thomaskioko.tvmaniac.showdetails.ui.previewProvidersState
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
 
-private const val CARD_FILL_ALPHA = 0.06f
+internal const val CARD_FILL_ALPHA = 0.06f
 private const val CARD_BORDER_ALPHA = 0.10f
-private const val SECONDARY_TEXT_ALPHA = 0.65f
+internal const val SECONDARY_TEXT_ALPHA = 0.70f
 
 private val CardMinWidth = 200.dp
 private val CardMinHeight = 67.dp
@@ -73,7 +74,10 @@ internal fun ShowDetailsProvidersSection(state: ShowDetailsProvidersState) {
 
     Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
 
-    TextLoadingItem(title = MR.strings.title_providers.resolve(context)) {
+    TextLoadingItem(
+        title = MR.strings.title_providers.resolve(context),
+        modifier = Modifier.semantics(mergeDescendants = true) { heading() },
+    ) {
         BoxWithConstraints {
             val maxCardWidth = maxWidth - TvManiacSpacing.medium * 2
 
