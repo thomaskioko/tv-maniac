@@ -270,6 +270,13 @@ internal class DefaultBackupRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should include the header motion choice given it is switched off`() = runTest(testDispatcher) {
+        datastoreRepository.saveHeaderMotionEnabled(false)
+
+        repository.createBackup().preferences.headerMotionEnabled shouldBe false
+    }
+
+    @Test
     fun `should omit the seen highlights given the viewer has seen some`() = runTest(testDispatcher) {
         datastoreRepository.setSeenHighlights(setOf("Meet the cast | Tap a person to see their other shows."))
 

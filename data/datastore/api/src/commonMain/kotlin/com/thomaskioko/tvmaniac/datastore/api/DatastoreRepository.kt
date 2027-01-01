@@ -460,6 +460,20 @@ public interface DatastoreRepository {
     public fun observeBlurUnwatchedEpisodeImages(): Flow<Boolean>
 
     /**
+     * Saves whether the image at the top of a show moves slowly.
+     *
+     * @param enabled Whether the header image moves.
+     */
+    public suspend fun saveHeaderMotionEnabled(enabled: Boolean)
+
+    /**
+     * Observes whether the image at the top of a show moves slowly.
+     *
+     * @return A Flow of Boolean, true if the header image moves. Defaults to true.
+     */
+    public fun observeHeaderMotionEnabled(): Flow<Boolean>
+
+    /**
      * Saves the Discover sections hidden from the Discover screen.
      *
      * @param sections Sections the user has chosen to hide.
