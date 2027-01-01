@@ -592,6 +592,8 @@ public enum StringKey: String {
     case settings_font_size_title
     case settings_haptic_feedback_description
     case settings_haptic_feedback_title
+    case settings_header_motion_description
+    case settings_header_motion_title
     case settings_layout_description
     case settings_layout_title
     case settings_poster_corner_classic

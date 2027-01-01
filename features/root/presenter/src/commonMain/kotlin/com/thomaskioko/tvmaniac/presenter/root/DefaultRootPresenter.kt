@@ -333,17 +333,19 @@ public class DefaultRootPresenter internal constructor(
             datastoreRepository.observeTheme(),
             datastoreRepository.observeHapticFeedbackEnabled(),
             datastoreRepository.observeBlurUnwatchedEpisodeImages(),
+            datastoreRepository.observeHeaderMotionEnabled(),
             datastoreRepository.observeFontSizePercent(),
             datastoreRepository.observePosterWidth(),
             datastoreRepository.observeLandscapeWidth(),
             datastoreRepository.observePosterCornerStyle(),
             launchCheckEnded.filter { it },
-        ) { theme, hapticFeedbackEnabled, blurImage, fontSizePercent, posterWidth, landscapeWidth, posterCornerStyle, _ ->
+        ) { theme, hapticFeedbackEnabled, blurImage, headerMotionEnabled, fontSizePercent, posterWidth, landscapeWidth, posterCornerStyle, _ ->
             AppUiState(
                 isFetching = false,
                 appTheme = theme.toTheme(),
                 hapticFeedbackEnabled = hapticFeedbackEnabled,
                 blurImage = blurImage,
+                headerMotionEnabled = headerMotionEnabled,
                 fontSizePercent = fontSizePercent,
                 posterWidthScale = posterWidth.scale,
                 landscapeWidthScale = landscapeWidth.scale,

@@ -92,6 +92,10 @@ public data class BlurUnwatchedToggled(
     val enabled: Boolean,
 ) : SettingsActions
 
+public data class HeaderMotionToggled(
+    val enabled: Boolean,
+) : SettingsActions
+
 public data class DiscoverSectionToggled(
     val section: SettingsDiscoverSection,
     val visible: Boolean,

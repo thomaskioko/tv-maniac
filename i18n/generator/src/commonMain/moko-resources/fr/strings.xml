@@ -77,6 +77,8 @@
     <string name="settings_season_order_description">Afficher la dernière saison en premier</string>
     <string name="settings_blur_unwatched_title">Masquer les spoilers</string>
     <string name="settings_blur_unwatched_description">Masquer les spoilers des épisodes non vus</string>
+    <string name="settings_header_motion_title">Animer l\'image d\'en-tête</string>
+    <string name="settings_header_motion_description">Déplacer lentement l\'image en haut d\'une série</string>
     <string name="settings_discover_sections_title">Sections Découvrir</string>
     <string name="settings_discover_sections_description">Choisissez les sections affichées dans l'onglet Découvrir</string>
     <string name="settings_font_size_title">Taille de police</string>

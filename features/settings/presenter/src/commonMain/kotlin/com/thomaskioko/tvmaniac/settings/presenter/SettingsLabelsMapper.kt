@@ -67,6 +67,8 @@ internal class SettingsLabelsMapper(
         seasonOrderDescription = localizer.getString(StringResourceKey.SettingsSeasonOrderDescription),
         blurUnwatchedTitle = localizer.getString(StringResourceKey.SettingsBlurUnwatchedTitle),
         blurUnwatchedDescription = localizer.getString(StringResourceKey.SettingsBlurUnwatchedDescription),
+        headerMotionTitle = localizer.getString(StringResourceKey.SettingsHeaderMotionTitle),
+        headerMotionDescription = localizer.getString(StringResourceKey.SettingsHeaderMotionDescription),
         discoverSectionsTitle = localizer.getString(StringResourceKey.SettingsDiscoverSectionsTitle),
         discoverSectionsDescription = localizer.getString(StringResourceKey.SettingsDiscoverSectionsDescription),
         fontSizeTitle = localizer.getString(StringResourceKey.SettingsFontSizeTitle),

@@ -562,6 +562,23 @@ abstract class DefaultRootPresenterTest {
     }
 
     @Test
+    fun `should carry the header motion choice in app state given it is switched off`() = runTest(testDispatcher) {
+        presenter.appUiState.test {
+            awaitItem() shouldBe AppUiState()
+            awaitItem() shouldBe AppUiState(isFetching = false, appTheme = Theme.SYSTEM_THEME)
+
+            datastoreRepository.saveHeaderMotionEnabled(false)
+
+            awaitItem() shouldBe
+                AppUiState(
+                    isFetching = false,
+                    appTheme = Theme.SYSTEM_THEME,
+                    headerMotionEnabled = false,
+                )
+        }
+    }
+
+    @Test
     fun `should expose empty ToastState given idle observer`() = runTest(testDispatcher) {
         presenter.toastState.value shouldBe ToastState()
     }
