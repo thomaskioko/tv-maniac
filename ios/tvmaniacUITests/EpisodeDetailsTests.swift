@@ -133,11 +133,12 @@ final class EpisodeDetailsTests: XCTestCase {
 
     func test_shouldOpenThePersonSheetGivenACastCardIsTapped() {
         openLinkedPilot()
-        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", FixtureData.pilotGuestStarName)).firstMatch
+        let card = app.element(EpisodeDetailsTestTags.shared.castCard(personId: FixtureData.pilotGuestStarId))
 
         for _ in 0 ..< 5 where !(card.exists && card.isHittable) {
             app.swipeUp()
         }
+        XCTAssertTrue(card.label.contains(FixtureData.pilotGuestStarName), "The card shows \(card.label).")
         card.tap()
 
         app.awaitScreen(PersonSheetTestTags.shared.SHEET_TEST_TAG)
@@ -181,6 +182,7 @@ final class EpisodeDetailsTests: XCTestCase {
         openLinkedPilot()
         openPicker()
         let last = cell(FixtureData.breakingBadFirstSeasonLastEpisodeId)
+        XCTAssertTrue(app.element(EpisodeDetailsTestTags.shared.PICKER_GRID_TEST_TAG).exists, "The grid has no tag.")
         last.tap()
         assertTitle(FixtureData.seventhEpisodeTitle)
 

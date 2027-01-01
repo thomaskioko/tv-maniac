@@ -8,6 +8,7 @@ public struct InlineSectionError: View {
     private let retryLabel: String?
     private let messageLineLimit: Int?
     private let minimumRetryHeight: CGFloat?
+    private let retryTestTag: String?
     private let onRetry: (() -> Void)?
 
     public init(
@@ -15,12 +16,14 @@ public struct InlineSectionError: View {
         retryLabel: String? = nil,
         messageLineLimit: Int? = 2,
         minimumRetryHeight: CGFloat? = nil,
+        retryTestTag: String? = nil,
         onRetry: (() -> Void)? = nil
     ) {
         self.message = message
         self.retryLabel = retryLabel
         self.messageLineLimit = messageLineLimit
         self.minimumRetryHeight = minimumRetryHeight
+        self.retryTestTag = retryTestTag
         self.onRetry = onRetry
     }
 
@@ -41,6 +44,7 @@ public struct InlineSectionError: View {
                         .frame(minWidth: minimumRetryHeight, minHeight: minimumRetryHeight)
                         .contentShape(Rectangle())
                 }
+                .testTag(retryTestTag)
             }
         }
         .frame(maxWidth: .infinity, alignment: .center)

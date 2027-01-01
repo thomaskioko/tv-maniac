@@ -14,6 +14,8 @@ final class EpisodeImageRowTest: AccessibilityHostTestCase {
                 selectedEpisodeId: 2,
                 isSelectedWatched: false,
                 label: "S02E02, Watch It All Burn",
+                previousLabel: "Previous episode",
+                nextLabel: "Next episode",
                 testTag: nil,
                 onSelected: { selected.append($0) }
             )
@@ -25,6 +27,29 @@ final class EpisodeImageRowTest: AccessibilityHostTestCase {
         row.accessibilityDecrement()
 
         XCTAssertEqual(selected, [3, 1])
+    }
+
+    func test_shouldNameTheActionsForTheNextAndThePreviousEpisodeGivenAMiddleEpisode() throws {
+        var sent: [EpisodeDetailsScreenAction] = []
+        model.state = .preview()
+        host(ModelList(model: model, onAction: { sent.append($0) }))
+
+        let actions = try XCTUnwrap(node("S02E02, Watch It All Burn").accessibilityCustomActions)
+        XCTAssertEqual(actions.map(\.name), ["Next episode", "Previous episode"])
+        for action in actions {
+            XCTAssertTrue(action.actionHandler?(action) ?? false)
+        }
+
+        XCTAssertEqual(sent, [.episodeSelected(3), .episodeSelected(1)])
+    }
+
+    func test_shouldNameOnlyThePreviousEpisodeGivenTheLastEpisode() throws {
+        model.state = .preview(selectedEpisodeId: 3)
+        host(ModelList(model: model, onAction: { _ in }))
+
+        let actions = try XCTUnwrap(node("S02E02, Watch It All Burn").accessibilityCustomActions)
+
+        XCTAssertEqual(actions.map(\.name), ["Previous episode"])
     }
 
     func test_shouldShowTheSelectedEpisodeGivenTheFirstFrame() throws {

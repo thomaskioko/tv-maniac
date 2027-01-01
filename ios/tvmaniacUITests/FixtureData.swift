@@ -18,6 +18,7 @@ enum FixtureData {
     static let sixthEpisodeTitle = "Crazy Handful of Nothin'"
     static let seventhEpisodeTitle = "A No-Rough-Stuff-Type Deal"
     static let secondSeasonEpisodeTitle = "Grilled"
+    static let pilotGuestStarId: Int64 = 61535
     static let pilotGuestStarName = "Steven Michael Quezada"
     static let unstartedShowId: Int64 = 555_555
     static let lastFeaturedTitle = "Stranger Things"

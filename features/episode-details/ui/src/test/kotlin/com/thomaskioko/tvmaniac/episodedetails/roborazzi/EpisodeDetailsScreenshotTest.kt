@@ -151,6 +151,18 @@ class EpisodeDetailsScreenshotTest {
     }
 
     @Test
+    fun episodeDetailsNextEpisodeRefreshing() {
+        val state = previewRefreshingState.copy(
+            episodes = previewPages.map { if (it.id == 2L) it.copy(info = previewEpisode) else it }.toImmutableList(),
+            episode = null,
+            cast = persistentListOf(),
+            crew = persistentListOf(),
+        )
+
+        captureWholeScreen("EpisodeDetailsNextEpisodeRefreshing", state)
+    }
+
+    @Test
     fun episodeDetailsSwipeAfterLoadError() {
         val state = previewErrorWithoutEpisodeState.copy(
             episodes = previewPages.map { if (it.id == 3L) it.copy(info = previewEpisode) else it }.toImmutableList(),

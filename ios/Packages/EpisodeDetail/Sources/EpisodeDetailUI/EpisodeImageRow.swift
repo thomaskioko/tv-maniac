@@ -10,6 +10,8 @@ struct EpisodeImageRow: View {
     private let selectedEpisodeId: Int64
     private let isSelectedWatched: Bool
     private let label: String
+    private let previousLabel: String
+    private let nextLabel: String
     private let testTag: String?
     private let onSelected: (Int64) -> Void
     private let onPageScrolled: (CGFloat) -> Void
@@ -22,6 +24,8 @@ struct EpisodeImageRow: View {
         selectedEpisodeId: Int64,
         isSelectedWatched: Bool,
         label: String,
+        previousLabel: String,
+        nextLabel: String,
         testTag: String?,
         onSelected: @escaping (Int64) -> Void,
         onPageScrolled: @escaping (CGFloat) -> Void = { _ in }
@@ -30,6 +34,8 @@ struct EpisodeImageRow: View {
         self.selectedEpisodeId = selectedEpisodeId
         self.isSelectedWatched = isSelectedWatched
         self.label = label
+        self.previousLabel = previousLabel
+        self.nextLabel = nextLabel
         self.testTag = testTag
         self.onSelected = onSelected
         self.onPageScrolled = onPageScrolled
@@ -83,6 +89,14 @@ struct EpisodeImageRow: View {
                 onSelected(id)
             }
         }
+        .accessibilityActions {
+            if let id = pages.neighbor(of: selectedEpisodeId, offset: -1) {
+                Button(previousLabel) { onSelected(id) }
+            }
+            if let id = pages.neighbor(of: selectedEpisodeId, offset: 1) {
+                Button(nextLabel) { onSelected(id) }
+            }
+        }
         .testTag(testTag)
     }
 
@@ -123,6 +137,8 @@ private struct OnePageScrollBehavior: ScrollTargetBehavior {
             selectedEpisodeId: 2,
             isSelectedWatched: false,
             label: "S02E02, Watch It All Burn",
+            previousLabel: "Previous episode",
+            nextLabel: "Next episode",
             testTag: nil,
             onSelected: { _ in }
         )

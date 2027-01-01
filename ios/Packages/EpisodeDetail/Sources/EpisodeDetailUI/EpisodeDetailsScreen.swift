@@ -209,10 +209,11 @@ public struct EpisodeDetailsScreen: View {
                 title: message,
                 buttonText: state.labels.retry,
                 minimumButtonHeight: 44,
+                buttonTestTag: tags.retryButton,
                 action: { onAction(.retry) }
             )
         case .loading:
-            CenteredFullScreenView { LoadingIndicatorView() }
+            CenteredFullScreenView { LoadingIndicatorView().testTag(tags.loading) }
         case .loaded:
             ScrollView {
                 EpisodeDetailsList(state: state, tags: tags, onAction: onAction)

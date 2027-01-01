@@ -96,6 +96,8 @@ public struct EpisodeDetailsLabels: Equatable {
     public let cast: String
     public let crew: String
     public let retry: String
+    public let previousEpisode: String
+    public let nextEpisode: String
     public let goToEpisode: String
     public let chooseSeason: String
     public let numbers: String
@@ -117,6 +119,8 @@ public struct EpisodeDetailsLabels: Equatable {
         cast: String,
         crew: String,
         retry: String,
+        previousEpisode: String,
+        nextEpisode: String,
         goToEpisode: String,
         chooseSeason: String,
         numbers: String,
@@ -137,6 +141,8 @@ public struct EpisodeDetailsLabels: Equatable {
         self.cast = cast
         self.crew = crew
         self.retry = retry
+        self.previousEpisode = previousEpisode
+        self.nextEpisode = nextEpisode
         self.goToEpisode = goToEpisode
         self.chooseSeason = chooseSeason
         self.numbers = numbers
@@ -160,6 +166,24 @@ public struct EpisodeDetailsTags {
     let pickerSeasonButton: String?
     let pickerSeason: (Int64) -> String?
     let pickerEpisode: (Int64) -> String?
+    let loading: String?
+    let retryButton: String?
+    let score: String?
+    let rateButton: String?
+    let changeDate: String?
+    let removeWatch: String?
+    let watchAgain: String?
+    let seasonLink: String?
+    let adjacentSeason: String?
+    let picker: String?
+    let pickerBack: String?
+    let pickerStyleSwitch: String?
+    let pickerNumbers: String?
+    let pickerImages: String?
+    let pickerGrid: String?
+    let pickerLoading: String?
+    let pickerRetry: String?
+    let castCard: (Int64) -> String?
 
     public init(
         backButton: String? = nil,
@@ -173,7 +197,25 @@ public struct EpisodeDetailsTags {
         pickerClose: String? = nil,
         pickerSeasonButton: String? = nil,
         pickerSeason: @escaping (Int64) -> String? = { _ in nil },
-        pickerEpisode: @escaping (Int64) -> String? = { _ in nil }
+        pickerEpisode: @escaping (Int64) -> String? = { _ in nil },
+        loading: String? = nil,
+        retryButton: String? = nil,
+        score: String? = nil,
+        rateButton: String? = nil,
+        changeDate: String? = nil,
+        removeWatch: String? = nil,
+        watchAgain: String? = nil,
+        seasonLink: String? = nil,
+        adjacentSeason: String? = nil,
+        picker: String? = nil,
+        pickerBack: String? = nil,
+        pickerStyleSwitch: String? = nil,
+        pickerNumbers: String? = nil,
+        pickerImages: String? = nil,
+        pickerGrid: String? = nil,
+        pickerLoading: String? = nil,
+        pickerRetry: String? = nil,
+        castCard: @escaping (Int64) -> String? = { _ in nil }
     ) {
         self.backButton = backButton
         self.refreshing = refreshing
@@ -187,6 +229,24 @@ public struct EpisodeDetailsTags {
         self.pickerSeasonButton = pickerSeasonButton
         self.pickerSeason = pickerSeason
         self.pickerEpisode = pickerEpisode
+        self.loading = loading
+        self.retryButton = retryButton
+        self.score = score
+        self.rateButton = rateButton
+        self.changeDate = changeDate
+        self.removeWatch = removeWatch
+        self.watchAgain = watchAgain
+        self.seasonLink = seasonLink
+        self.adjacentSeason = adjacentSeason
+        self.picker = picker
+        self.pickerBack = pickerBack
+        self.pickerStyleSwitch = pickerStyleSwitch
+        self.pickerNumbers = pickerNumbers
+        self.pickerImages = pickerImages
+        self.pickerGrid = pickerGrid
+        self.pickerLoading = pickerLoading
+        self.pickerRetry = pickerRetry
+        self.castCard = castCard
     }
 }
 

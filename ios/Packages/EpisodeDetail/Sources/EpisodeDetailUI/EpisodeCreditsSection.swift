@@ -8,6 +8,7 @@ struct EpisodeCreditsSection: View {
     let cast: [EpisodeCredit]
     let crew: [EpisodeCredit]
     let labels: EpisodeDetailsLabels
+    var tags = EpisodeDetailsTags()
     let onAction: (EpisodeDetailsScreenAction) -> Void
 
     var body: some View {
@@ -37,6 +38,7 @@ struct EpisodeCreditsSection: View {
                             wrapsText: true,
                             action: { onAction(.personTapped(person.id)) }
                         )
+                        .testTag(tags.castCard(person.id))
                     }
                 }
             }

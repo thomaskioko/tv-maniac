@@ -1587,12 +1587,10 @@ internal class EpisodeDetailsPresenterTest {
             running().adjacentSeason?.episodeId shouldBe 21L
             presenter.dispatch(EpisodeDetailsAction.AdjacentSeasonClicked)
             running().episode?.title shouldBe "Episode 21"
+            val before = presenter.state.value
             fetch.completeExceptionally(IllegalStateException("No connection"))
-            val state = running()
 
-            state.message.shouldBeNull()
-            state.loadError.shouldBeNull()
-            state.isRefreshing shouldBe false
+            running() shouldBe before.copy(isRefreshing = false)
         }
     }
 
@@ -1607,12 +1605,10 @@ internal class EpisodeDetailsPresenterTest {
             running().episode?.title shouldBe "Episode 13"
             presenter.dispatch(EpisodeDetailsAction.EpisodeSelected(12L))
             running().episode?.title shouldBe "Episode 12"
+            val before = presenter.state.value
             fetch.completeExceptionally(IllegalStateException("No connection"))
-            val state = running()
 
-            state.message.shouldBeNull()
-            state.loadError.shouldBeNull()
-            state.isRefreshing shouldBe false
+            running() shouldBe before.copy(isRefreshing = false)
         }
     }
 

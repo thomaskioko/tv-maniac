@@ -76,6 +76,8 @@ public struct EpisodeDetailsView: View {
                 cast: state.labels.cast,
                 crew: state.labels.crew,
                 retry: state.labels.retry,
+                previousEpisode: state.labels.previousEpisode,
+                nextEpisode: state.labels.nextEpisode,
                 goToEpisode: state.labels.goToEpisode,
                 chooseSeason: state.labels.chooseSeason,
                 numbers: state.labels.numbers,
@@ -101,7 +103,25 @@ public struct EpisodeDetailsView: View {
             pickerClose: tags.PICKER_CLOSE_BUTTON_TEST_TAG,
             pickerSeasonButton: tags.PICKER_SEASON_BUTTON_TEST_TAG,
             pickerSeason: { tags.pickerSeason(seasonNumber: $0) },
-            pickerEpisode: { tags.pickerEpisode(episodeId: $0) }
+            pickerEpisode: { tags.pickerEpisode(episodeId: $0) },
+            loading: tags.LOADING_TEST_TAG,
+            retryButton: tags.RETRY_BUTTON_TEST_TAG,
+            score: tags.SCORE_TEST_TAG,
+            rateButton: tags.RATE_BUTTON_TEST_TAG,
+            changeDate: tags.CHANGE_DATE_MENU_ITEM_TEST_TAG,
+            removeWatch: tags.REMOVE_WATCH_MENU_ITEM_TEST_TAG,
+            watchAgain: tags.WATCH_AGAIN_BUTTON_TEST_TAG,
+            seasonLink: tags.SEASON_LINK_TEST_TAG,
+            adjacentSeason: tags.ADJACENT_SEASON_TEST_TAG,
+            picker: tags.PICKER_TEST_TAG,
+            pickerBack: tags.PICKER_BACK_BUTTON_TEST_TAG,
+            pickerStyleSwitch: tags.PICKER_STYLE_SWITCH_TEST_TAG,
+            pickerNumbers: tags.PICKER_NUMBERS_TEST_TAG,
+            pickerImages: tags.PICKER_IMAGES_TEST_TAG,
+            pickerGrid: tags.PICKER_GRID_TEST_TAG,
+            pickerLoading: tags.PICKER_LOADING_TEST_TAG,
+            pickerRetry: tags.PICKER_RETRY_BUTTON_TEST_TAG,
+            castCard: { tags.castCard(personId: $0) }
         )
     }
 

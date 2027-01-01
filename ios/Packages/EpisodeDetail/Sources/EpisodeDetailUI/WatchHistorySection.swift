@@ -49,8 +49,10 @@ struct WatchHistorySection: View {
             Menu {
                 if watch.canChangeDate {
                     Button(labels.changeDate) { onAction(.changeDate) }
+                        .testTag(tags.changeDate)
                 }
                 Button(labels.removeFromHistory, role: .destructive) { onAction(.removeWatch) }
+                    .testTag(tags.removeWatch)
             } label: {
                 Image(systemName: "ellipsis")
                     .foregroundStyle(.appOnSurface)
@@ -84,6 +86,7 @@ struct WatchHistorySection: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .testTag(tags.watchAgain)
     }
 }
 

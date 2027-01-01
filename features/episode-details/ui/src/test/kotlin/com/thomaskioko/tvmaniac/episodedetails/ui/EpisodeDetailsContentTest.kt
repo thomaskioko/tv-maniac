@@ -779,7 +779,7 @@ class EpisodeDetailsContentTest {
     }
 
     @Test
-    fun `should show the refreshing indicator only while the episode refreshes`() {
+    fun `should show and hide the refreshing indicator given the episode starts and stops refreshing`() {
         show(previewState)
         composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.REFRESHING_TEST_TAG).assertDoesNotExist()
 

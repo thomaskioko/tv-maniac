@@ -101,6 +101,14 @@ class EpisodeDetailsScreenSnapshotTest: SnapshotTestCase {
         )
     }
 
+    func test_EpisodeDetails_NextEpisodeRefreshing() {
+        assert(
+            .preview(isRefreshing: true, episodes: Self.pagesWithInfo, episode: nil, cast: [], crew: []),
+            height: 844,
+            testName: "EpisodeDetails_NextEpisodeRefreshing"
+        )
+    }
+
     func test_EpisodeDetails_SwipeMiddle() {
         screen(
             .preview(episodes: Self.pagesWithInfo, episode: .preview(overview: "Jinx lies low."), cast: [], crew: [])

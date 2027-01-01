@@ -13,6 +13,8 @@
             cast: "Cast",
             crew: "Crew",
             retry: "Retry",
+            previousEpisode: "Previous episode",
+            nextEpisode: "Next episode",
             goToEpisode: "Go to episode",
             chooseSeason: "Choose season",
             numbers: "Numbers",
