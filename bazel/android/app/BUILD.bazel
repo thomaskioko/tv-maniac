@@ -273,6 +273,7 @@ kmp_library(
         ":core_appconfig_api",
         ":core_base",
         ":core_connectivity_api",
+        ":core_launch-arguments_api",
         ":core_logger_api",
         ":core_network-util_api",
         "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
@@ -341,6 +342,7 @@ kmp_library(
         ":core_appconfig_api",
         ":core_base",
         ":core_connectivity_api",
+        ":core_launch-arguments_api",
         ":core_logger_api",
         ":core_network-util_api",
         ":data_account-manager_api",
@@ -752,6 +754,62 @@ kmp_library(
         "@android_app_maven//:io_coil_kt_coil_gif",
         "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+    ]},
+)
+
+kmp_library(
+    name = "core_launch-arguments_api",
+    module_name = "tv-maniac.core.launch-arguments.api",
+    targets = ["android"],
+    conventions = _CONVENTIONS,
+    android = android_options(
+        namespace = "com.thomaskioko.tvmaniac.core.launcharguments.api",
+    ),
+    extra_srcs = {
+        "commonMain": ["//core/launch-arguments/api:api_commonMain"],
+    },
+    platform_srcs = {"androidMain": []},
+    kotlinc_opts = _OPTIONS,
+    opt_ins = [
+        "kotlin.time.ExperimentalTime",
+        "kotlin.uuid.ExperimentalUuidApi",
+    ],
+    visibility = ["//visibility:private"],
+    deps = {"androidMain": [
+        "@android_app_maven//:io_ktor_ktor_client_core_jvm",
+        "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+    ]},
+)
+
+kmp_library(
+    name = "core_launch-arguments_implementation",
+    module_name = "tv-maniac.core.launch-arguments.implementation",
+    targets = ["android"],
+    conventions = _CONVENTIONS,
+    android = android_options(
+        namespace = "com.thomaskioko.tvmaniac.core.launcharguments.implementation",
+    ),
+    extra_srcs = {
+        "commonMain": ["//core/launch-arguments/implementation:implementation_commonMain"],
+    },
+    platform_srcs = {"androidMain": []},
+    kotlinc_opts = _OPTIONS,
+    opt_ins = [
+        "kotlin.time.ExperimentalTime",
+        "kotlin.uuid.ExperimentalUuidApi",
+    ],
+    plugins = [":metro"],
+    visibility = ["//visibility:private"],
+    deps = {"androidMain": [
+        ":core_appconfig_api",
+        ":core_base",
+        ":core_feature-flags_api",
+        ":core_launch-arguments_api",
+        ":core_logger_api",
+        "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
+        "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_serialization_json_jvm",
     ]},
 )
 
@@ -11479,6 +11537,8 @@ kmp_library(
         ":core_feature-flags_api",
         ":core_feature-flags_implementation",
         ":core_imageloading_implementation",
+        ":core_launch-arguments_api",
+        ":core_launch-arguments_implementation",
         ":core_logger_api",
         ":core_logger_implementation",
         ":core_network-util_implementation",
@@ -11740,6 +11800,8 @@ filegroup(
         ":core_files_api",
         ":core_imageloading_api",
         ":core_imageloading_implementation",
+        ":core_launch-arguments_api",
+        ":core_launch-arguments_implementation",
         ":core_locale_api",
         ":core_logger_api",
         ":core_logger_implementation",

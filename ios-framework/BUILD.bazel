@@ -22,6 +22,7 @@ kmp_module(
         "//core/feature-flags/implementation",
         "//core/files/api",
         "//core/files/implementation",
+        "//core/launch-arguments/implementation",
         "//core/locale/api",
         "//core/locale/implementation",
         "//core/logger/api",

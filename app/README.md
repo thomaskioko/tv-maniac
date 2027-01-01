@@ -58,6 +58,11 @@ graph TB
     :core:imageloading:api[api]:::multiplatform
     :core:imageloading:implementation[implementation]:::android-library
   end
+  subgraph :core:launch-arguments
+    direction TB
+    :core:launch-arguments:api[api]:::multiplatform
+    :core:launch-arguments:implementation[implementation]:::multiplatform
+  end
   subgraph :core:locale
     direction TB
     :core:locale:api[api]:::multiplatform
@@ -605,6 +610,8 @@ graph TB
   :app -.-> :core:feature-flags:api
   :app -.-> :core:feature-flags:implementation
   :app -.-> :core:imageloading:implementation
+  :app -.-> :core:launch-arguments:api
+  :app -.-> :core:launch-arguments:implementation
   :app -.-> :core:logger:api
   :app -.-> :core:logger:implementation
   :app -.-> :core:network-util:implementation
@@ -835,6 +842,11 @@ graph TB
   :core:imageloading:implementation --> :core:base
   :core:imageloading:implementation --> :core:imageloading:api
   :core:imageloading:implementation --> :core:theme:api
+  :core:launch-arguments:implementation --> :core:appconfig:api
+  :core:launch-arguments:implementation --> :core:base
+  :core:launch-arguments:implementation --> :core:feature-flags:api
+  :core:launch-arguments:implementation --> :core:launch-arguments:api
+  :core:launch-arguments:implementation --> :core:logger:api
   :core:logger:implementation --> :core:appconfig:api
   :core:logger:implementation --> :core:base
   :core:logger:implementation --> :core:feature-flags:api

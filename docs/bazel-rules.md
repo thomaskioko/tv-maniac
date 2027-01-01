@@ -22,6 +22,9 @@ python3 bazel/tools/generate_swift_build_files.py
 ./scripts/ci/check-bazel-build-files.sh
 ```
 
+These commands do not write the Android app targets. After a change to the modules or dependencies of
+the Android app, also run the [Android app generator](../bazel/android/app/README.md#build-and-check).
+
 If dependency pins changed, use `./scripts/ci/update-bazel-pins.sh` on macOS.
 For a Kotlin compiler update, run `scripts/update-bazel-kotlin.sh <version>` and align
 the Gradle plugin version. Changes to the shared language level or compiler options
