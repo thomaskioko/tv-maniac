@@ -28,6 +28,8 @@ public actual class PlatformLocaleProvider {
         locale.emit(languageCode)
     }
 
+    public actual fun getCountryCode(): String? = Locale.getDefault().country.toCountryCodeOrNull()
+
     public actual fun getPreferredLocales(): Flow<List<String>> {
         val locales = Locale.getAvailableLocales()
             .map { it.language }

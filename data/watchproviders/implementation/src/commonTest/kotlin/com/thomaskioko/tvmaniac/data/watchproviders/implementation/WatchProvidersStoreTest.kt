@@ -10,7 +10,9 @@ import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.db.Watch_providers
+import com.thomaskioko.tvmaniac.locale.testing.FakeLocaleProvider
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
+import com.thomaskioko.tvmaniac.tmdb.api.TmdbShowDetailsNetworkDataSource
 import com.thomaskioko.tvmaniac.tmdb.api.model.CountryWatchProviders
 import com.thomaskioko.tvmaniac.tmdb.api.model.WatchProviderEntry
 import com.thomaskioko.tvmaniac.tmdb.api.model.WatchProvidersResult
@@ -47,6 +49,10 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
     )
 
     private lateinit var tmdbSource: FakeTmdbShowDetailsNetworkDataSource
+    private var requestCount = 0
+    private var onRequest: () -> Unit = {}
+    private lateinit var localeProvider: FakeLocaleProvider
+    private lateinit var requestManagerRepository: FakeRequestManagerRepository
     private lateinit var dao: DefaultWatchProviderDao
     private lateinit var store: WatchProvidersStore
     private lateinit var repository: DefaultWatchProviderRepository
@@ -55,21 +61,30 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         tmdbSource = FakeTmdbShowDetailsNetworkDataSource()
+        localeProvider = FakeLocaleProvider()
+        requestManagerRepository = FakeRequestManagerRepository(initialRequestValid = false)
         dao = DefaultWatchProviderDao(
             database = database,
             showIdResolver = showIdResolver,
             dispatcher = dispatchers,
         )
         store = WatchProvidersStore(
-            remoteDataSource = tmdbSource,
+            remoteDataSource = object : TmdbShowDetailsNetworkDataSource by tmdbSource {
+                override suspend fun getShowWatchProviders(id: Long): ApiResponse<WatchProvidersResult> {
+                    requestCount++
+                    onRequest()
+                    return tmdbSource.getShowWatchProviders(id)
+                }
+            },
             showIdResolver = showIdResolver,
             dao = dao,
             mapper = WatchProvidersMapper(FakeFormatterUtil()),
-            requestManagerRepository = FakeRequestManagerRepository(initialRequestValid = false),
+            localeProvider = localeProvider,
+            requestManagerRepository = requestManagerRepository,
             databaseTransactionRunner = ImmediateTransactionRunner,
             dispatchers = dispatchers,
         )
-        repository = DefaultWatchProviderRepository(store = store, dao = dao)
+        repository = DefaultWatchProviderRepository(store = store, dao = dao, localeProvider = localeProvider)
     }
 
     @AfterTest
@@ -150,7 +165,7 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should save the offers of the US given a response with two countries`() = runTest(testDispatcher) {
+    fun `should save the offers of the US given a device in the US and a response with two countries`() = runTest(testDispatcher) {
         addShow()
         answerWith(
             "US" to CountryWatchProviders(free = listOf(APPLE_TV), ads = listOf(APPLE_TV)),
@@ -175,7 +190,7 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should remove every saved service given the new response has no US`() = runTest(testDispatcher) {
+    fun `should remove every saved service given a device in the US and a new response without the US`() = runTest(testDispatcher) {
         addShow()
         answerWith("US" to CountryWatchProviders(flatrate = listOf(NETFLIX)))
         store.fresh(SHOW_TMDB_ID)
@@ -186,14 +201,107 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
         savedServices().shouldBeEmpty()
     }
 
+    @Test
+    fun `should save and return the offers of DE given a device in DE`() = runTest(testDispatcher) {
+        addShow()
+        localeProvider.setCountryCode("DE")
+        answerWithOffersOfTwoCountries()
+
+        repository.fetchWatchProviders(SHOW_TMDB_ID, forceRefresh = false)
+
+        repository.observeWatchProviders(SHOW_TMDB_ID).first().map { it.name } shouldBe listOf("WOW")
+        savedServices("DE") shouldBe listOf("WOW" to "STREAM")
+        dao.observeWatchProviders(SHOW_TMDB_ID).first().map { it.name } shouldBe listOf("WOW")
+    }
+
+    @Test
+    fun `should show the offers of DE given the region changes from US to DE`() = runTest(testDispatcher) {
+        addShow()
+        requestManagerRepository.requestExpired = false
+        answerWithOffersOfTwoCountries()
+        repository.fetchWatchProviders(SHOW_TMDB_ID, forceRefresh = false)
+
+        localeProvider.setCountryCode("DE")
+
+        repository.observeWatchProviders(SHOW_TMDB_ID).test {
+            awaitItem().shouldBeEmpty()
+
+            repository.fetchWatchProviders(SHOW_TMDB_ID, forceRefresh = false)
+            testScheduler.advanceUntilIdle()
+
+            expectMostRecentItem().map { it.name } shouldBe listOf("WOW")
+        }
+    }
+
+    @Test
+    fun `should start one request and give no US offers given the region changes from US to DE`() = runTest(testDispatcher) {
+        addShow()
+        requestManagerRepository.requestExpired = false
+        answerWithOffersOfTwoCountries()
+        repository.fetchWatchProviders(SHOW_TMDB_ID, forceRefresh = false)
+
+        localeProvider.setCountryCode("DE")
+
+        store.stream(StoreReadRequest.cached(SHOW_TMDB_ID, refresh = false)).test {
+            awaitItem().shouldBeInstanceOf<StoreReadResponse.Loading>()
+            awaitItem().dataOrNull()?.map { it.name } shouldBe listOf("WOW")
+            testScheduler.advanceUntilIdle()
+            expectNoEvents()
+        }
+        requestCount shouldBe 2
+    }
+
+    @Test
+    fun `should save the offers of the US given the region changes to DE during the request`() = runTest(testDispatcher) {
+        addShow()
+        answerWithOffersOfTwoCountries()
+        onRequest = { localeProvider.setCountryCode("DE") }
+
+        repository.fetchWatchProviders(SHOW_TMDB_ID, forceRefresh = false)
+
+        savedServices("US") shouldBe listOf("Netflix" to "STREAM")
+        savedServices("DE").shouldBeEmpty()
+    }
+
+    @Test
+    fun `should save no offers given a region that the response does not have`() = runTest(testDispatcher) {
+        addShow()
+        localeProvider.setCountryCode("FR")
+        answerWithOffersOfTwoCountries()
+
+        repository.fetchWatchProviders(SHOW_TMDB_ID, forceRefresh = false)
+
+        repository.observeWatchProviders(SHOW_TMDB_ID).first().shouldBeEmpty()
+        dao.observeWatchProviders(SHOW_TMDB_ID).first().shouldBeEmpty()
+    }
+
+    @Test
+    fun `should save and return the offers of the US given a device with no region`() = runTest(testDispatcher) {
+        addShow()
+        localeProvider.setCountryCode(null)
+        answerWithOffersOfTwoCountries()
+
+        repository.fetchWatchProviders(SHOW_TMDB_ID, forceRefresh = false)
+
+        repository.observeWatchProviders(SHOW_TMDB_ID).first().map { it.name } shouldBe listOf("Netflix")
+        savedServices("US") shouldBe listOf("Netflix" to "STREAM")
+    }
+
+    private fun answerWithOffersOfTwoCountries() {
+        answerWith(
+            "US" to CountryWatchProviders(flatrate = listOf(NETFLIX)),
+            "DE" to CountryWatchProviders(flatrate = listOf(WOW)),
+        )
+    }
+
     private fun answerWith(vararg countries: Pair<String, CountryWatchProviders>) {
         tmdbSource.setShowWatchProviders(
             ApiResponse.Success(WatchProvidersResult(id = SHOW_TMDB_ID.toInt(), results = mapOf(*countries))),
         )
     }
 
-    private suspend fun savedServices(): List<Pair<String?, String>> =
-        dao.observeWatchProvidersByShowId(SHOW_TMDB_ID, "US").first().map { it.name to it.offer_types }
+    private suspend fun savedServices(country: String = "US"): List<Pair<String?, String>> =
+        dao.observeWatchProvidersByShowId(SHOW_TMDB_ID, country).first().map { it.name to it.offer_types }
 
     private fun saveRow(id: Long, name: String, offerTypes: String, displayOrder: Long, country: String = "US") {
         dao.upsert(
@@ -238,6 +346,7 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
         private const val SHOW_TMDB_ID = 1000L
         private val NETFLIX = WatchProviderEntry(providerId = 8, providerName = "Netflix")
         private val APPLE_TV = WatchProviderEntry(providerId = 2, providerName = "Apple TV")
+        private val WOW = WatchProviderEntry(providerId = 30, providerName = "WOW")
     }
 }
 
