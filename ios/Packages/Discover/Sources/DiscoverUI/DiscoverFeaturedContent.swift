@@ -82,24 +82,19 @@ public struct DiscoverFeaturedContent: View {
 
     private func carouselItemView(item: SwiftShow) -> some View {
         GeometryReader { geometry in
-            PosterItemView(
-                title: item.title,
-                posterUrl: item.posterUrl,
-                imageType: .backdrop,
-                posterWidth: geometry.size.width,
-                posterHeight: geometry.size.height,
-                processorHeight: CarouselConstants.fixedImageHeight
-            )
-            .accessibilityLabel(item.title)
-            .onTapGesture {
-                onShowClicked(item.showId)
-            }
+            GlassHeaderView(imageUrl: item.headerImageUrl, height: CarouselConstants.headerHeight)
+                .onTapGesture {
+                    onShowClicked(item.showId)
+                }
+                .accessibilityElement()
+                .accessibilityLabel(item.title)
+                .accessibilityAddTraits(.isImage)
+                .scaleEffect(geometry.size.height / CarouselConstants.headerHeight, anchor: .top)
         }
     }
 
     enum CarouselConstants {
         static let headerHeight: CGFloat = 580
-        static let fixedImageHeight: CGFloat = headerHeight
         static let indicatorHeight: CGFloat = 10
     }
 }
@@ -120,49 +115,32 @@ struct FeaturedInfoOverlay: View {
     let safeArea: EdgeInsets
 
     var body: some View {
-        VStack(alignment: .leading) {
-            Text(show.title)
-                .textStyle(appTheme.typography.headlineLarge)
-                .foregroundStyle(.appOnSurface)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .center)
+        VStack(spacing: 0) {
+            ShowLogoView(title: show.title, logoUrl: show.logoUrl)
+                .frame(maxWidth: DiscoverFeaturedContent.CarouselConstants.headerHeight)
 
-            if let overview = show.overview {
-                Text(overview)
-                    .textStyle(appTheme.typography.bodyLarge)
-                    .foregroundStyle(.appOnSurface.opacity(0.9))
-                    .multilineTextAlignment(.leading)
-                    .lineLimit(4)
+            VStack {
+                if let overview = show.overview {
+                    Text(overview)
+                        .textStyle(appTheme.typography.bodyLarge)
+                        .foregroundStyle(.appOnSurface.opacity(0.9))
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(4)
+                }
             }
-
-            Color.clear
-                .frame(height: DiscoverFeaturedContent.CarouselConstants.indicatorHeight)
-                .padding(.top, appTheme.spacing.xSmall)
+            .padding(.horizontal, appTheme.spacing.medium)
+            .padding(.top, appTheme.spacing.xSmall)
+            .padding(.bottom, appTheme.spacing.medium + DiscoverFeaturedContent.CarouselConstants.indicatorHeight + appTheme.spacing.xSmall)
+            .frame(
+                maxWidth: .infinity,
+                minHeight: DiscoverFeaturedContent.CarouselConstants.headerHeight * (1 - GlassHeaderDefaults.logoBottom),
+                alignment: .top
+            )
         }
         .modifier(fade)
-        .padding(.horizontal)
         .padding(.leading, safeArea.leading)
         .padding(.trailing, safeArea.trailing)
-        .padding(.bottom, appTheme.spacing.medium)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .allowsHitTesting(false)
-        .background(
-            LinearGradient(
-                stops: [
-                    .init(color: appTheme.colors.background, location: 0),
-                    .init(color: appTheme.colors.background, location: 0.3),
-                    .init(color: appTheme.colors.background.opacity(0.9), location: 0.5),
-                    .init(color: appTheme.colors.background.opacity(0.7), location: 0.65),
-                    .init(color: appTheme.colors.background.opacity(0.4), location: 0.8),
-                    .init(color: .clear, location: 1.0),
-                ],
-                startPoint: .bottom,
-                endPoint: .top
-            )
-            .padding(.top, -120)
-            .ignoresSafeArea(.container, edges: .horizontal)
-            .allowsHitTesting(false)
-        )
     }
 }
 
@@ -200,6 +178,36 @@ struct FeaturedInfoOverlay: View {
     ScrollView {
         DiscoverFeaturedContent(
             shows: sampleShows,
+            currentIndex: .constant(0),
+            onShowClicked: { _ in },
+            onIndexChanged: { _ in }
+        )
+    }
+    .appPreview()
+}
+
+#Preview("Featured - Logo") {
+    featuredPreview(logoUrl: "https://image.tmdb.org/t/p/w500/wheCC4cPW4dQ1fNZzBsZ5BBbsUJ.png")
+}
+
+#Preview("Featured - Title") {
+    featuredPreview(logoUrl: nil)
+}
+
+private func featuredPreview(logoUrl: String?) -> some View {
+    ScrollView {
+        DiscoverFeaturedContent(
+            shows: [
+                SwiftShow(
+                    showId: 1,
+                    title: "Arcane",
+                    posterUrl: nil,
+                    inLibrary: false,
+                    overview: "Two sisters fight on rival sides of a war between the cities of Piltover and Zaun.",
+                    logoUrl: logoUrl,
+                    headerImageUrl: "https://image.tmdb.org/t/p/w780/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg"
+                ),
+            ],
             currentIndex: .constant(0),
             onShowClicked: { _ in },
             onIndexChanged: { _ in }

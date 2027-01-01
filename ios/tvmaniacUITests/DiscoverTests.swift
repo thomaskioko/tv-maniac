@@ -225,6 +225,16 @@ final class DiscoverTests: XCTestCase {
         try awaitSettledPage(in: app, expecting: "the page of its title")
     }
 
+    func test_Discover_OpensShowDetailsGivenATapOnTheLogoOfTheHero() throws {
+        let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"])
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        let title = try awaitSettledPage(in: app, expecting: "the first page")
+
+        featuredPager(in: app).staticTexts[title].firstMatch.tap()
+
+        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+    }
+
     func test_Discover_FeaturedCarouselOpensOnTheLastPageAfterARelaunch() throws {
         let app = XCUIApplication.launchTvManiac(environment: ["TVMANIAC_DISABLE_ANIMATIONS": "0"])
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
