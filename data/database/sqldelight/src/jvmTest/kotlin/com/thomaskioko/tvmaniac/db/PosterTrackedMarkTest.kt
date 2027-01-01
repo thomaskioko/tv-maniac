@@ -111,6 +111,12 @@ class PosterTrackedMarkTest {
 
     @Test
     fun `should mark a watched show as tracked and a dropped show as not tracked given similar shows`() {
+        insertShow(id = 3L, tmdbId = 103L, name = "Open Show")
+        driver.execute(
+            identifier = null,
+            sql = "INSERT INTO tvshow_external_id (show_id, provider, external_id) VALUES (3, 'TRAKT', '900')",
+            parameters = 0,
+        )
         listOf(1L to 101L, 2L to 102L).forEach { (showId, tmdbId) ->
             driver.execute(
                 identifier = null,
@@ -119,7 +125,7 @@ class PosterTrackedMarkTest {
             )
         }
 
-        database.similarShowsQueries.similarShows(Id(900L)).executeAsList()
+        database.similarShowsQueries.similarShows(Id(103L)).executeAsList()
             .associate { it.show_id.id to it.in_library } shouldBe expectedMarks
     }
 

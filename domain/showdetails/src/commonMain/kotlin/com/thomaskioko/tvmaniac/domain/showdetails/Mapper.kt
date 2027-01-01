@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.domain.showdetails
 
+import com.thomaskioko.tvmaniac.db.RecommendedShows
 import com.thomaskioko.tvmaniac.db.SelectByShowId
 import com.thomaskioko.tvmaniac.db.ShowCast
 import com.thomaskioko.tvmaniac.db.ShowCrew
@@ -37,6 +38,17 @@ internal fun List<ShowCrew>.toCrewList(): List<CrewMember> =
     }
 
 internal fun List<SimilarShows>.toSimilarShowList(): List<Show> =
+    map {
+        Show(
+            showId = it.show_id.id,
+            title = it.name,
+            posterImageUrl = it.poster_path,
+            backdropImageUrl = it.backdrop_path,
+            isInLibrary = it.in_library == 1L,
+        )
+    }
+
+internal fun List<RecommendedShows>.toRecommendedShowList(): List<Show> =
     map {
         Show(
             showId = it.show_id.id,

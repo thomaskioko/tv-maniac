@@ -150,35 +150,35 @@
    "sha256": "fe222a8e53061b6827d66efc4a71dc4c60bab4ad9c26538ae668a5e9c32436ac",
    "url": "https://repo1.maven.org/maven2/app/cash/sqldelight/sqlite-3-30-dialect/2.3.2/sqlite-3-30-dialect-2.3.2.jar"
   },
-  "co.touchlab.crashkios:core-iosarm64:0.9.0:core.klib": {
-   "file": "core.klib",
-   "sha256": "4ac51ad0c161c978b9c77d76f20db981f8ca6ee493168d2632a23e64b4a2ad6e",
-   "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/core-iosarm64/0.9.0/core-iosarm64-0.9.0.klib"
+  "co.touchlab.crashkios:core-iosarm64:0.10.1:core-iosArm64Main-0.10.1.klib": {
+   "file": "core-iosArm64Main-0.10.1.klib",
+   "sha256": "33f18acd8a395f1af09fcf4bc71bc965d820fc475b340357bf691c5af316d559",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/core-iosarm64/0.10.1/core-iosarm64-0.10.1.klib"
   },
-  "co.touchlab.crashkios:core-iossimulatorarm64:0.9.0:core.klib": {
-   "file": "core.klib",
-   "sha256": "f58ae6737729aa5038a3d9b297f4494b79c174126c6252b6dfa81e624c7c4170",
-   "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/core-iossimulatorarm64/0.9.0/core-iossimulatorarm64-0.9.0.klib"
+  "co.touchlab.crashkios:core-iossimulatorarm64:0.10.1:core-iosSimulatorArm64Main-0.10.1.klib": {
+   "file": "core-iosSimulatorArm64Main-0.10.1.klib",
+   "sha256": "945e25ed6aaeb0b97472ed0e988e4e2f7219e5021a35d11ebae185fa5dfda0ed",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/core-iossimulatorarm64/0.10.1/core-iossimulatorarm64-0.10.1.klib"
   },
-  "co.touchlab.crashkios:crashlytics-iosarm64:0.9.0:crashlytics-cinterop-crashlytics.klib": {
-   "file": "crashlytics-cinterop-crashlytics.klib",
-   "sha256": "c3db9d84ff6666f0beeffed51bb7d5138418e7a84f42648a21c94aacced9dfd3",
-   "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/crashlytics-iosarm64/0.9.0/crashlytics-iosarm64-0.9.0-cinterop-crashlytics.klib"
+  "co.touchlab.crashkios:crashlytics-iosarm64:0.10.1:crashlytics-iosArm64Cinterop-crashlyticsMain-0.10.1.klib": {
+   "file": "crashlytics-iosArm64Cinterop-crashlyticsMain-0.10.1.klib",
+   "sha256": "2d676ee7c1363df3ae9e401f2014cad57b3fd461fb8ede62df2b8b65712b1312",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/crashlytics-iosarm64/0.10.1/crashlytics-iosarm64-0.10.1-cinterop-crashlytics.klib"
   },
-  "co.touchlab.crashkios:crashlytics-iosarm64:0.9.0:crashlytics.klib": {
-   "file": "crashlytics.klib",
-   "sha256": "506654e428eace3145c477ac096dc0b6075270308c005f9eb24f2e9692292800",
-   "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/crashlytics-iosarm64/0.9.0/crashlytics-iosarm64-0.9.0.klib"
+  "co.touchlab.crashkios:crashlytics-iosarm64:0.10.1:crashlytics-iosArm64Main-0.10.1.klib": {
+   "file": "crashlytics-iosArm64Main-0.10.1.klib",
+   "sha256": "ca8878f292307ca5432cb2dba2ac66e4bf5b806821443a57223c7880cbfa0602",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/crashlytics-iosarm64/0.10.1/crashlytics-iosarm64-0.10.1.klib"
   },
-  "co.touchlab.crashkios:crashlytics-iossimulatorarm64:0.9.0:crashlytics-cinterop-crashlytics.klib": {
-   "file": "crashlytics-cinterop-crashlytics.klib",
-   "sha256": "f3f6e1d85e3a95911bafbda00e9fe541f79bbaca00fa21efc6cf79dfbd3071f3",
-   "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/crashlytics-iossimulatorarm64/0.9.0/crashlytics-iossimulatorarm64-0.9.0-cinterop-crashlytics.klib"
+  "co.touchlab.crashkios:crashlytics-iossimulatorarm64:0.10.1:crashlytics-iosSimulatorArm64Cinterop-crashlyticsMain-0.10.1.klib": {
+   "file": "crashlytics-iosSimulatorArm64Cinterop-crashlyticsMain-0.10.1.klib",
+   "sha256": "7df42c63466437ef55979d4f066378a0a63e4134e630cc304ebb9f56935ae486",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/crashlytics-iossimulatorarm64/0.10.1/crashlytics-iossimulatorarm64-0.10.1-cinterop-crashlytics.klib"
   },
-  "co.touchlab.crashkios:crashlytics-iossimulatorarm64:0.9.0:crashlytics.klib": {
-   "file": "crashlytics.klib",
-   "sha256": "4a5ff1998c38b73ed76abdedc7d247f1e270d44e3825e530cd88664e94e260b1",
-   "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/crashlytics-iossimulatorarm64/0.9.0/crashlytics-iossimulatorarm64-0.9.0.klib"
+  "co.touchlab.crashkios:crashlytics-iossimulatorarm64:0.10.1:crashlytics-iosSimulatorArm64Main-0.10.1.klib": {
+   "file": "crashlytics-iosSimulatorArm64Main-0.10.1.klib",
+   "sha256": "fb7195ad7da03851cca2097e053eb6b216c635ad4a22956003c43c0f185a22cf",
+   "url": "https://repo1.maven.org/maven2/co/touchlab/crashkios/crashlytics-iossimulatorarm64/0.10.1/crashlytics-iossimulatorarm64-0.10.1.klib"
   },
   "co.touchlab:kermit-core-iosarm64:2.2.1:kermit-core-iosArm64Cinterop-os_logMain-2.2.1.klib": {
    "file": "kermit-core-iosArm64Cinterop-os_logMain-2.2.1.klib",
@@ -991,7 +991,7 @@
    "url": "https://repo1.maven.org/maven2/org/mobilenativefoundation/store/store5-iossimulatorarm64/5.1.0-beta01/store5-iossimulatorarm64-5.1.0-beta01.klib"
   }
  },
- "inputs_sha256": "51987e158dc5d36dae7abdb4865f7852065e68bee0f9e10a642e6578fc7c3ccc",
+ "inputs_sha256": "8d9ed2f37c7b62a1c4d3b182497a6238e553864d5fc0efa94e18a629dbda36e0",
  "platforms": {
   "ios_arm64": {
    "androidx.annotation:annotation": {
@@ -1186,17 +1186,17 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "0.9.0"
+    "version": "0.10.1"
    },
    "co.touchlab.crashkios:core-iosarm64": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "co.touchlab.crashkios:core-iosarm64:0.9.0:core.klib"
+     "co.touchlab.crashkios:core-iosarm64:0.10.1:core-iosArm64Main-0.10.1.klib"
     ],
     "runtime_deps": [],
-    "version": "0.9.0"
+    "version": "0.10.1"
    },
    "co.touchlab.crashkios:crashlytics": {
     "deps": [
@@ -1204,7 +1204,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "0.9.0"
+    "version": "0.10.1"
    },
    "co.touchlab.crashkios:crashlytics-iosarm64": {
     "deps": [
@@ -1213,11 +1213,11 @@
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "co.touchlab.crashkios:crashlytics-iosarm64:0.9.0:crashlytics-cinterop-crashlytics.klib",
-     "co.touchlab.crashkios:crashlytics-iosarm64:0.9.0:crashlytics.klib"
+     "co.touchlab.crashkios:crashlytics-iosarm64:0.10.1:crashlytics-iosArm64Cinterop-crashlyticsMain-0.10.1.klib",
+     "co.touchlab.crashkios:crashlytics-iosarm64:0.10.1:crashlytics-iosArm64Main-0.10.1.klib"
     ],
     "runtime_deps": [],
-    "version": "0.9.0"
+    "version": "0.10.1"
    },
    "co.touchlab:kermit": {
     "deps": [
@@ -2499,17 +2499,17 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "0.9.0"
+    "version": "0.10.1"
    },
    "co.touchlab.crashkios:core-iossimulatorarm64": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "co.touchlab.crashkios:core-iossimulatorarm64:0.9.0:core.klib"
+     "co.touchlab.crashkios:core-iossimulatorarm64:0.10.1:core-iosSimulatorArm64Main-0.10.1.klib"
     ],
     "runtime_deps": [],
-    "version": "0.9.0"
+    "version": "0.10.1"
    },
    "co.touchlab.crashkios:crashlytics": {
     "deps": [
@@ -2517,7 +2517,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "0.9.0"
+    "version": "0.10.1"
    },
    "co.touchlab.crashkios:crashlytics-iossimulatorarm64": {
     "deps": [
@@ -2526,11 +2526,11 @@
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "co.touchlab.crashkios:crashlytics-iossimulatorarm64:0.9.0:crashlytics-cinterop-crashlytics.klib",
-     "co.touchlab.crashkios:crashlytics-iossimulatorarm64:0.9.0:crashlytics.klib"
+     "co.touchlab.crashkios:crashlytics-iossimulatorarm64:0.10.1:crashlytics-iosSimulatorArm64Cinterop-crashlyticsMain-0.10.1.klib",
+     "co.touchlab.crashkios:crashlytics-iossimulatorarm64:0.10.1:crashlytics-iosSimulatorArm64Main-0.10.1.klib"
     ],
     "runtime_deps": [],
-    "version": "0.9.0"
+    "version": "0.10.1"
    },
    "co.touchlab:kermit": {
     "deps": [

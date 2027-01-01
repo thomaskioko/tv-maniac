@@ -51,6 +51,7 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         mockHandler.stubEndpoint(Endpoints.Tmdb.SeasonDetailsS1)
         mockHandler.stubEndpoint(Endpoints.Tmdb.SeasonDetailsS2)
         mockHandler.stubEndpoint(Endpoints.Tmdb.WatchProviders)
+        mockHandler.stubEndpoint(Endpoints.Tmdb.RecommendedShows)
     }
 
     public fun stubPersonName(personId: Long, name: String) {
@@ -163,6 +164,7 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         mockHandler.stubEndpoint(Endpoints.PublicCatalog.ShowSeasons)
         mockHandler.stubTmdbShowDetailsPattern()
         mockHandler.stubEndpoint(Endpoints.Tmdb.WatchProviders)
+        mockHandler.stubEndpoint(Endpoints.Tmdb.RecommendedShows)
 
         stubShowsFrom(Endpoints.Trakt.UsersMeWatchlistShows.successFixture)
         stubShowsFrom(Endpoints.Trakt.SyncWatchedShows.successFixture)
