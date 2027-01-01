@@ -18,6 +18,10 @@ graph TB
     direction TB
     :core:connectivity:api[api]:::multiplatform
   end
+  subgraph :core:locale
+    direction TB
+    :core:locale:api[api]:::multiplatform
+  end
   subgraph :core:logger
     direction TB
     :core:logger:api[api]:::multiplatform
@@ -55,6 +59,7 @@ graph TB
   :data:watchproviders:api --> :data:database:sqldelight
   :data:watchproviders:implementation --> :api:tmdb:api
   :data:watchproviders:implementation --> :core:base
+  :data:watchproviders:implementation --> :core:locale:api
   :data:watchproviders:implementation --> :core:util:api
   :data:watchproviders:implementation --> :data:database:sqldelight
   :data:watchproviders:implementation --> :data:request-manager:api

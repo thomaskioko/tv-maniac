@@ -23,4 +23,6 @@ public class DefaultLocaleProvider(
     override fun getPreferredLocales(): Flow<List<String>> {
         return platformLocaleProvider.getPreferredLocales()
     }
+
+    override fun getCountryCode(): String? = platformLocaleProvider.getCountryCode()
 }

@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.data.watchproviders.implementation
 import com.thomaskioko.tvmaniac.data.watchproviders.api.WatchProviderDao
 import com.thomaskioko.tvmaniac.data.watchproviders.api.WatchProviderRepository
 import com.thomaskioko.tvmaniac.db.WatchProvidersByShowId
+import com.thomaskioko.tvmaniac.locale.api.LocaleProvider
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
@@ -15,6 +16,7 @@ import org.mobilenativefoundation.store.store5.impl.extensions.get
 public class DefaultWatchProviderRepository(
     private val store: WatchProvidersStore,
     private val dao: WatchProviderDao,
+    private val localeProvider: LocaleProvider,
 ) : WatchProviderRepository {
 
     override suspend fun fetchWatchProviders(showId: Long, forceRefresh: Boolean) {
@@ -25,5 +27,5 @@ public class DefaultWatchProviderRepository(
     }
 
     override fun observeWatchProviders(showId: Long): Flow<List<WatchProvidersByShowId>> =
-        dao.observeWatchProvidersByShowId(showId, WATCH_COUNTRY)
+        dao.observeWatchProvidersByShowId(showId, localeProvider.watchCountry())
 }
