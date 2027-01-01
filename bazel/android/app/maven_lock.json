@@ -1857,8 +1857,8 @@
     "extension": "aar",
     "group": "com.google.android.gms",
     "module": "play-services-basement",
-    "sha256": "c6ed7236b1b3ce0296b508a5c0a09108fd52d83559d35cad2639505cd04ab255",
-    "version": "18.9.0"
+    "sha256": "859963500c141053043e6b02ff3065609184078d8c72799f4d162058be52fff8",
+    "version": "18.10.0"
   },
   {
     "deps": [
@@ -1867,8 +1867,8 @@
     "extension": "aar",
     "group": "com.google.android.gms",
     "module": "play-services-tasks",
-    "sha256": "e3f7666ca0532142ab7c0c3f4e2dbf34113d590c3542845ce03ce79ea6b83d29",
-    "version": "18.4.0"
+    "sha256": "e8e3a012e50209f80ce2d988ad3b31927d20fee155d0b6538859bc0d903673d2",
+    "version": "18.4.1"
   },
   {
     "deps": [],
@@ -1881,23 +1881,25 @@
   {
     "deps": [
       "com_google_android_gms_play_services_basement",
-      "com_google_firebase_firebase_measurement_connector"
+      "com_google_firebase_firebase_measurement_connector",
+      "org_jetbrains_kotlin_kotlin_stdlib_jdk8"
     ],
     "extension": "aar",
     "group": "com.google.firebase",
     "module": "firebase-abt",
-    "sha256": "28d12e9e40c7a4930d784abde033831f7d17b7fb6c1e47eacd5a201391625e88",
-    "version": "21.1.1"
+    "sha256": "88cc0a0df2480d25d9afa06cf6131412157efd06a6dffe09d3db5dd94598f4c2",
+    "version": "24.0.0"
   },
   {
     "deps": [
-      "javax_inject_javax_inject"
+      "javax_inject_javax_inject",
+      "org_jetbrains_kotlin_kotlin_stdlib"
     ],
     "extension": "jar",
     "group": "com.google.firebase",
     "module": "firebase-annotations",
-    "sha256": "f80305e6f7b5d111278d4df9504f51f7230e06c6457a0fa7c16e236c7613cc71",
-    "version": "17.0.0"
+    "sha256": "cdb20e14f4f77463f6bb6d339cf95efe132a4196eb9592bf3c4dc83856e2670d",
+    "version": "18.0.0"
   },
   {
     "deps": [
@@ -1914,8 +1916,8 @@
     "extension": "aar",
     "group": "com.google.firebase",
     "module": "firebase-common",
-    "sha256": "877c5ff39da0932ac9ecdc23471cbfc4bd48b67167f3f695766e970f531c0780",
-    "version": "22.2.1"
+    "sha256": "f8595dd404aa37bb4a92824ffd7b0325428432079ce4908ea3f97af1c6b33f0f",
+    "version": "23.0.0"
   },
   {
     "deps": [
@@ -1926,8 +1928,8 @@
     "extension": "aar",
     "group": "com.google.firebase",
     "module": "firebase-components",
-    "sha256": "5d79597f7774b2f68ad57e91c2592e89ecef4d09a5f1c5c03c75f573f00cb3e4",
-    "version": "19.0.0"
+    "sha256": "1a39e0a88fe34ee4c911cb10da88488c487714692cbdfacac6015ddeffa0029b",
+    "version": "20.0.0"
   },
   {
     "deps": [
@@ -1946,19 +1948,20 @@
     "extension": "aar",
     "group": "com.google.firebase",
     "module": "firebase-config",
-    "sha256": "21b1e24a22a38d52ecca56d89e2ad1e4c4b64268c61d9b17772b73a4693f5335",
-    "version": "23.1.0"
+    "sha256": "dc41d1529c67ca0e16190de5de61deec5e1cc37383eeb36e5c486641c2781672",
+    "version": "24.0.2"
   },
   {
     "deps": [
+      "androidx_annotation_annotation_jvm",
       "com_google_firebase_firebase_encoders",
       "com_google_firebase_firebase_encoders_json"
     ],
     "extension": "aar",
     "group": "com.google.firebase",
     "module": "firebase-config-interop",
-    "sha256": "6dbb0cf1c46e45fdf03bfe672ba7483360bba700f00f0e64717f700f798a7f1f",
-    "version": "16.0.1"
+    "sha256": "18ad9f2617660ce6effc4e872dc39c4751a438ca91bd28cd8ee507db9a064df1",
+    "version": "17.0.0"
   },
   {
     "deps": [
@@ -2006,20 +2009,20 @@
     "extension": "jar",
     "group": "com.google.firebase",
     "module": "firebase-encoders",
-    "sha256": "282a5a703f9b7eb56508dde97ea918e95d73318b157050f457f7a86dca750150",
-    "version": "17.0.0"
+    "sha256": "2f2badbf47d46a3812084f535ad6df378392c6320376bcb846b98a8351ec0f48",
+    "version": "18.0.0"
   },
   {
     "deps": [
       "androidx_annotation_annotation_jvm",
       "com_google_firebase_firebase_encoders",
-      "org_jetbrains_kotlin_kotlin_stdlib_jdk8"
+      "org_jetbrains_kotlin_kotlin_stdlib"
     ],
     "extension": "aar",
     "group": "com.google.firebase",
     "module": "firebase-encoders-json",
-    "sha256": "4a742b9f3ef681cdd5367e0a07b6e676a08349c6e6e214c1851498879310b2f6",
-    "version": "18.0.1"
+    "sha256": "f72d65dfd4a6f3850ac93cacf720433adbe932179884455fa7c5dd5db5a475c4",
+    "version": "19.0.0"
   },
   {
     "deps": [
@@ -2045,8 +2048,8 @@
     "extension": "aar",
     "group": "com.google.firebase",
     "module": "firebase-installations",
-    "sha256": "3a561cba4bce00fa6ff515857ccc9d5550bc1ee239549799a091486137c2f3da",
-    "version": "19.1.2"
+    "sha256": "30b9c50a81e706bbe7fcac0f112a11cb151afd74f339b522631b8fd2b485e82e",
+    "version": "20.0.0"
   },
   {
     "deps": [
@@ -2056,8 +2059,8 @@
     "extension": "aar",
     "group": "com.google.firebase",
     "module": "firebase-installations-interop",
-    "sha256": "8d8f643fdee27700c4cc865b38c6fe834a9e3f569e4eaa219ba3567dae794276",
-    "version": "17.3.0"
+    "sha256": "fab7f3633204dd1c889a2ea419bfc1937e0e3766aae236a4b9d3c665d59765eb",
+    "version": "18.0.0"
   },
   {
     "deps": [
@@ -2596,8 +2599,8 @@
     "extension": "jar",
     "group": "org.jetbrains.kotlin",
     "module": "kotlin-stdlib-jdk7",
-    "sha256": "b7979a7aac94055f0d9f1fd3b47ce5ffe1cb6032a842ba9fbe7186f085289178",
-    "version": "1.9.0"
+    "sha256": "966846172e1052cb5b34d7b34647a64799b33f6da816509f7825c56f55895234",
+    "version": "2.1.21"
   },
   {
     "deps": [
@@ -2607,8 +2610,8 @@
     "extension": "jar",
     "group": "org.jetbrains.kotlin",
     "module": "kotlin-stdlib-jdk8",
-    "sha256": "a59fa24fdf1ffb594baecdbf0fd10010f977cea10236d487fe3464977a7377fa",
-    "version": "1.9.0"
+    "sha256": "87b4f956de27401446227e474ac7a31acff0d0a8087160c54288c1e6f46a67e6",
+    "version": "2.1.21"
   },
   {
     "deps": [
