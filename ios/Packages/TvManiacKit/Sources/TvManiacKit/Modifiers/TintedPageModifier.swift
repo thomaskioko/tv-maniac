@@ -20,7 +20,9 @@ extension PageColors {
             PageColors(
                 background: Color(argb: tint.background),
                 surface: Color(argb: tint.surface),
-                surfaceVariant: Color(argb: tint.surfaceVariant)
+                surfaceVariant: Color(argb: tint.surfaceVariant),
+                pill: Color(argb: tint.pill),
+                onPill: Color(argb: tint.onPill)
             )
         }
     }

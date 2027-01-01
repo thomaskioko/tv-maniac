@@ -257,15 +257,23 @@ final class TintedPageTest: XCTestCase {
             buttonBackground: colors[16], onButtonBackground: colors[17], success: colors[18], onSuccess: colors[19],
             syncing: colors[20], grey: colors[21], scrim: colors[22], onScrim: colors[23]
         )
-        let page = PageColors(background: .testPage, surface: .testBackdrop, surfaceVariant: .testPage)
+        let page = PageColors(
+            background: .testPage,
+            surface: .testBackdrop,
+            surfaceVariant: .testPage,
+            pill: .testBackdrop,
+            onPill: .testPage
+        )
 
         let tinted = theme.withPageColors(page)
 
         XCTAssertEqual(tinted.background, page.background)
         XCTAssertEqual(tinted.surface, page.surface)
         XCTAssertEqual(tinted.surfaceVariant, page.surfaceVariant)
+        XCTAssertEqual(tinted.pill, page.pill)
+        XCTAssertEqual(tinted.onPill, page.onPill)
         let others = zip(Mirror(reflecting: theme).children, Mirror(reflecting: tinted).children)
-            .filter { !["background", "surface", "surfaceVariant"].contains($0.0.label) }
+            .filter { !["background", "surface", "surfaceVariant", "pill", "onPill"].contains($0.0.label) }
         XCTAssertEqual(others.count, 21)
         for (before, after) in others {
             XCTAssertEqual(before.value as? Color, after.value as? Color, before.label ?? "")

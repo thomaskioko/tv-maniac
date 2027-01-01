@@ -13,12 +13,12 @@ public struct ChipView: View {
     @Environment(\.appTheme) private var theme
     private let label: String
     private let isSelected: Bool
-    private let action: () -> Void
+    private let action: (() -> Void)?
 
     public init(
         label: String,
         isSelected: Bool = false,
-        action: @escaping () -> Void = {}
+        action: (() -> Void)? = nil
     ) {
         self.label = label
         self.isSelected = isSelected
@@ -26,15 +26,21 @@ public struct ChipView: View {
     }
 
     public var body: some View {
-        Button(action: action) {
+        Button(action: action ?? {}) {
             Text(label)
                 .textStyle(theme.typography.bodyMedium)
-                .foregroundStyle(.appSecondary)
+                .foregroundStyle(theme.colors.onPill ?? theme.colors.secondary)
                 .padding(.horizontal, theme.spacing.small)
                 .padding(.vertical, theme.spacing.xSmall)
-                .background(.appSecondary.opacity(isSelected ? 0.24 : 0.08))
+                .background(theme.colors.pill ?? theme.colors.secondary.opacity(isSelected ? 0.24 : 0.08))
                 .cornerRadius(theme.shapes.small)
+                .overlay(
+                    RoundedRectangle(cornerRadius: theme.shapes.small)
+                        .strokeBorder(isSelected ? theme.colors.onPill ?? .clear : .clear)
+                )
         }
+        .accessibilityRemoveTraits(action == nil ? .isButton : [])
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

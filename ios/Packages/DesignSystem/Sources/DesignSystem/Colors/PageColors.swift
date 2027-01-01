@@ -4,11 +4,15 @@ public struct PageColors: Equatable, Sendable {
     public let background: Color
     public let surface: Color
     public let surfaceVariant: Color
+    public let pill: Color?
+    public let onPill: Color?
 
-    public init(background: Color, surface: Color, surfaceVariant: Color) {
+    public init(background: Color, surface: Color, surfaceVariant: Color, pill: Color? = nil, onPill: Color? = nil) {
         self.background = background
         self.surface = surface
         self.surfaceVariant = surfaceVariant
+        self.pill = pill
+        self.onPill = onPill
     }
 }
 
@@ -38,7 +42,9 @@ public extension TvManiacColorScheme {
             syncing: syncing,
             grey: grey,
             scrim: scrim,
-            onScrim: onScrim
+            onScrim: onScrim,
+            pill: page.pill,
+            onPill: page.onPill
         )
     }
 }

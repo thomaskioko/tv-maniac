@@ -25,6 +25,8 @@ public struct TvManiacColorScheme {
     public let grey: Color
     public let scrim: Color
     public let onScrim: Color
+    public let pill: Color?
+    public let onPill: Color?
 
     public init(
         primary: Color,
@@ -50,7 +52,9 @@ public struct TvManiacColorScheme {
         syncing: Color = Color(hex: "CC5500"),
         grey: Color = Color(hex: "808080"),
         scrim: Color = .black,
-        onScrim: Color = .white
+        onScrim: Color = .white,
+        pill: Color? = nil,
+        onPill: Color? = nil
     ) {
         self.primary = primary
         self.primaryContainer = primaryContainer
@@ -76,6 +80,8 @@ public struct TvManiacColorScheme {
         self.grey = grey
         self.scrim = scrim
         self.onScrim = onScrim
+        self.pill = pill
+        self.onPill = onPill
     }
 }
 
