@@ -2,50 +2,50 @@ package com.thomaskioko.tvmaniac.discover.ui.component
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import com.thomaskioko.tvmaniac.compose.components.ExpandingText
+import com.thomaskioko.tvmaniac.compose.components.GlassHeaderDefaults
 import com.thomaskioko.tvmaniac.compose.components.ParallaxCarouselImage
+import com.thomaskioko.tvmaniac.compose.components.ShowLogo
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.util.LocalAutoAdvanceEnabled
 import com.thomaskioko.tvmaniac.discover.presenter.model.DiscoverShow
 import com.thomaskioko.tvmaniac.discover.ui.discoverFeaturedContentSuccess
+import com.thomaskioko.tvmaniac.discover.ui.discoverShow
 import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -99,14 +99,16 @@ internal fun PosterCardsPager(
             ParallaxCarouselImage(
                 state = pagerState,
                 currentPage = currentPage,
-                imageUrl = currentShow.posterImageUrl,
+                imageUrl = currentShow.headerImageUrl,
                 modifier = Modifier
                     .testTag(DiscoverTestTags.featuredShowItem(currentShow.showId))
                     .clickable(onClick = { memoizedOnClick(currentShow.showId) }),
             ) {
                 ShowCardOverlay(
                     title = currentShow.title,
+                    logoUrl = currentShow.logoImageUrl,
                     overview = currentShow.overView,
+                    pageHeight = pagerHeight,
                 )
             }
         }
@@ -155,52 +157,33 @@ internal fun PosterCardsPager(
 @Composable
 private fun ShowCardOverlay(
     title: String,
+    logoUrl: String?,
     overview: String?,
+    pageHeight: Dp,
 ) {
-    val background = MaterialTheme.colorScheme.background
-    val brush = remember(background) {
-        Brush.verticalGradient(
-            listOf(
-                Color.Transparent,
-                background.copy(alpha = 0.4f),
-                background.copy(alpha = 0.7f),
-                background.copy(alpha = 0.8f),
-                background.copy(alpha = 0.9f),
-                background,
-            ),
-        )
-    }
-
-    Box(
+    Column(
         modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.BottomCenter,
+        verticalArrangement = Arrangement.Bottom,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Box(modifier = Modifier.widthIn(max = pageHeight)) {
+            ShowLogo(title = title, logoUrl = logoUrl)
+        }
+
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(220.dp)
-                .background(brush),
-        )
-
-        Column(
-            modifier = Modifier
-                .offset(y = -TvManiacSpacing.large)
-                .padding(TvManiacSpacing.medium),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .heightIn(min = pageHeight * (1f - GlassHeaderDefaults.LogoBottom))
+                .padding(
+                    start = TvManiacSpacing.medium,
+                    top = TvManiacSpacing.xSmall,
+                    end = TvManiacSpacing.medium,
+                    bottom = TvManiacSpacing.xLarge,
+                ),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
-            )
-
-            Spacer(modifier = Modifier.height(TvManiacSpacing.xSmall))
-
             overview?.let {
                 ExpandingText(
-                    text = overview,
+                    text = it,
                     textStyle = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
                 )
@@ -216,6 +199,23 @@ internal fun DiscoverHeaderContentPreview() {
     val pagerState = rememberPagerState(pageCount = { 5 })
     DiscoverHeaderContent(
         showList = discoverFeaturedContentSuccess.featuredShows,
+        pagerState = pagerState,
+        onShowClicked = {},
+    )
+}
+
+@ThemePreviews
+@PreviewWrapper(TvManiacPreviewWrapperProvider::class)
+@Composable
+private fun DiscoverHeaderContentLogoPreview() {
+    val pagerState = rememberPagerState(pageCount = { 1 })
+    DiscoverHeaderContent(
+        showList = persistentListOf(
+            discoverShow.copy(
+                headerImageUrl = discoverShow.posterImageUrl,
+                logoImageUrl = "/kEl2t3OhXc3Zb9FBh1AuYzRTgZp.png",
+            ),
+        ),
         pagerState = pagerState,
         onShowClicked = {},
     )

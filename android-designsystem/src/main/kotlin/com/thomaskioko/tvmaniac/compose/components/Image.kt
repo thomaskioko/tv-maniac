@@ -110,41 +110,36 @@ public fun ParallaxCarouselImage(
     shape: Shape = RectangleShape,
     overlayContent: @Composable () -> Unit = {},
 ) {
-    val currentPageOffset = calculatePageOffset(state, currentPage)
-    val cardTranslationX = lerp(100f, 0f, 1f - currentPageOffset)
-    val cardScaleX = lerp(0.8f, 1f, 1f - currentPageOffset.absoluteValue.coerceIn(0f, 1f))
     val density = LocalDensity.current
     val screenWidth = with(density) {
         LocalWindowInfo.current.containerSize.width.toDp()
     }
-    val parallaxOffset = currentPageOffset * screenWidth * 2f
 
-    Box(
+    GlassHeader(
+        imageUrl = imageUrl,
         modifier = modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .graphicsLayer {
-                scaleX = cardScaleX
-                translationX = cardTranslationX
-            },
+                val currentPageOffset = calculatePageOffset(state, currentPage)
+                scaleX = lerp(0.8f, 1f, 1f - currentPageOffset.absoluteValue)
+                translationX = lerp(100f, 0f, 1f - currentPageOffset)
+            }
+            .clip(shape),
+        image = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val currentPageOffset = calculatePageOffset(state, currentPage)
+                        val parallaxOffset = currentPageOffset * screenWidth * 2f
+                        translationX = lerp(10f, 0f, 1f - currentPageOffset) + parallaxOffset.value
+                    },
+            ) {
+                PosterPlaceholder()
+                GlassHeaderDefaults.Image(imageUrl)
+            }
+        },
     ) {
-        PosterPlaceholder(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(shape),
-        )
-
-        AsyncImageComposable(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(shape)
-                .graphicsLayer {
-                    translationX = lerp(10f, 0f, 1f - currentPageOffset) + parallaxOffset.value
-                },
-            model = imageUrl,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-        )
-
         overlayContent()
     }
 }

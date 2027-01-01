@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
@@ -95,6 +96,12 @@ internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot<DiscoverRobot
 
     fun assertFeaturedShowDisplayed(traktId: Long) = apply {
         assertDisplayed(DiscoverTestTags.featuredShowItem(traktId))
+    }
+
+    fun assertFeaturedShowTitleDisplayed(traktId: Long, title: String) = apply {
+        awaitMatcherAtLeastOne(
+            hasContentDescription(title) and hasAnyAncestor(hasTestTag(DiscoverTestTags.featuredShowItem(traktId))),
+        )
     }
 
     fun swipeFeaturedPagerLeft() = apply {

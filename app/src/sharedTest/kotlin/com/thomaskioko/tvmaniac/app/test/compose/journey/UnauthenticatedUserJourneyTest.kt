@@ -35,6 +35,7 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
             // Verify featured pager
             .assertFeaturedPagerDisplayed()
             .assertFeaturedShowDisplayed(breakingBadTmdbId)
+            .assertFeaturedShowTitleDisplayed(breakingBadTmdbId, "Breaking Bad")
             .swipeFeaturedPagerLeft()
             .assertFeaturedShowDisplayed(betterCallSaulTmdbId)
             .swipeFeaturedPagerRight()
