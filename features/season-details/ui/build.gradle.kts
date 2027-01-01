@@ -29,5 +29,6 @@ dependencies {
     implementation(libs.moko.resources)
     testImplementation(projects.core.theme.api)
     testImplementation(libs.androidx.activity.base)
+    testImplementation(libs.coil.compose)
     testImplementation(libs.kotest.assertions)
 }

@@ -3,7 +3,6 @@ package com.thomaskioko.tvmaniac.seasondetails.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -60,21 +58,24 @@ import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.CastCard
 import com.thomaskioko.tvmaniac.compose.components.EmptyStateView
 import com.thomaskioko.tvmaniac.compose.components.ExpandingText
+import com.thomaskioko.tvmaniac.compose.components.GlassHeader
+import com.thomaskioko.tvmaniac.compose.components.GlassHeaderDefaults
 import com.thomaskioko.tvmaniac.compose.components.HorizontalOutlinedButton
 import com.thomaskioko.tvmaniac.compose.components.LoadingIndicator
 import com.thomaskioko.tvmaniac.compose.components.PosterCard
+import com.thomaskioko.tvmaniac.compose.components.PosterPlaceholder
 import com.thomaskioko.tvmaniac.compose.components.RefreshCollapsableTopAppBar
 import com.thomaskioko.tvmaniac.compose.components.SheetDragHandle
 import com.thomaskioko.tvmaniac.compose.components.ShowLinearProgressIndicator
 import com.thomaskioko.tvmaniac.compose.components.SnackBarStyle
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
+import com.thomaskioko.tvmaniac.compose.components.TintedPage
 import com.thomaskioko.tvmaniac.compose.components.TvManiacAlertDialog
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBottomSheetScaffold
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.components.TvManiacSnackBarHost
 import com.thomaskioko.tvmaniac.compose.components.actionIconWhen
 import com.thomaskioko.tvmaniac.compose.components.rememberShowAppBarBackground
-import com.thomaskioko.tvmaniac.compose.extensions.contentBackgroundGradient
 import com.thomaskioko.tvmaniac.compose.extensions.copy
 import com.thomaskioko.tvmaniac.compose.theme.ImageDimens
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
@@ -152,98 +153,102 @@ internal fun SeasonDetailsScreen(
     onEpisodeLongPress: (EpisodeDetailsModel) -> Unit = {},
 ) {
     val listState = rememberLazyListState()
+    val sheetColor = MaterialTheme.colorScheme.background
 
-    TvManiacBottomSheetScaffold(
-        modifier = modifier.testTag(SeasonDetailsTestTags.SCREEN_TEST_TAG),
-        showBottomSheet = state.isGalleryVisible,
-        sheetContent = { ImageGalleryContent(imageList = state.seasonImages) },
-        onDismissBottomSheet = { onAction(DismissDialog) },
-        sheetDragHandle = {
-            val title = stringResource(MR.strings.cd_show_images.resourceId, state.seasonName)
-            SheetDragHandle(
-                title = title,
-                imageVector = Icons.Outlined.KeyboardArrowDown,
-                onClick = { onAction(DismissDialog) },
-            )
-        },
-        content = { contentPadding ->
-            Box(Modifier.fillMaxSize()) {
-                if (state.showError) {
-                    LoadErrorView(
-                        message = state.loadError,
-                        onAction = onAction,
-                    )
-                } else {
-                    LazyColumnContent(
-                        seasonDetailsModel = state,
-                        isLoading = state.isRefreshing,
-                        contentPadding = contentPadding,
-                        onAction = onAction,
-                        onEpisodeLongPress = onEpisodeLongPress,
-                        listState = listState,
-                    )
-                }
-
-                var appBarHeight by remember { mutableIntStateOf(0) }
-                val showPinnedProgress by rememberShowAppBarBackground(listState) { appBarHeight }
-
-                Column {
-                    RefreshCollapsableTopAppBar(
-                        modifier = Modifier.onSizeChanged { appBarHeight = it.height },
-                        listState = listState,
-                        title = {
-                            Text(
-                                text = state.seasonName,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        navigationIcon = {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = MR.strings.cd_navigate_back.resolve(LocalContext.current),
-                                tint = MaterialTheme.colorScheme.onBackground,
-                            )
-                        },
-                        navIconModifier = Modifier.testTag(SeasonDetailsTestTags.BACK_BUTTON_TEST_TAG),
-                        actionIcon = actionIconWhen(state.message != null) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onBackground,
-                            )
-                        },
-                        isRefreshing = state.isRefreshing,
-                        onNavIconClicked = { onAction(SeasonDetailsBackClicked) },
-                        onActionIconClicked = { onAction(ReloadSeasonDetails) },
-                    )
-
-                    AnimatedVisibility(
-                        visible = showPinnedProgress,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
-                    ) {
-                        ShowLinearProgressIndicator(
-                            progress = state.watchProgress,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp),
+    TintedPage(imageUrl = state.imageUrl) {
+        TvManiacBottomSheetScaffold(
+            modifier = modifier.testTag(SeasonDetailsTestTags.SCREEN_TEST_TAG),
+            showBottomSheet = state.isGalleryVisible,
+            sheetContainerColor = sheetColor,
+            sheetContent = { ImageGalleryContent(imageList = state.seasonImages) },
+            onDismissBottomSheet = { onAction(DismissDialog) },
+            sheetDragHandle = {
+                val title = stringResource(MR.strings.cd_show_images.resourceId, state.seasonName)
+                SheetDragHandle(
+                    title = title,
+                    imageVector = Icons.Outlined.KeyboardArrowDown,
+                    onClick = { onAction(DismissDialog) },
+                )
+            },
+            content = { contentPadding ->
+                Box(Modifier.fillMaxSize()) {
+                    if (state.showError) {
+                        LoadErrorView(
+                            message = state.loadError,
+                            onAction = onAction,
+                        )
+                    } else {
+                        LazyColumnContent(
+                            seasonDetailsModel = state,
+                            isLoading = state.isRefreshing,
+                            contentPadding = contentPadding,
+                            onAction = onAction,
+                            onEpisodeLongPress = onEpisodeLongPress,
+                            listState = listState,
                         )
                     }
-                }
 
-                TvManiacSnackBarHost(
-                    message = state.message?.message,
-                    messageId = state.message?.id,
-                    style = SnackBarStyle.Error,
-                    onDismiss = { state.message?.let { onAction(SeasonDetailsMessageShown(it.id)) } },
-                )
-            }
-        },
-    )
+                    var appBarHeight by remember { mutableIntStateOf(0) }
+                    val showPinnedProgress by rememberShowAppBarBackground(listState) { appBarHeight }
+
+                    Column {
+                        RefreshCollapsableTopAppBar(
+                            modifier = Modifier.onSizeChanged { appBarHeight = it.height },
+                            listState = listState,
+                            title = {
+                                Text(
+                                    text = state.seasonName,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            navigationIcon = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = MR.strings.cd_navigate_back.resolve(LocalContext.current),
+                                    tint = MaterialTheme.colorScheme.onBackground,
+                                )
+                            },
+                            navIconModifier = Modifier.testTag(SeasonDetailsTestTags.BACK_BUTTON_TEST_TAG),
+                            actionIcon = actionIconWhen(state.message != null) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onBackground,
+                                )
+                            },
+                            isRefreshing = state.isRefreshing,
+                            onNavIconClicked = { onAction(SeasonDetailsBackClicked) },
+                            onActionIconClicked = { onAction(ReloadSeasonDetails) },
+                        )
+
+                        AnimatedVisibility(
+                            visible = showPinnedProgress,
+                            enter = fadeIn(),
+                            exit = fadeOut(),
+                        ) {
+                            ShowLinearProgressIndicator(
+                                progress = state.watchProgress,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp),
+                            )
+                        }
+                    }
+
+                    TvManiacSnackBarHost(
+                        message = state.message?.message,
+                        messageId = state.message?.id,
+                        style = SnackBarStyle.Error,
+                        onDismiss = { state.message?.let { onAction(SeasonDetailsMessageShown(it.id)) } },
+                    )
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -364,25 +369,16 @@ private fun HeaderContent(
 ) {
     val resources = LocalResources.current
 
-    Box(
+    GlassHeader(
+        imageUrl = imageUrl,
         modifier = modifier
             .fillMaxWidth()
-            .height(350.dp)
-            .clipToBounds(),
-        contentAlignment = Alignment.BottomCenter,
+            .height(350.dp),
+        image = {
+            PosterPlaceholder(title = title)
+            GlassHeaderDefaults.Image(imageUrl)
+        },
     ) {
-        PosterCard(
-            imageUrl = imageUrl,
-            title = title,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(contentBackgroundGradient()),
-        )
-
         Row(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -438,11 +434,10 @@ private fun HeaderContent(
             )
         }
 
-        Spacer(modifier = Modifier.height(TvManiacSpacing.medium))
-
         ShowLinearProgressIndicator(
             progress = watchProgress,
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .height(8.dp)
                 .fillMaxWidth(),
         )
@@ -683,6 +678,16 @@ private fun MarkPreviousSeasonsDialog(
         onDismissRequest = onDismiss,
         confirmButtonTestTag = SeasonDetailsTestTags.MARK_PREVIOUS_SEASONS_DIALOG_CONFIRM_BUTTON_TEST_TAG,
         dismissButtonTestTag = SeasonDetailsTestTags.MARK_PREVIOUS_SEASONS_DIALOG_DISMISS_BUTTON_TEST_TAG,
+    )
+}
+
+@ThemePreviews
+@PreviewWrapper(TintedPreviewWrapperProvider::class)
+@Composable
+private fun SeasonDetailScreenTintedPreview() {
+    SeasonDetailsScreen(
+        state = seasonDetailsLoaded,
+        onAction = {},
     )
 }
 

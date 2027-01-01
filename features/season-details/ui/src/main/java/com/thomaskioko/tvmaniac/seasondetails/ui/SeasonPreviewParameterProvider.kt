@@ -1,6 +1,10 @@
 package com.thomaskioko.tvmaniac.seasondetails.ui
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.tooling.preview.PreviewWrapperProvider
+import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.seasondetails.presenter.SeasonDetailsModel
 import com.thomaskioko.tvmaniac.seasondetails.presenter.model.Cast
@@ -94,6 +98,16 @@ internal val seasonDetailsWithCast = seasonDetailsLoaded.copy(
         ),
     ),
 )
+
+internal class TintedPreviewWrapperProvider : PreviewWrapperProvider {
+    @Composable
+    override fun Wrap(content: @Composable () -> Unit) {
+        TvManiacPreviewWrapperProvider().Wrap {
+            val colorScheme = MaterialTheme.colorScheme
+            MaterialTheme(colorScheme = colorScheme.copy(background = colorScheme.secondaryContainer), content = content)
+        }
+    }
+}
 
 internal class SeasonPreviewParameterProvider : PreviewParameterProvider<SeasonDetailsModel> {
     override val values: Sequence<SeasonDetailsModel>
