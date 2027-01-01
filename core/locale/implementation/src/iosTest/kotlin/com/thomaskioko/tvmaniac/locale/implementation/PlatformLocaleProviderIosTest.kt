@@ -6,6 +6,8 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import platform.Foundation.NSLocale
+import platform.Foundation.NSLocaleCountryCode
+import platform.Foundation.componentsFromLocaleIdentifier
 import platform.Foundation.currentLocale
 import platform.Foundation.localeIdentifier
 import kotlin.test.BeforeTest
@@ -22,7 +24,7 @@ class PlatformLocaleProviderIosTest : PlatformLocaleProviderTest() {
 
     @Test
     fun `should return the region of the current locale given a device with a region`() {
-        val region = NSLocale.currentLocale.localeIdentifier.substringBefore('@').substringAfterLast('_')
+        val region = NSLocale.componentsFromLocaleIdentifier(NSLocale.currentLocale.localeIdentifier)[NSLocaleCountryCode]
 
         localeProvider.getCountryCode().shouldNotBeNull() shouldBe region
     }

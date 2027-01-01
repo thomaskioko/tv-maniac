@@ -1,11 +1,11 @@
 package com.thomaskioko.tvmaniac.locale.implementation
 
 import android.content.Context
+import android.content.res.Resources
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -39,11 +39,12 @@ internal class PlatformLocaleProviderAndroidTest : PlatformLocaleProviderTest() 
 
     @Test
     fun should_keep_the_device_country_given_the_app_language_changes_to_french() = runTest {
-        val countryCode = localeProvider.getCountryCode().shouldNotBeNull()
+        val deviceCountry = Resources.getSystem().configuration.locales[0].country
+        localeProvider.getCountryCode() shouldBe deviceCountry
 
         localeProvider.setLocale("fr")
 
-        localeProvider.getCountryCode() shouldBe countryCode
+        localeProvider.getCountryCode() shouldBe deviceCountry
     }
 
     @Test
