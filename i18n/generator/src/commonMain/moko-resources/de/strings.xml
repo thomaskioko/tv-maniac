@@ -201,7 +201,11 @@
     <string name="title_trailer">Trailer</string>
     <string name="title_release">Aktuelle Veröffentlichung</string>
     <string name="title_providers">Wo zu sehen</string>
-    <string name="title_providers_label">Bereitgestellt von JustWatch</string>
+    <string name="title_providers_label">Streaming-Daten von JustWatch</string>
+    <string name="label_watch_offer_stream">Streamen</string>
+    <string name="label_watch_offer_free">Kostenlos</string>
+    <string name="label_watch_offer_ads">Mit Werbung</string>
+    <string name="label_watch_offer_last_two">%1$s oder %2$s</string>
 
     <string name="title_casts">Besetzung</string>
     <string name="title_cast_and_crew">Besetzung &amp; Crew</string>

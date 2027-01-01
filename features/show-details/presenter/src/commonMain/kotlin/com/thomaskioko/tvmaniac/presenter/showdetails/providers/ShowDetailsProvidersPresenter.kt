@@ -14,6 +14,7 @@ import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchWatchProvidersInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveWatchProvidersInteractor
+import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.presenter.showdetails.toProviderModels
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.scope.ShowDetailsChildScope
@@ -39,6 +40,7 @@ public class ShowDetailsProvidersPresenter internal constructor(
     observeWatchProvidersInteractor: ObserveWatchProvidersInteractor,
     private val fetchWatchProvidersInteractor: FetchWatchProvidersInteractor,
     private val accountManager: AccountManager,
+    private val localizer: Localizer,
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
 ) : ComponentContext by componentContext {
@@ -59,7 +61,7 @@ public class ShowDetailsProvidersPresenter internal constructor(
         uiMessageManager.message,
     ) { isLoading, providers, message ->
         ShowDetailsProvidersState(
-            providers = providers.toProviderModels(),
+            providers = providers.toProviderModels(localizer),
             isRefreshing = isLoading,
             message = message,
         )

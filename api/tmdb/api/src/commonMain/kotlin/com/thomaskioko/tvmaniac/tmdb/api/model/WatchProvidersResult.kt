@@ -5,43 +5,22 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 public data class WatchProvidersResult(
-    @SerialName("id") var id: Int,
-    @SerialName("results") var results: Results,
+    @SerialName("id") val id: Int,
+    @SerialName("results") val results: Map<String, CountryWatchProviders> = emptyMap(),
 )
 
 @Serializable
-public data class Results(
-    @SerialName("US") var US: US? = US(),
+public data class CountryWatchProviders(
+    @SerialName("link") val link: String? = null,
+    @SerialName("flatrate") val flatrate: List<WatchProviderEntry> = emptyList(),
+    @SerialName("free") val free: List<WatchProviderEntry> = emptyList(),
+    @SerialName("ads") val ads: List<WatchProviderEntry> = emptyList(),
 )
 
 @Serializable
-public data class US(
-    @SerialName("link") var link: String? = null,
-    @SerialName("flatrate") var flatrate: ArrayList<FlatRate> = arrayListOf(),
-    @SerialName("ads") var ads: ArrayList<Ads> = arrayListOf(),
-    @SerialName("free") var free: ArrayList<Free> = arrayListOf(),
-)
-
-@Serializable
-public data class FlatRate(
-    @SerialName("logo_path") var logoPath: String? = null,
-    @SerialName("provider_id") var providerId: Int,
-    @SerialName("provider_name") var providerName: String,
-    @SerialName("display_priority") var displayPriority: Int? = null,
-)
-
-@Serializable
-public data class Ads(
-    @SerialName("logo_path") var logoPath: String? = null,
-    @SerialName("provider_id") var providerId: Int,
-    @SerialName("provider_name") var providerName: String,
-    @SerialName("display_priority") var displayPriority: Int? = null,
-)
-
-@Serializable
-public data class Free(
-    @SerialName("logo_path") var logoPath: String? = null,
-    @SerialName("provider_id") var providerId: Int,
-    @SerialName("provider_name") var providerName: String,
-    @SerialName("display_priority") var displayPriority: Int? = null,
+public data class WatchProviderEntry(
+    @SerialName("logo_path") val logoPath: String? = null,
+    @SerialName("provider_id") val providerId: Int,
+    @SerialName("provider_name") val providerName: String,
+    @SerialName("display_priority") val displayPriority: Int? = null,
 )

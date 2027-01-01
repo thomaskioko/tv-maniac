@@ -9,6 +9,9 @@ CREATE TABLE IF NOT EXISTS watch_providers (
     show_id INTEGER AS Id<ShowId> NOT NULL,
     logo_path TEXT DEFAULT NULL,
     name TEXT,
+    country TEXT NOT NULL,
+    offer_types TEXT NOT NULL,
+    display_order INTEGER NOT NULL,
     PRIMARY KEY (id, show_id)
 );
 
@@ -24,8 +27,11 @@ INSERT OR REPLACE INTO watch_providers (
     tmdb_id,
     show_id,
     logo_path,
-    name
-) VALUES (?, ?, ?, ?, ?);
+    name,
+    country,
+    offer_types,
+    display_order
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
 
 watchProviders:
 SELECT
@@ -36,7 +42,8 @@ SELECT
 FROM
     watch_providers
 WHERE
-    watch_providers.tmdb_id = :showId;
+    watch_providers.tmdb_id = :showId
+ORDER BY watch_providers.display_order;
 
 watchProvidersByShowId:
 SELECT
@@ -44,10 +51,13 @@ SELECT
     watch_providers.name,
     watch_providers.logo_path,
     watch_providers.tmdb_id,
-    tvshow.tmdb_id AS show_id
+    tvshow.tmdb_id AS show_id,
+    watch_providers.offer_types
 FROM watch_providers
 INNER JOIN tvshow ON tvshow.id = watch_providers.show_id
-WHERE tvshow.tmdb_id = :tmdbId;
+WHERE tvshow.tmdb_id = :tmdbId
+    AND watch_providers.country = :country
+ORDER BY watch_providers.display_order;
 
 deleteByShowId:
 DELETE

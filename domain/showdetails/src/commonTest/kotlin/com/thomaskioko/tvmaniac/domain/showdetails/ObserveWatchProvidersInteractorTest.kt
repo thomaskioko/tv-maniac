@@ -2,11 +2,12 @@ package com.thomaskioko.tvmaniac.domain.showdetails
 
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.data.watchproviders.api.WatchOfferType
 import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRepository
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.db.WatchProviderId
-import com.thomaskioko.tvmaniac.db.WatchProviders
+import com.thomaskioko.tvmaniac.db.WatchProvidersByShowId
 import com.thomaskioko.tvmaniac.domain.showdetails.model.Providers
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -47,13 +48,7 @@ class ObserveWatchProvidersInteractorTest {
 
     @Test
     fun `should emit mapped providers list given watch provider data`() = runTest {
-        val watchProvider = WatchProviders(
-            provider_id = Id<WatchProviderId>(1L),
-            name = "Netflix",
-            logo_path = "/netflix.jpg",
-            tmdb_id = Id<TmdbId>(84958L),
-        )
-        watchProviderRepository.setWatchProvidersResult(listOf(watchProvider))
+        watchProviderRepository.setWatchProvidersResult(listOf(watchProvider(offerTypes = "FREE,ADS")))
         interactor(84958L)
 
         interactor.flow.test {
@@ -62,8 +57,20 @@ class ObserveWatchProvidersInteractorTest {
                     id = 1L,
                     name = "Netflix",
                     logoUrl = "/netflix.jpg",
+                    offers = listOf(WatchOfferType.FREE, WatchOfferType.ADS),
                 ),
             )
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should leave out an offer type given its saved name is unknown`() = runTest {
+        watchProviderRepository.setWatchProvidersResult(listOf(watchProvider(offerTypes = "STREAM,CINEMA,ADS")))
+        interactor(84958L)
+
+        interactor.flow.test {
+            awaitItem().single().offers shouldBe listOf(WatchOfferType.STREAM, WatchOfferType.ADS)
             cancelAndConsumeRemainingEvents()
         }
     }
@@ -78,4 +85,14 @@ class ObserveWatchProvidersInteractorTest {
             cancelAndConsumeRemainingEvents()
         }
     }
+
+    private fun watchProvider(offerTypes: String): WatchProvidersByShowId =
+        WatchProvidersByShowId(
+            provider_id = Id<WatchProviderId>(1L),
+            name = "Netflix",
+            logo_path = "/netflix.jpg",
+            tmdb_id = Id<TmdbId>(84958L),
+            show_id = Id<TmdbId>(84958L),
+            offer_types = offerTypes,
+        )
 }

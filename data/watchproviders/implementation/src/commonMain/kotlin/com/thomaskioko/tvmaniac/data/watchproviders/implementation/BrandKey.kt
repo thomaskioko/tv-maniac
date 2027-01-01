@@ -44,7 +44,7 @@ internal inline fun <T> List<T>.dedupedByBrand(name: (T) -> String?): List<T> {
     return filterIndexed { i, _ -> keep[i] && seen.add(words[i]) }
 }
 
-private fun String.toBrandWords(): List<String> =
+internal fun String.toBrandWords(): List<String> =
     replace("+", " Plus")
         .lowercase()
         .split(Regex("\\s+"))

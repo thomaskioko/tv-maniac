@@ -1,0 +1,17 @@
+DROP TABLE IF EXISTS watch_providers;
+
+CREATE TABLE IF NOT EXISTS watch_providers (
+    id INTEGER NOT NULL,
+    tmdb_id INTEGER NOT NULL,
+    show_id INTEGER NOT NULL,
+    logo_path TEXT DEFAULT NULL,
+    name TEXT,
+    country TEXT NOT NULL,
+    offer_types TEXT NOT NULL,
+    display_order INTEGER NOT NULL,
+    PRIMARY KEY (id, show_id)
+);
+
+CREATE INDEX IF NOT EXISTS index_watch_providers_show_id ON watch_providers (show_id);
+
+DELETE FROM last_requests WHERE request_type = 'WATCH_PROVIDERS';

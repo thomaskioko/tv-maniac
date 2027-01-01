@@ -12,6 +12,7 @@ import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsReposito
 import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRepository
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchWatchProvidersInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveWatchProvidersInteractor
+import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ProviderModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.watchProviderList
 import io.kotest.matchers.shouldBe
@@ -63,9 +64,29 @@ internal class ShowDetailsProvidersPresenterTest {
                     id = 184958L,
                     logoUrl = "/kEl2t3OhXc3Zb9FBh1AuYzRTgZp.jpg",
                     name = "Netflix",
+                    offerLabel = "Stream",
                 ),
             )
             state.isRefreshing shouldBe false
+        }
+    }
+
+    @Test
+    fun `should join the offers of a service given it has more than one`() = runTest {
+        watchProvidersRepository.setWatchProvidersResult(
+            listOf("STREAM", "FREE,ADS", "STREAM,FREE,ADS").map { watchProviderList.first().copy(offer_types = it) },
+        )
+
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().providers.map { it.offerLabel } shouldBe listOf(
+                "Stream",
+                "Free or With Ads",
+                "Stream, Free or With Ads",
+            )
         }
     }
 
@@ -112,6 +133,7 @@ internal class ShowDetailsProvidersPresenterTest {
                 dispatchers = dispatchers,
             ),
             accountManager = accountManager,
+            localizer = FakeLocalizer(),
             errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
