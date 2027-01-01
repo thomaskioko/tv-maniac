@@ -11,6 +11,7 @@ kotlin {
     sourceSets {
         androidMain {
             dependencies {
+                api(projects.core.launchArguments.api)
                 implementation(libs.ktor.okhttp)
             }
         }

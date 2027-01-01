@@ -209,6 +209,7 @@ kotlin {
                 implementation(projects.core.logger.api)
                 implementation(projects.core.logger.implementation)
                 implementation(projects.core.featureFlags.implementation)
+                implementation(projects.core.launchArguments.implementation)
                 implementation(projects.core.syncstate.api)
                 implementation(projects.core.syncstate.implementation)
                 implementation(projects.core.util.implementation)
