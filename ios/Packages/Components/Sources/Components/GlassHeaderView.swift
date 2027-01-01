@@ -63,8 +63,10 @@ public struct GlassHeaderView<Content: View>: View {
 
                 layers(width: proxy.size.width, height: height + pull)
                     .offset(y: -pull)
+                    .animation(nil, value: pull)
             }
         }
+        .animation(nil, value: height)
         .background(page)
     }
 

@@ -212,8 +212,8 @@ final class TintedPageTest: XCTestCase {
         XCTAssertFalse(try showsAFadeStep(reducesMotion: true))
     }
 
-    func test_shouldMoveTheLayoutAtOnceGivenTheTintFadesIn() throws {
-        let page = try PageThatGrowsWithTheTint()
+    func test_shouldResizeTheHeaderAtOnceGivenTheTintFadesIn() throws {
+        let page = try HeaderThatGrowsWithTheTint()
             .tintedPage(imageUrl: redImage(), pickColors: Self.pickColorOfTheImage)
             .appTheme(LightTheme())
         let view = HostedView(page, size: size)
@@ -363,14 +363,17 @@ final class TintedPageTest: XCTestCase {
     }
 }
 
-private struct PageThatGrowsWithTheTint: View {
+private struct HeaderThatGrowsWithTheTint: View {
     @Environment(\.appTheme) private var theme
 
     var body: some View {
         let isTinted = theme.colors.background.resolve(in: EnvironmentValues()).green < 0.98
+        let height: CGFloat = isTinted ? 80 : 20
 
         VStack(spacing: 0) {
-            Color.testPage.frame(height: isTinted ? 80 : 20)
+            GlassHeaderView(imageUrl: nil, height: height) {
+                Color.testPage.frame(height: height)
+            }
             Color.clear
         }
         .background(.appBackground)
