@@ -252,6 +252,27 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should show and clear the error of the recommended shows given a reload fails`() = runTest {
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectMostRecentItem().message.shouldBeNull()
+
+            recommendedShowsRepository.setFetchError(IllegalStateException("recommended"))
+            presenter.dispatch(ShowDetailsReload)
+            testDispatcher.scheduler.advanceUntilIdle()
+            val withMessage = expectMostRecentItem()
+            withMessage.message?.message shouldBe "recommended"
+
+            presenter.dispatch(ShowDetailsMessageShown(withMessage.message!!.id))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            expectMostRecentItem().message.shouldBeNull()
+        }
+    }
+
+    @Test
     fun `should navigate back given back clicked dispatched`() = runTest {
         val presenter = buildPresenter()
         testDispatcher.scheduler.advanceUntilIdle()

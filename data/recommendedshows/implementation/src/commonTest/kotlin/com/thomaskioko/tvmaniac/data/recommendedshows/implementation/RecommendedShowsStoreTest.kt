@@ -117,6 +117,22 @@ internal class RecommendedShowsStoreTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should download the shows again given a refresh is forced`() = runTest(testDispatcher) {
+        insertShow(tmdbId = FIRST_TMDB_ID, name = "First")
+        insertShow(tmdbId = SECOND_TMDB_ID, name = "Second")
+        val repository = DefaultRecommendedShowsRepository(store = store, dao = recommendedShowsDao, dispatchers = dispatchers)
+        setRecommendedShows(FIRST_TMDB_ID)
+        repository.fetchRecommendedShows(id = OPEN_TMDB_ID, forceRefresh = false)
+        setRecommendedShows(SECOND_TMDB_ID)
+
+        repository.fetchRecommendedShows(id = OPEN_TMDB_ID, forceRefresh = false)
+        savedNames() shouldBe listOf("First")
+
+        repository.fetchRecommendedShows(id = OPEN_TMDB_ID, forceRefresh = true)
+        savedNames() shouldBe listOf("Second")
+    }
+
+    @Test
     fun `should keep the saved shows given the download fails`() = runTest(testDispatcher) {
         insertShow(tmdbId = FIRST_TMDB_ID, name = "First")
         setRecommendedShows(FIRST_TMDB_ID)
