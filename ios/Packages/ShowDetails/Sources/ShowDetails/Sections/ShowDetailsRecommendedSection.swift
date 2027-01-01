@@ -17,7 +17,7 @@ struct ShowDetailsRecommendedSection: View {
     var body: some View {
         HorizontalShowContentView(
             title: String(.title_recommended),
-            cardStyle: .backdrop,
+            cardStyle: .poster,
             items: Array(state.recommendedShows).map { $0.toSwift() },
             onClick: { id in
                 presenter.dispatch(action: ShowDetailsRecommendedShowClicked(showId: id))
