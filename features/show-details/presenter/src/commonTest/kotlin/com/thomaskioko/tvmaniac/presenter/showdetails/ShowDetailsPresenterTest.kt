@@ -557,6 +557,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
                 dispatchers = dispatchers,
             ),
             similarShowsInteractor = SimilarShowsInteractor(
+                showDetailsRepository = showDetailsRepository,
                 similarShowsRepository = similarShowsRepository,
                 dispatchers = dispatchers,
             ),

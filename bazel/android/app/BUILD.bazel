@@ -4461,6 +4461,7 @@ kmp_library(
     visibility = ["//visibility:private"],
     deps = {"androidMain": [
         ":core_base",
+        ":data_showdetails_api",
         ":data_similar_api",
         "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
         "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",

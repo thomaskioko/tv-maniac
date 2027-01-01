@@ -20,10 +20,13 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
     private val personName = "Jared Harris"
     private val otherShowTmdbId = 1104L
     private val otherShowTitle = "Mad Men"
+    private val similarShowTmdbId = 60059L
+    private val similarShowTitle = "Better Call Saul"
 
     @Test
     fun givenShowDetails_whenOpened_thenInteractiveSurfacesAreExercised() = runAppFlowTest {
         scenarios.discover.stubBrowseGraph()
+        scenarios.discover.stubShowDetailsTitle(tmdbId = similarShowTmdbId, title = similarShowTitle)
 
         discoverRobot
             .assertFeaturedPagerDisplayed()
@@ -51,6 +54,7 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
             .assertCastListDisplayed()
             .assertTrailersListDisplayed()
             .assertSimilarShowsListDisplayed()
+            .assertSimilarShowDisplayed(similarShowTitle)
     }
 
     @Test

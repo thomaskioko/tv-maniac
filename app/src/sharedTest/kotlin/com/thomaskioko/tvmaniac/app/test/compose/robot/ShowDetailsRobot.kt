@@ -7,6 +7,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
@@ -301,6 +302,12 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
             itemTag = ShowDetailsTestTags.SIMILAR_SHOWS_LIST_TEST_TAG,
         )
         assertDisplayed(ShowDetailsTestTags.SIMILAR_SHOWS_LIST_TEST_TAG)
+    }
+
+    fun assertSimilarShowDisplayed(title: String) = apply {
+        awaitMatcherAtLeastOne(
+            matcher = hasTestTag(ShowDetailsTestTags.SIMILAR_SHOWS_LIST_TEST_TAG) and hasAnyDescendant(hasText(title)),
+        )
     }
 
     fun assertContinueTrackingSectionDisplayed() = apply {

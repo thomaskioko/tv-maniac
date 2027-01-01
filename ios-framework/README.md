@@ -1139,6 +1139,7 @@ graph TB
   :domain:showdetails --> :data:trailers:api
   :domain:showdetails --> :data:watchproviders:api
   :domain:similarshows --> :core:base
+  :domain:similarshows --> :data:showdetails:api
   :domain:similarshows --> :data:similar:api
   :domain:start-watching --> :core:base
   :domain:start-watching --> :core:logger:api
