@@ -15,7 +15,7 @@ public struct SeasonDetailsScreen: View {
         public let showError: Bool
         public let showEpisodesError: Bool
         public let showUnaired: Bool
-        public let seasonImages: [ShowPosterImage]
+        public let seasonImageCount: Int
         public let episodes: [SwiftEpisode]
         public let casts: [SwiftCast]
         public let userRating: Int?
@@ -43,7 +43,7 @@ public struct SeasonDetailsScreen: View {
             showError: Bool,
             showEpisodesError: Bool = false,
             showUnaired: Bool = false,
-            seasonImages: [ShowPosterImage],
+            seasonImageCount: Int,
             episodes: [SwiftEpisode],
             casts: [SwiftCast],
             userRating: Int? = nil,
@@ -70,7 +70,7 @@ public struct SeasonDetailsScreen: View {
             self.showError = showError
             self.showEpisodesError = showEpisodesError
             self.showUnaired = showUnaired
-            self.seasonImages = seasonImages
+            self.seasonImageCount = seasonImageCount
             self.episodes = episodes
             self.casts = casts
             self.userRating = userRating
@@ -202,8 +202,7 @@ public struct SeasonDetailsScreen: View {
                         geometry: proxy,
                         imageHeight: DimensionConstants.imageHeight,
                         collapsedImageHeight: DimensionConstants.collapsedImageHeight
-                    ),
-                    headerHeight: proxy.getHeightForHeaderImage(proxy)
+                    )
                 )
             },
             content: {
@@ -269,8 +268,8 @@ public struct SeasonDetailsScreen: View {
         )
     }
 
-    private func headerContent(progress: CGFloat, headerHeight: CGFloat) -> some View {
-        GlassHeaderView(imageUrl: state.imageUrl, height: headerHeight) {
+    private func headerContent(progress: CGFloat) -> some View {
+        GlassHeaderView(imageUrl: state.imageUrl, height: DimensionConstants.imageHeight) {
             VStack {
                 Spacer()
                 HStack(spacing: appTheme.spacing.medium) {
@@ -281,9 +280,10 @@ public struct SeasonDetailsScreen: View {
                 .padding(.horizontal, appTheme.spacing.medium)
                 .padding(.vertical, appTheme.spacing.xLarge)
             }
-            .frame(height: headerHeight)
+            .frame(height: DimensionConstants.imageHeight)
             .opacity(1 - progress)
         }
+        .frame(maxHeight: .infinity, alignment: .bottom)
     }
 
     private var galleryAffordance: some View {
@@ -292,7 +292,7 @@ public struct SeasonDetailsScreen: View {
                 .textStyle(appTheme.typography.bodyMedium)
                 .foregroundStyle(.appOnSurface)
 
-            Text(seasonImagesCountFormat(state.seasonImages.count))
+            Text(seasonImagesCountFormat(state.seasonImageCount))
                 .textStyle(appTheme.typography.bodyMedium)
                 .foregroundStyle(.appOnSurface)
                 .lineLimit(1)
@@ -365,7 +365,7 @@ private struct SeasonDetailsScreenPreview: View {
                 expandEpisodeItems: false,
                 isSeasonWatched: false,
                 showError: false,
-                seasonImages: [],
+                seasonImageCount: 0,
                 episodes: [],
                 casts: [],
                 userRating: 9,

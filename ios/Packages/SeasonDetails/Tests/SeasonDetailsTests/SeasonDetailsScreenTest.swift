@@ -65,7 +65,7 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 expandEpisodeItems: true,
                 isSeasonWatched: false,
                 showError: false,
-                seasonImages: [],
+                seasonImageCount: 0,
                 episodes: sampleEpisodes,
                 casts: sampleCasts,
                 userRating: 8,
@@ -106,7 +106,7 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 expandEpisodeItems: true,
                 isSeasonWatched: false,
                 showError: false,
-                seasonImages: [],
+                seasonImageCount: 0,
                 episodes: sampleEpisodes,
                 casts: sampleCasts,
                 userRating: 8,
@@ -146,7 +146,7 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 expandEpisodeItems: false,
                 isSeasonWatched: false,
                 showError: true,
-                seasonImages: [],
+                seasonImageCount: 0,
                 episodes: [],
                 casts: [],
                 userRating: nil,
@@ -186,7 +186,7 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 isSeasonWatched: false,
                 showError: false,
                 showUnaired: true,
-                seasonImages: [],
+                seasonImageCount: 0,
                 episodes: [],
                 casts: [],
                 userRating: nil,
@@ -227,7 +227,7 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 isSeasonWatched: false,
                 showError: false,
                 showUnaired: true,
-                seasonImages: [],
+                seasonImageCount: 0,
                 episodes: [],
                 casts: [],
                 userRating: nil,
@@ -268,7 +268,7 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 isSeasonWatched: false,
                 showError: false,
                 showEpisodesError: true,
-                seasonImages: [],
+                seasonImageCount: 0,
                 episodes: [],
                 casts: sampleCasts,
                 userRating: nil,
@@ -323,7 +323,7 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
                 expandEpisodeItems: true,
                 isSeasonWatched: true,
                 showError: false,
-                seasonImages: [],
+                seasonImageCount: 0,
                 episodes: watchedEpisodes,
                 casts: sampleCasts,
                 userRating: 8,
@@ -349,6 +349,92 @@ class SeasonDetailsScreenTest: SnapshotTestCase {
         )
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "SeasonDetailsScreen_FullyWatched")
+    }
+
+    @MainActor
+    func test_shouldKeepTheImageAndTheButtonsAtTheBottomOfTheHeaderGivenThePageIsPulledDown() throws {
+        let page = try hostedPage()
+        let fadeAtRest = try XCTUnwrap(fadeStart(page))
+        XCTAssertEqual(try XCTUnwrap(buttonsBottom(page)), 318, accuracy: 1)
+
+        try scroll(page, by: -100)
+
+        XCTAssertTrue(page.pixel(x: 300, y: 2).isClose(to: .testImage), "\(page.pixel(x: 300, y: 2))")
+        XCTAssertEqual(try XCTUnwrap(fadeStart(page)), fadeAtRest * 450 / 350, accuracy: 3)
+        XCTAssertEqual(try XCTUnwrap(buttonsBottom(page)), 418, accuracy: 1)
+    }
+
+    @MainActor
+    func test_shouldMoveTheImageAndTheButtonsWithThePageGivenItIsPartlyCollapsed() throws {
+        let page = try hostedPage()
+        let fadeAtRest = try XCTUnwrap(fadeStart(page))
+
+        try scroll(page, by: 80)
+
+        XCTAssertTrue(page.pixel(x: 300, y: 2).isClose(to: .testImage), "\(page.pixel(x: 300, y: 2))")
+        XCTAssertEqual(try XCTUnwrap(fadeStart(page)), fadeAtRest - 80, accuracy: 2)
+        XCTAssertEqual(try XCTUnwrap(buttonsBottom(page)), 238, accuracy: 1)
+    }
+
+    @MainActor
+    private func hostedPage() throws -> HostedView<some View> {
+        let imageUrl = try flatImageUrl(.testImage, size: CGSize(width: 780, height: 1170))
+        let screen = SeasonDetailsScreen(
+            state: SeasonDetailsScreen.State(
+                seasonName: "Season 1",
+                imageUrl: imageUrl,
+                seasonOverview: "",
+                episodeCount: 0,
+                watchProgress: 0,
+                expandEpisodeItems: false,
+                isSeasonWatched: false,
+                showError: false,
+                seasonImageCount: 0,
+                episodes: [],
+                casts: [],
+                errorTitle: "Something went wrong",
+                errorRetryText: "Retry",
+                overviewTitle: "Season Overview",
+                showMoreLabel: "Show more",
+                showLessLabel: "Show less",
+                episodesTitle: "Episodes",
+                castTitle: "Cast",
+                tbdLabel: "TBD"
+            ),
+            seasonImagesCountFormat: { "\($0) Images" },
+            dayLabelFormat: { "\($0) days" },
+            toast: .constant(nil),
+            onBack: {},
+            onRetry: {},
+            onGalleryTap: {},
+            onEpisodeHeaderClicked: {},
+            onWatchedStateClicked: {},
+            onEpisodeWatchToggle: { _ in }
+        )
+        let page = HostedView(
+            NavigationStack { screen }.appPreview(LightTheme()),
+            size: CGSize(width: 390, height: 844),
+            keepsSafeArea: true
+        )
+        page.settle(1.5)
+        return page
+    }
+
+    @MainActor
+    private func scroll(_ page: HostedView<some View>, by offset: CGFloat) throws {
+        let scrollView = try page.scrollView()
+        scrollView.contentOffset.y = offset - scrollView.adjustedContentInset.top
+        page.settle(0)
+    }
+
+    @MainActor
+    private func fadeStart(_ page: HostedView<some View>) -> CGFloat? {
+        stride(from: CGFloat(2), to: 500, by: 1).first { !page.pixel(x: 300, y: $0).isClose(to: .testImage, tolerance: 10) }
+    }
+
+    @MainActor
+    private func buttonsBottom(_ page: HostedView<some View>) -> CGFloat? {
+        stride(from: CGFloat(500), to: 100, by: -1).first { page.pixel(x: 54, y: $0).red < 200 }
     }
 
     private func tinted(_ page: some View, imageUrl: String?) -> some View {

@@ -143,7 +143,7 @@ private extension SeasonDetailsModel {
             showError: showError,
             showEpisodesError: showEpisodesError,
             showUnaired: showUnaired,
-            seasonImages: seasonImages.map { $0.toSwift() },
+            seasonImageCount: seasonImages.count,
             episodes: episodeDetailsList.map { $0.toSwift() },
             casts: seasonCast.map { cast in
                 SwiftCast(
