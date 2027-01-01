@@ -41,7 +41,9 @@ public struct BorderTextView: View {
     }
 
     public var body: some View {
-        let resolvedColor = color ?? theme.colors.accent
+        let textColor = color ?? theme.colors.onPill ?? theme.colors.accent
+        let fillColor = color?.opacity(colorOpacity) ?? theme.colors.pill ?? theme.colors.accent.opacity(colorOpacity)
+        let borderColor = color?.opacity(borderOpacity) ?? theme.colors.pill ?? theme.colors.accent.opacity(borderOpacity)
         let resolvedCornerRadius = cornerRadius ?? theme.shapes.small
 
         VStack {
@@ -49,14 +51,14 @@ public struct BorderTextView: View {
                 .lineLimit(lineLimit)
                 .padding(theme.spacing.xxSmall)
                 .textStyle(theme.typography.labelMedium)
-                .foregroundColor(resolvedColor)
+                .foregroundColor(textColor)
                 .background(
                     RoundedRectangle(cornerRadius: resolvedCornerRadius)
-                        .fill(resolvedColor.opacity(colorOpacity))
+                        .fill(fillColor)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: resolvedCornerRadius)
-                        .stroke(resolvedColor.opacity(borderOpacity), lineWidth: borderWidth)
+                        .stroke(borderColor, lineWidth: borderWidth)
                 )
         }
     }

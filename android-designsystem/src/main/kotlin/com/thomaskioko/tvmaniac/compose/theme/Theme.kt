@@ -183,6 +183,8 @@ public data class TvManiacColorScheme(
     public val scrim: Color,
     public val onScrim: Color,
     public val onError: Color,
+    public val pill: Color? = null,
+    public val onPill: Color? = null,
 ) {
     public val greenLabel: LabelColors get() = if (isLight) greenLabelOnLight else greenLabelOnDark
     public val blueLabel: LabelColors get() = if (isLight) blueLabelOnLight else blueLabelOnDark

@@ -13,6 +13,20 @@ class BorderTextViewTest: SnapshotTestCase {
             .assertSnapshot(testName: "BorderTextView")
     }
 
+    func test_BorderTextView_PageTint() {
+        status
+            .pageTinted()
+            .appPreview()
+            .assertSnapshot(testName: "BorderTextView_PageTint")
+    }
+
+    func test_BorderTextView_PageTintAmber() {
+        status
+            .pageTinted()
+            .appPreview(AmberTheme())
+            .assertSnapshot(styles: .dark, testName: "BorderTextView_PageTintAmber")
+    }
+
     func test_BorderTextView_Tinted() {
         BorderTextView(
             text: "Continuing",
@@ -23,5 +37,15 @@ class BorderTextViewTest: SnapshotTestCase {
         .padding()
         .appPreview()
         .assertSnapshot(testName: "BorderTextView_Tinted")
+    }
+
+    private var status: some View {
+        BorderTextView(
+            text: "Continuing",
+            colorOpacity: 0.12,
+            borderOpacity: 0.12,
+            weight: .bold
+        )
+        .padding()
     }
 }

@@ -67,6 +67,14 @@ class ShowDetailsScreenTest: SnapshotTestCase {
             .assertSnapshot(layout: .defaultDevice, styles: .dark, settleSystemSearch: true, testName: "ShowDetailsScreen_TintedCrimson")
     }
 
+    func test_SeasonProgressSection_Tinted() throws {
+        let imageUrl = try headerImageUrl()
+
+        try tinted(seasons.background(.appBackground), imageUrl: imageUrl)
+            .appPreview()
+            .assertSnapshot(settleSystemSearch: true, testName: "SeasonProgressSection_Tinted")
+    }
+
     func test_shouldKeepTheBackgroundOfTheThemeGivenTheImageFailsToLoad() throws {
         let missing = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).png").absoluteString
 
@@ -108,8 +116,20 @@ class ShowDetailsScreenTest: SnapshotTestCase {
     }
 
     private func tinted(_ page: some View, imageUrl: String) -> some View {
-        let dark = PageColors(background: color(0x280B0B), surface: color(0x351A1A), surfaceVariant: color(0x3E2323))
-        let light = PageColors(background: color(0xF5D6D6), surface: color(0xFAEBEB), surfaceVariant: color(0xE6C9C9))
+        let dark = PageColors(
+            background: color(0x280B0B),
+            surface: color(0x351A1A),
+            surfaceVariant: color(0x3E2323),
+            pill: color(0x671E1E),
+            onPill: color(0xFFFFFF)
+        )
+        let light = PageColors(
+            background: color(0xF5D6D6),
+            surface: color(0xFAEBEB),
+            surfaceVariant: color(0xE6C9C9),
+            pill: color(0xE79D9D),
+            onPill: color(0x000000)
+        )
         return page.tintedPage(imageUrl: imageUrl) { _, isDark in isDark ? dark : light }
     }
 
@@ -137,22 +157,26 @@ class ShowDetailsScreenTest: SnapshotTestCase {
                 onMarkWatched: {}
             )
             .padding(.horizontal, TvManiacSpacingScheme.default.medium)
-            SeasonProgressSection(
-                title: "Season Details",
-                status: "Returning Series",
-                watchedEpisodesCount: 7,
-                totalEpisodesCount: 16,
-                seasonsList: [
-                    .init(tvShowId: 1, seasonId: 1, seasonNumber: 1, name: "Season 1", watchedCount: 7, totalCount: 9, progressPercentage: 0.78),
-                    .init(tvShowId: 1, seasonId: 2, seasonNumber: 2, name: "Season 2", watchedCount: 0, totalCount: 7, progressPercentage: 0),
-                ],
-                seasonCountFormat: { "\($0) Seasons" },
-                episodesWatchedFormat: { "\($0) of \($1) episodes watched" },
-                episodesLeftFormat: { "\($0) episodes left to watch" },
-                upToDateLabel: "You're up-to-date",
-                onSeasonClicked: { _, _ in }
-            )
+            seasons
         }
+    }
+
+    private var seasons: some View {
+        SeasonProgressSection(
+            title: "Season Details",
+            status: "Returning Series",
+            watchedEpisodesCount: 7,
+            totalEpisodesCount: 16,
+            seasonsList: [
+                .init(tvShowId: 1, seasonId: 1, seasonNumber: 1, name: "Season 1", watchedCount: 7, totalCount: 9, progressPercentage: 0.78),
+                .init(tvShowId: 1, seasonId: 2, seasonNumber: 2, name: "Season 2", watchedCount: 0, totalCount: 7, progressPercentage: 0),
+            ],
+            seasonCountFormat: { "\($0) Seasons" },
+            episodesWatchedFormat: { "\($0) of \($1) episodes watched" },
+            episodesLeftFormat: { "\($0) episodes left to watch" },
+            upToDateLabel: "You're up-to-date",
+            onSeasonClicked: { _, _ in }
+        )
     }
 
     private func screen<Content: View>(headerImageUrl imageUrl: String? = nil, content: Content = Color.clear) throws -> Screen<Content> {

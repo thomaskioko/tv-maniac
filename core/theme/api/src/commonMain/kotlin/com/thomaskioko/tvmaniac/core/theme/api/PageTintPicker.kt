@@ -11,6 +11,8 @@ public data class PageTint(
     val background: Int,
     val surface: Int,
     val surfaceVariant: Int,
+    val pill: Int,
+    val onPill: Int,
 )
 
 public object PageTintPicker {
@@ -54,18 +56,24 @@ public object PageTintPicker {
 
     private fun tintOf(hue: Double, saturation: Double, isDark: Boolean): PageTint {
         return if (isDark) {
-            val background = colorOf(hue = hue, saturation = saturation.coerceAtMost(0.55), lightness = 0.1)
+            val cappedSaturation = saturation.coerceAtMost(0.55)
+            val background = colorOf(hue = hue, saturation = cappedSaturation, lightness = 0.1)
             PageTint(
                 background = background,
                 surface = background.mixedWith(WHITE, amount = 0.06),
                 surfaceVariant = background.mixedWith(WHITE, amount = 0.1),
+                pill = colorOf(hue = hue, saturation = cappedSaturation, lightness = 0.26),
+                onPill = argb(red = WHITE, green = WHITE, blue = WHITE),
             )
         } else {
-            val background = colorOf(hue = hue, saturation = saturation.coerceAtMost(0.6), lightness = 0.9)
+            val cappedSaturation = saturation.coerceAtMost(0.6)
+            val background = colorOf(hue = hue, saturation = cappedSaturation, lightness = 0.9)
             PageTint(
                 background = background,
                 surface = background.mixedWith(WHITE, amount = 0.5),
                 surfaceVariant = background.mixedWith(BLACK, amount = 0.06),
+                pill = colorOf(hue = hue, saturation = cappedSaturation, lightness = 0.76),
+                onPill = argb(red = BLACK, green = BLACK, blue = BLACK),
             )
         }
     }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import coil.Coil
@@ -27,6 +28,8 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.core.theme.api.PageTint
 import com.thomaskioko.tvmaniac.core.theme.api.PageTintPicker
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
+import io.kotest.matchers.floats.shouldBeGreaterThan
+import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.CompletableDeferred
@@ -303,6 +306,52 @@ internal class TintedPageTest {
         composeTestRule.mainClock.advanceTimeBy(HALF_OF_THE_FADE * 10)
 
         drawnBackgrounds.size shouldBe redraws
+    }
+
+    @Test
+    fun `should give the pills the colors of the tint given an image`() {
+        showImage(composeTestRule.activity, Color.Blue)
+
+        setPage()
+
+        val tint = tintOf(Color.Blue, isDark = true)
+        waitForTint(tint)
+        appColors.pill shouldBe Color(tint.pill)
+        appColors.onPill shouldBe Color(tint.onPill)
+    }
+
+    @Test
+    fun `should give the pills no colors given an image that still loads`() {
+        showImage(composeTestRule.activity, Color.Blue, loaded = CompletableDeferred())
+
+        setPage()
+
+        appColors.pill shouldBe null
+        appColors.onPill shouldBe null
+    }
+
+    @Test
+    fun `should fade the pill colors in from a light color given an image that loads`() {
+        appTheme = Theme.LIGHT_THEME
+        val loaded = CompletableDeferred<Unit>()
+        showImage(composeTestRule.activity, Color.Blue, loaded = loaded)
+        setPage()
+        val tint = tintOf(Color.Blue, isDark = false)
+
+        composeTestRule.mainClock.autoAdvance = false
+        loaded.complete(Unit)
+        advanceUntilTheFadeStarts()
+        composeTestRule.mainClock.advanceTimeBy(HALF_OF_THE_FADE)
+
+        val pill = appColors.pill!!
+        pill shouldNotBe Color(tint.pill)
+        pill.alpha shouldBe 1f
+        pill.luminance() shouldBeGreaterThan Color(tint.pill).luminance()
+        pill.luminance() shouldBeLessThan themeColors.background.luminance()
+        appColors.onPill shouldNotBe Color(tint.onPill)
+        composeTestRule.mainClock.advanceTimeBy(HALF_OF_THE_FADE * 2)
+        appColors.pill shouldBe Color(tint.pill)
+        appColors.onPill shouldBe Color(tint.onPill)
     }
 
     private fun setPage(pickTint: (IntArray, Boolean) -> PageTint? = PageTintPicker::pick) {
