@@ -12,4 +12,6 @@ public data class ShowEntity(
     val title: String,
     val page: Long = 0,
     val episodeCount: Int? = null,
+    val logoPath: String? = null,
+    val headerImagePath: String? = null,
 )

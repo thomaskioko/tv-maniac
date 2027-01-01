@@ -13,7 +13,6 @@ public struct PosterItemView: View {
     private let posterHeight: CGFloat
     private let aspectRatio: CGFloat?
     private let posterRadius: CGFloat?
-    private let processorHeight: CGFloat?
 
     public init(
         title: String?,
@@ -24,8 +23,7 @@ public struct PosterItemView: View {
         posterWidth: CGFloat = 120,
         posterHeight: CGFloat = 180,
         aspectRatio: CGFloat? = nil,
-        posterRadius: CGFloat? = nil,
-        processorHeight: CGFloat? = nil
+        posterRadius: CGFloat? = nil
     ) {
         self.title = title
         self.posterUrl = posterUrl
@@ -36,15 +34,13 @@ public struct PosterItemView: View {
         self.posterHeight = posterHeight
         self.aspectRatio = aspectRatio
         self.posterRadius = posterRadius
-        self.processorHeight = processorHeight
     }
 
     public var body: some View {
         let resolvedRadius = posterRadius ?? ImageDimens.posterCornerRadius
         let resolvedHeight = aspectRatio.map { posterWidth / $0 } ?? posterHeight
-        let imageHeight = processorHeight ?? resolvedHeight
 
-        poster(radius: resolvedRadius, imageHeight: imageHeight)
+        poster(radius: resolvedRadius, imageHeight: resolvedHeight)
             .overlay {
                 if isInLibrary {
                     LibraryOverlay(libraryImageOverlay: libraryImageOverlay, inset: theme.spacing.xSmall)

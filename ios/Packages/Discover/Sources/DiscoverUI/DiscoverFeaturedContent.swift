@@ -8,7 +8,6 @@ public struct DiscoverFeaturedContent: View {
 
     private let shows: [SwiftShow]
     @Binding private var currentIndex: Int
-    @State private var motion = CarouselMotion()
     private let pagerTag: String?
     private let onShowClicked: (Int64) -> Void
     private let onIndexChanged: (Int) -> Void
@@ -31,23 +30,19 @@ public struct DiscoverFeaturedContent: View {
         GeometryReader { proxy in
             let scrollY = proxy.frame(in: .named("discoverScroll")).minY
 
-            headerContent
+            headerContent(safeArea: proxy.safeAreaInsets)
                 .frame(width: proxy.size.width, height: CarouselConstants.headerHeight + max(scrollY, 0))
-                .offset(y: -max(scrollY, 0))
                 .overlay(alignment: .bottom) {
-                    FeaturedInfoOverlay(
-                        shows: shows,
-                        currentIndex: currentIndex,
-                        motion: motion
-                    )
+                    pageIndicator
                 }
+                .offset(y: -max(scrollY, 0))
                 .preference(key: DiscoverScrollOffsetKey.self, value: scrollY)
         }
         .frame(height: CarouselConstants.headerHeight)
     }
 
     @ViewBuilder
-    private var headerContent: some View {
+    private func headerContent(safeArea: EdgeInsets) -> some View {
         if shows.isEmpty {
             ProgressView()
                 .progressViewStyle(CircularProgressViewStyle())
@@ -57,37 +52,50 @@ public struct DiscoverFeaturedContent: View {
             CarouselView(
                 items: shows,
                 currentIndex: $currentIndex,
-                motion: motion,
                 onItemScrolled: { _ in
                     onIndexChanged(currentIndex)
+                },
+                poster: { index in
+                    carouselItemView(item: shows[index])
+                },
+                info: { index, fade in
+                    FeaturedInfoOverlay(show: shows[index], fade: fade, safeArea: safeArea)
                 }
-            ) { index in
-                carouselItemView(item: shows[index])
-            }
+            )
             .testTag(pagerTag)
+        }
+    }
+
+    private var pageIndicator: some View {
+        CircularIndicator(
+            totalItems: shows.count,
+            currentIndex: currentIndex,
+            isDragging: false
+        )
+        .frame(height: CarouselConstants.indicatorHeight)
+        .padding(.bottom, appTheme.spacing.medium)
+        .allowsHitTesting(false)
+        .transaction { transaction in
+            transaction.animation = nil
         }
     }
 
     private func carouselItemView(item: SwiftShow) -> some View {
         GeometryReader { geometry in
-            PosterItemView(
-                title: item.title,
-                posterUrl: item.posterUrl,
-                imageType: .backdrop,
-                posterWidth: geometry.size.width,
-                posterHeight: geometry.size.height,
-                processorHeight: CarouselConstants.fixedImageHeight
-            )
-            .accessibilityLabel(item.title)
-            .onTapGesture {
-                onShowClicked(item.showId)
-            }
+            GlassHeaderView(imageUrl: item.headerImageUrl, height: CarouselConstants.headerHeight)
+                .onTapGesture {
+                    onShowClicked(item.showId)
+                }
+                .accessibilityElement()
+                .accessibilityLabel(item.title)
+                .accessibilityAddTraits(.isImage)
+                .scaleEffect(geometry.size.height / CarouselConstants.headerHeight, anchor: .top)
         }
     }
 
     enum CarouselConstants {
         static let headerHeight: CGFloat = 580
-        static let fixedImageHeight: CGFloat = headerHeight
+        static let indicatorHeight: CGFloat = 10
     }
 }
 
@@ -102,73 +110,37 @@ public struct DiscoverScrollOffsetKey: PreferenceKey {
 struct FeaturedInfoOverlay: View {
     @Environment(\.appTheme) private var appTheme
 
-    let shows: [SwiftShow]
-    let currentIndex: Int
-    let motion: CarouselMotion
-
-    private var selectedShow: SwiftShow? {
-        shows.indices.contains(currentIndex) ? shows[currentIndex] : nil
-    }
+    let show: SwiftShow
+    let fade: CarouselInfoFade
+    let safeArea: EdgeInsets
 
     var body: some View {
-        VStack(alignment: .leading) {
-            Text(selectedShow?.title ?? "")
-                .textStyle(appTheme.typography.headlineLarge)
-                .foregroundStyle(.appOnSurface)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .opacity(motion.titleOpacity)
+        VStack(spacing: 0) {
+            ShowLogoView(title: show.title, logoUrl: show.logoUrl)
+                .frame(maxWidth: DiscoverFeaturedContent.CarouselConstants.headerHeight)
 
-            if let overview = selectedShow?.overview {
-                Text(overview)
-                    .textStyle(appTheme.typography.bodyLarge)
-                    .foregroundStyle(.appOnSurface.opacity(0.9))
-                    .multilineTextAlignment(.leading)
-                    .lineLimit(4)
+            VStack {
+                if let overview = show.overview {
+                    Text(overview)
+                        .textStyle(appTheme.typography.bodyLarge)
+                        .foregroundStyle(.appOnSurface.opacity(0.9))
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(4)
+                }
             }
-
-            customIndicator
-                .padding(.top, appTheme.spacing.xSmall)
-                .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.horizontal, appTheme.spacing.medium)
+            .padding(.top, appTheme.spacing.xSmall)
+            .padding(.bottom, appTheme.spacing.medium + DiscoverFeaturedContent.CarouselConstants.indicatorHeight + appTheme.spacing.xSmall)
+            .frame(
+                maxWidth: .infinity,
+                minHeight: DiscoverFeaturedContent.CarouselConstants.headerHeight * (1 - GlassHeaderDefaults.logoBottom),
+                alignment: .top
+            )
         }
-        .padding(.horizontal)
-        .padding(.bottom, appTheme.spacing.medium)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(fade)
+        .padding(.leading, safeArea.leading)
+        .padding(.trailing, safeArea.trailing)
         .allowsHitTesting(false)
-        .background(
-            LinearGradient(
-                stops: [
-                    .init(color: appTheme.colors.background, location: 0),
-                    .init(color: appTheme.colors.background, location: 0.3),
-                    .init(color: appTheme.colors.background.opacity(0.9), location: 0.5),
-                    .init(color: appTheme.colors.background.opacity(0.7), location: 0.65),
-                    .init(color: appTheme.colors.background.opacity(0.4), location: 0.8),
-                    .init(color: .clear, location: 1.0),
-                ],
-                startPoint: .bottom,
-                endPoint: .top
-            )
-            .padding(.top, -120)
-            .ignoresSafeArea(.container, edges: .horizontal)
-            .allowsHitTesting(false)
-        )
-    }
-
-    private var customIndicator: some View {
-        ZStack {
-            Color.clear
-                .frame(height: 10)
-
-            CircularIndicator(
-                totalItems: shows.count,
-                currentIndex: currentIndex,
-                isDragging: false
-            )
-            .allowsHitTesting(false)
-            .transaction { transaction in
-                transaction.animation = nil
-            }
-        }
     }
 }
 
@@ -206,6 +178,36 @@ struct FeaturedInfoOverlay: View {
     ScrollView {
         DiscoverFeaturedContent(
             shows: sampleShows,
+            currentIndex: .constant(0),
+            onShowClicked: { _ in },
+            onIndexChanged: { _ in }
+        )
+    }
+    .appPreview()
+}
+
+#Preview("Featured - Logo") {
+    featuredPreview(logoUrl: "https://image.tmdb.org/t/p/w500/wheCC4cPW4dQ1fNZzBsZ5BBbsUJ.png")
+}
+
+#Preview("Featured - Title") {
+    featuredPreview(logoUrl: nil)
+}
+
+private func featuredPreview(logoUrl: String?) -> some View {
+    ScrollView {
+        DiscoverFeaturedContent(
+            shows: [
+                SwiftShow(
+                    showId: 1,
+                    title: "Arcane",
+                    posterUrl: nil,
+                    inLibrary: false,
+                    overview: "Two sisters fight on rival sides of a war between the cities of Piltover and Zaun.",
+                    logoUrl: logoUrl,
+                    headerImageUrl: "https://image.tmdb.org/t/p/w780/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg"
+                ),
+            ],
             currentIndex: .constant(0),
             onShowClicked: { _ in },
             onIndexChanged: { _ in }

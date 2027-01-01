@@ -214,4 +214,72 @@ class DiscoverScreenTest: SnapshotTestCase {
         .appPreview()
         view.assertSnapshot(layout: .defaultDevice, testName: "DiscoverScreen_Featured_Content")
     }
+
+    func test_DiscoverFeaturedSection_Logo() throws {
+        try assertHeroSnapshot(logoUrl: logoUrl(), testName: "DiscoverScreen_Featured_Logo")
+    }
+
+    func test_DiscoverFeaturedSection_Title() throws {
+        try assertHeroSnapshot(testName: "DiscoverScreen_Featured_Title")
+    }
+
+    func test_DiscoverFeaturedSection_LongTitle() throws {
+        try assertHeroSnapshot(
+            title: "The Lord of the Rings: The Rings of Power",
+            testName: "DiscoverScreen_Featured_LongTitle"
+        )
+    }
+
+    func test_DiscoverFeaturedSection_NoImage() throws {
+        try assertHeroSnapshot(headerImageUrl: nil, testName: "DiscoverScreen_Featured_NoImage")
+    }
+
+    func test_DiscoverFeaturedSection_NoOverview() throws {
+        try assertHeroSnapshot(logoUrl: logoUrl(), overview: nil, testName: "DiscoverScreen_Featured_NoOverview")
+    }
+
+    func test_DiscoverFeaturedSection_DynamicTypeAX5() throws {
+        try assertHeroSnapshot(
+            dynamicTypeSize: .accessibility5,
+            styles: .dark,
+            testName: "DiscoverScreen_Featured_DynamicTypeAX5"
+        )
+    }
+
+    private func logoUrl() throws -> String {
+        try flatImageUrl(.testLogo, size: CGSize(width: 400, height: 100))
+    }
+
+    private func assertHeroSnapshot(
+        title: String = "Loki",
+        logoUrl: String? = nil,
+        headerImageUrl: String? = "",
+        overview: String? = "After stealing the Tesseract during the events of Avengers: Endgame, an alternate version of Loki is " +
+            "brought to the mysterious Time Variance Authority, a bureaucratic organization that exists outside of time and space.",
+        dynamicTypeSize: DynamicTypeSize = .large,
+        styles: SnapshotStyles = .all,
+        testName: String
+    ) throws {
+        let imageUrl = try headerImageUrl.map { _ in
+            try flatImageUrl(.testImage, size: CGSize(width: 780, height: 1170))
+        }
+        let show = SwiftShow(
+            showId: 1,
+            title: title,
+            posterUrl: nil,
+            inLibrary: false,
+            overview: overview,
+            logoUrl: logoUrl,
+            headerImageUrl: imageUrl
+        )
+        DiscoverFeaturedContent(
+            shows: [show],
+            currentIndex: .constant(0),
+            onShowClicked: { _ in },
+            onIndexChanged: { _ in }
+        )
+        .appPreview()
+        .environment(\.dynamicTypeSize, dynamicTypeSize)
+        .assertSnapshot(layout: .fixed(width: 390, height: 580), styles: styles, settleSystemSearch: true, testName: testName)
+    }
 }

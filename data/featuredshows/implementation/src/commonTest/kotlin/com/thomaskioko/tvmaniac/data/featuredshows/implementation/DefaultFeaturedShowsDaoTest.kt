@@ -184,7 +184,47 @@ internal class DefaultFeaturedShowsDaoTest : BaseDatabaseTest() {
         }
     }
 
-    private fun addShow(showId: Long, name: String, posterPath: String): Id<ShowId> {
+    @Test
+    fun `should return the logo and textless poster given a show has them`() = runTest {
+        database.tvShowQueries.updateArtwork(logoPath = "/logo.png", textlessPosterPath = "/textless.jpg", tmdbId = Id<TmdbId>(1))
+
+        dao.observeFeaturedShows(1).test {
+            val show = awaitItem().first()
+            show.logoPath shouldBe "/logo.png"
+            show.headerImagePath shouldBe "/textless.jpg"
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should use the backdrop as the header image given a show has no textless poster`() = runTest {
+        dao.observeFeaturedShows(1).test {
+            val show = awaitItem().first()
+            show.logoPath shouldBe null
+            show.headerImagePath shouldBe "/backdrop1.jpg"
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should use the poster as the header image given a show has no textless poster and no backdrop`() = runTest {
+        val showId = addShow(showId = 999, name = "Poster Only Show", posterPath = "/show_poster.jpg", backdropPath = null)
+        featuredShowsQueries.insert(
+            showId = showId,
+            tmdbId = Id<TmdbId>(999),
+            name = "Poster Only Show",
+            poster_path = "/featured_poster.jpg",
+            overview = "Poster only overview",
+            page_order = 2,
+        )
+
+        dao.observeFeaturedShows(1).test {
+            awaitItem().last().headerImagePath shouldBe "/featured_poster.jpg"
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    private fun addShow(showId: Long, name: String, posterPath: String, backdropPath: String? = "/new_backdrop.jpg"): Id<ShowId> {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(showId),
             name = name,
@@ -198,7 +238,7 @@ internal class DefaultFeaturedShowsDaoTest : BaseDatabaseTest() {
             episode_numbers = null,
             season_numbers = null,
             poster_path = posterPath,
-            backdrop_path = "/new_backdrop.jpg",
+            backdrop_path = backdropPath,
         )
         return showIdForTraktId(showId)
     }

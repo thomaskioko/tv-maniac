@@ -20,9 +20,11 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import coil.Coil
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,6 +41,11 @@ internal class GlassHeaderTest {
 
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    @After
+    fun tearDown() {
+        Coil.reset()
+    }
 
     @Test
     fun `should show the image of the header given no other value`() {

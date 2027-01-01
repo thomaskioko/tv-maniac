@@ -19,10 +19,12 @@ import com.thomaskioko.tvmaniac.navigation.testing.test
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -85,6 +87,34 @@ class DiscoverFeaturedPresenterTest {
             loaded.isInitial shouldBe false
             loaded.featuredShows shouldBe expectedShows()
             cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should emit the logo and header image given a featured show has them`() = runTest {
+        featuredShowsRepository.setFeaturedShows(
+            listOf(showList().first().copy(logoPath = "/loki-logo.png", headerImagePath = "/loki-header.jpg")),
+        )
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            val featured = expectMostRecentItem().featuredShows.single()
+            featured.logoImageUrl shouldBe "/loki-logo.png"
+            featured.headerImageUrl shouldBe "/loki-header.jpg"
+        }
+    }
+
+    @Test
+    fun `should emit no logo and no header image given a featured show has neither`() = runTest {
+        featuredShowsRepository.setFeaturedShows(listOf(showList().first()))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            val featured = expectMostRecentItem().featuredShows.single()
+            featured.logoImageUrl.shouldBeNull()
+            featured.headerImageUrl.shouldBeNull()
         }
     }
 
