@@ -73,6 +73,7 @@ private struct ShowDetailsContentSections: View {
             ShowDetailsTrailersSection(presenter: presenter.trailersPresenter)
             ShowDetailsCastSection(presenter: presenter.castPresenter)
             ShowDetailsSimilarSection(presenter: presenter.similarPresenter)
+            ShowDetailsRecommendedSection(presenter: presenter.recommendedPresenter)
         }
         .padding(.top, theme.spacing.medium)
     }

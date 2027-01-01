@@ -1,0 +1,104 @@
+package com.thomaskioko.tvmaniac.presenter.showdetails.recommended
+
+import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.decompose.value.Value
+import com.thomaskioko.tvmaniac.core.base.extensions.asValue
+import com.thomaskioko.tvmaniac.core.base.extensions.coroutineScope
+import com.thomaskioko.tvmaniac.core.logger.Logger
+import com.thomaskioko.tvmaniac.core.view.ErrorAction
+import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
+import com.thomaskioko.tvmaniac.core.view.UiMessage
+import com.thomaskioko.tvmaniac.core.view.UiMessageManager
+import com.thomaskioko.tvmaniac.core.view.collectStatus
+import com.thomaskioko.tvmaniac.domain.showdetails.FetchRecommendedShowsInteractor
+import com.thomaskioko.tvmaniac.domain.showdetails.ObserveRecommendedShowsInteractor
+import com.thomaskioko.tvmaniac.navigation.Navigator
+import com.thomaskioko.tvmaniac.presenter.showdetails.toShowModels
+import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
+import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
+import com.thomaskioko.tvmaniac.showdetails.nav.scope.ShowDetailsChildScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import io.github.thomaskioko.codegen.annotations.ChildPresenter
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+@ChildPresenter(scope = ShowDetailsChildScope::class, parentScope = ShowDetailsRoute::class)
+@AssistedInject
+public class ShowDetailsRecommendedPresenter internal constructor(
+    componentContext: ComponentContext,
+    @Assisted private val showId: Long,
+    @Assisted private val forceRefresh: Boolean,
+    observeRecommendedShowsInteractor: ObserveRecommendedShowsInteractor,
+    private val fetchRecommendedShowsInteractor: FetchRecommendedShowsInteractor,
+    private val navigator: Navigator,
+    private val errorToStringMapper: ErrorToStringMapper,
+    private val logger: Logger,
+) : ComponentContext by componentContext {
+
+    private val coroutineScope = coroutineScope()
+    private val loadingState = ObservableLoadingCounter()
+    private val uiMessageManager = UiMessageManager()
+
+    init {
+        observeRecommendedShowsInteractor(showId)
+        fetchRecommendedShows(forceRefresh = forceRefresh)
+    }
+
+    public val state: StateFlow<ShowDetailsRecommendedState> = combine(
+        loadingState.observable,
+        observeRecommendedShowsInteractor.flow,
+        uiMessageManager.message,
+    ) { isLoading, shows, message ->
+        ShowDetailsRecommendedState(
+            recommendedShows = shows.toShowModels(),
+            isRefreshing = isLoading,
+            message = message,
+        )
+    }.stateIn(
+        scope = coroutineScope,
+        started = SharingStarted.WhileSubscribed(),
+        initialValue = ShowDetailsRecommendedState(),
+    )
+
+    public val stateValue: Value<ShowDetailsRecommendedState> = state.asValue(coroutineScope)
+
+    public fun dispatch(action: ShowDetailsRecommendedAction) {
+        when (action) {
+            is ShowDetailsRecommendedShowClicked ->
+                navigator.pushToFront(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
+        }
+    }
+
+    public fun refresh() {
+        fetchRecommendedShows(forceRefresh = true)
+    }
+
+    public fun clearMessage(id: Long, shown: UiMessage?) {
+        uiMessageManager.clearMessagesLike(id, shown)
+    }
+
+    private fun fetchRecommendedShows(forceRefresh: Boolean = false) {
+        coroutineScope.launch {
+            fetchRecommendedShowsInteractor(FetchRecommendedShowsInteractor.Param(showId, forceRefresh))
+                .collectStatus(
+                    counter = loadingState,
+                    logger = logger,
+                    uiMessageManager = uiMessageManager,
+                    sourceId = "Recommended Shows",
+                    errorToStringMapper = errorToStringMapper,
+                    errorAction = ErrorAction.LoadShowDetails,
+                )
+        }
+    }
+
+    @AssistedFactory
+    public fun interface Factory {
+        public fun create(showId: Long, forceRefresh: Boolean): ShowDetailsRecommendedPresenter
+    }
+}

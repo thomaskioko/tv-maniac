@@ -26,6 +26,10 @@ graph TB
     direction TB
     :data:database:sqldelight[sqldelight]:::multiplatform
   end
+  subgraph :data:showdetails
+    direction TB
+    :data:showdetails:api[api]:::multiplatform
+  end
   subgraph :data:similar
     direction TB
     :data:similar:api[api]:::multiplatform
@@ -42,8 +46,10 @@ graph TB
   :core:view --> :core:logger:api
   :core:view -.-> :core:network-util:api
   :data:database:sqldelight --> :core:logger:api
+  :data:showdetails:api --> :data:database:sqldelight
   :data:similar:api --> :data:database:sqldelight
   :domain:similarshows --> :core:base
+  :domain:similarshows --> :data:showdetails:api
   :domain:similarshows --> :data:similar:api
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;

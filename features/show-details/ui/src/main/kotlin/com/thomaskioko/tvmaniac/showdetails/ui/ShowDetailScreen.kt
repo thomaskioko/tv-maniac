@@ -63,6 +63,7 @@ import com.thomaskioko.tvmaniac.presenter.showdetails.header.WatchAgainDismissed
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsCastSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsHeaderSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsProvidersSection
+import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsRecommendedSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSeasonEpisodesSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSimilarSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsTrailersSection
@@ -107,6 +108,9 @@ public fun ShowDetailsScreen(
         }
         item(key = "similar") {
             ShowDetailsSimilarSection(presenter = presenter.similarPresenter)
+        }
+        item(key = "recommended") {
+            ShowDetailsRecommendedSection(presenter = presenter.recommendedPresenter)
         }
         item(key = "bottom_spacer") {
             Spacer(modifier = Modifier.height(TvManiacSpacing.xxLarge))

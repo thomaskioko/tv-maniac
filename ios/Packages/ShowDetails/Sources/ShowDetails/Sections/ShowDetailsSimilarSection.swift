@@ -17,7 +17,7 @@ struct ShowDetailsSimilarSection: View {
     var body: some View {
         HorizontalShowContentView(
             title: String(.title_similar),
-            cardStyle: .backdrop,
+            cardStyle: .poster,
             items: Array(state.similarShows).map { $0.toSwift() },
             onClick: { id in
                 presenter.dispatch(action: ShowDetailsSimilarShowClicked(showId: id))
