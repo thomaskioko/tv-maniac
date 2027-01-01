@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 internal class LaunchArgumentsIntentTest {
 
     @Test
-    fun `should read the launch extras and no other extra`() {
+    fun `should read only the launch arguments given launch and deep link extras`() {
         val intent = Intent()
             .putExtra(LaunchArguments.FLAG_OVERRIDES, """{"enable_account_switch":true}""")
             .putExtra(LaunchArguments.STUB_SCENARIO, "search")
@@ -31,5 +31,15 @@ internal class LaunchArgumentsIntentTest {
     @Test
     fun `should read nothing given a start with no launch extras`() {
         Intent().putExtra(EXTRA_DEEP_LINK, "debug").launchArguments().shouldBeEmpty()
+    }
+
+    @Test
+    fun `should read nothing given a start from Recents`() {
+        val intent = Intent()
+            .addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+            .putExtra(LaunchArguments.FLAG_OVERRIDES, """{"enable_account_switch":true}""")
+            .putExtra(LaunchArguments.STUB_SCENARIO, "search")
+
+        intent.launchArguments().shouldBeEmpty()
     }
 }

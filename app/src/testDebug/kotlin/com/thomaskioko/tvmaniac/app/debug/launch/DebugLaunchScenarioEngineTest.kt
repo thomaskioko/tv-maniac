@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 internal class DebugLaunchScenarioEngineTest {
 
     private val application = ApplicationProvider.getApplicationContext<Application>()
-    private val storedScenario = StoredLaunchScenario(application)
+    private val storedScenario get() = StoredLaunchScenario(application)
 
     @Test
     fun `should keep the app engines given no stored scenario`() {
@@ -36,7 +36,7 @@ internal class DebugLaunchScenarioEngineTest {
     @Test
     fun `should answer from the stub data given a stored scenario`() = runTest {
         MockEngineHandler.handler.reset()
-        storedScenario.name = Scenarios.SEARCH
+        storedScenario.save(Scenarios.SEARCH)
 
         val response = engine().engineOrNull().shouldNotBeNull().search()
 
@@ -46,11 +46,34 @@ internal class DebugLaunchScenarioEngineTest {
     }
 
     @Test
+    fun `should answer signed out with no search data given the unauthenticated scenario`() = runTest {
+        MockEngineHandler.handler.reset()
+        storedScenario.save(Scenarios.UNAUTHENTICATED)
+
+        val client = engine().engineOrNull().shouldNotBeNull()
+
+        client.fetch("https://api.trakt.tv/users/me").status shouldBe HttpStatusCode.Unauthorized
+        runCatching { client.search() }.exceptionOrNull().shouldNotBeNull().message shouldContain "No stub registered"
+        MockEngineHandler.handler.reset()
+    }
+
+    @Test
+    fun `should answer that the second season is missing given the unaired season scenario`() = runTest {
+        MockEngineHandler.handler.reset()
+        storedScenario.save(Scenarios.UNAIRED_SEASON)
+
+        val response = engine().engineOrNull().shouldNotBeNull().fetch("https://api.themoviedb.org/3/tv/1396/season/2")
+
+        response.status shouldBe HttpStatusCode.NotFound
+        MockEngineHandler.handler.reset()
+    }
+
+    @Test
     fun `should register the scenario once given two clients`() = runTest {
         MockEngineHandler.handler.reset()
-        storedScenario.name = Scenarios.SEARCH
+        storedScenario.save(Scenarios.SEARCH)
         val engine = engine()
-        engine.engineOrNull().shouldNotBeNull()
+        engine.engineOrNull().shouldNotBeNull().search().status shouldBe HttpStatusCode.OK
         MockEngineHandler.handler.reset()
 
         val secondClient = engine.engineOrNull().shouldNotBeNull()
@@ -63,14 +86,14 @@ internal class DebugLaunchScenarioEngineTest {
 
     @Test
     fun `should keep the app engines given a stored scenario that needs a signed in account`() {
-        storedScenario.name = Scenarios.AUTHENTICATED_TRAKT
+        storedScenario.save(Scenarios.AUTHENTICATED_TRAKT)
 
         engine().engineOrNull().shouldBeNull()
     }
 
     @Test
     fun `should keep the app engines given a stored scenario that no longer exists`() {
-        storedScenario.name = "removedScenario"
+        storedScenario.save("removedScenario")
 
         engine().engineOrNull().shouldBeNull()
     }
@@ -78,5 +101,7 @@ internal class DebugLaunchScenarioEngineTest {
     private fun engine() = DebugLaunchScenarioEngine(StoredLaunchScenario(application))
 
     private suspend fun HttpClientEngine.search(): HttpResponse =
-        HttpClient(this).get("https://api.trakt.tv/search?type=show&query=Breaking%20Bad")
+        fetch("https://api.trakt.tv/search?type=show&query=Breaking%20Bad")
+
+    private suspend fun HttpClientEngine.fetch(url: String): HttpResponse = HttpClient(this).get(url)
 }

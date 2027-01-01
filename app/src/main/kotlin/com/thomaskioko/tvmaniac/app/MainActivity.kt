@@ -124,7 +124,7 @@ public class MainActivity : ComponentActivity() {
     }
 
     private fun applyLaunchArguments() {
-        val arguments = graph.launchScenarioSwitcher.argumentsUnlessRestartNeeded(intent.launchArguments())
+        val arguments = graph.launchScenarioSwitcher.storeRequestedScenario(intent.launchArguments())
             ?: restartProcess()
         graph.ioScope.launch { graph.launchArgumentsApplier.apply(arguments) }
     }

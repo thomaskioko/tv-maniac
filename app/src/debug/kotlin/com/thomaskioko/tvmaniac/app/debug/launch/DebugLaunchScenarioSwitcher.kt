@@ -15,15 +15,13 @@ public class DebugLaunchScenarioSwitcher(
     private val logger: Logger,
 ) : LaunchScenarioSwitcher {
 
-    override fun argumentsUnlessRestartNeeded(arguments: Map<String, String>): Map<String, String>? {
+    override fun storeRequestedScenario(arguments: Map<String, String>): Map<String, String>? {
         val requested = arguments[LaunchArguments.STUB_SCENARIO] ?: return arguments
         val scenario = requested.takeUnless { it == NO_SCENARIO }
-        if (scenario != null && !isSupportedScenario(scenario)) {
-            logger.warning(LaunchArguments.LOG_TAG, "Launch arguments: ignored scenario $requested")
-            return arguments - LaunchArguments.STUB_SCENARIO
-        }
-        if (scenario == storedScenario.name) return arguments
-        storedScenario.name = scenario
-        return null
+        val supported = scenario == null || isSupportedScenario(scenario)
+        if (supported && scenario == storedScenario.name) return arguments
+        if (supported && storedScenario.save(scenario)) return null
+        logger.warning(LaunchArguments.LOG_TAG, "Launch arguments: ignored scenario $requested")
+        return arguments - LaunchArguments.STUB_SCENARIO
     }
 }

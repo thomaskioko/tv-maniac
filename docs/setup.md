@@ -116,6 +116,8 @@ You can open the Android debug app with feature flag overrides and stub data, wi
 
 The app stores the scenario until you pass `none` or clear the app data. When the scenario changes, the app restarts itself once.
 
+Data that a stub scenario saved stays in the app database after `none`, so on an install with real data, the test shows mix with yours. Use an install without real data, or clear the app data after the scenario.
+
 The app reads the extras only when it creates `MainActivity`, so pass `-S` to stop a running app first:
 
 ```bash
