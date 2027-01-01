@@ -30,6 +30,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import com.thomaskioko.tvmaniac.compose.components.ExpandingText
@@ -102,7 +107,11 @@ internal fun PosterCardsPager(
                 imageUrl = currentShow.headerImageUrl,
                 modifier = Modifier
                     .testTag(DiscoverTestTags.featuredShowItem(currentShow.showId))
-                    .clickable(onClick = { memoizedOnClick(currentShow.showId) }),
+                    .semantics {
+                        contentDescription = currentShow.title
+                        heading()
+                    }
+                    .clickable(role = Role.Button, onClick = { memoizedOnClick(currentShow.showId) }),
             ) {
                 ShowCardOverlay(
                     title = currentShow.title,
@@ -167,7 +176,7 @@ private fun ShowCardOverlay(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(modifier = Modifier.widthIn(max = pageHeight)) {
-            ShowLogo(title = title, logoUrl = logoUrl)
+            ShowLogo(title = title, logoUrl = logoUrl, modifier = Modifier.semantics { hideFromAccessibility() })
         }
 
         Box(

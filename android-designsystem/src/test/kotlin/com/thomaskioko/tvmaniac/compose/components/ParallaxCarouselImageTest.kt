@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,6 +67,17 @@ internal class ParallaxCarouselImageTest {
         val beside = page().colorAt(heightShare = 0.2f, fromCenter = -340)
         beside.blue shouldBeGreaterThan beside.green
         page().colorAt(heightShare = 0.2f, fromCenter = 300) shouldBe Color.Blue
+    }
+
+    @Test
+    @Config(sdk = [30], qualifiers = "w411dp-h914dp-mdpi")
+    fun `should show a placeholder behind the moving image given a swipe on Android 11`() {
+        showImage(composeTestRule.activity, Color.Blue)
+
+        setPage(imageUrl = IMAGE_URL, pageOffset = 0.5f)
+
+        page().colorAt(0.2f) shouldNotBe pageColor
+        page().colorAt(0.98f) shouldBe pageColor
     }
 
     @Test

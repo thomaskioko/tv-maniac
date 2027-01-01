@@ -8,20 +8,26 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalAutoAdvanceEnabled
 import com.thomaskioko.tvmaniac.discover.presenter.model.DiscoverShow
@@ -90,7 +96,7 @@ class PosterCardsPagerTest {
     fun `should open the show given a tap on the logo`() {
         val opened = showPager(show(logoImageUrl = LOGO_URL))
 
-        composeTestRule.onNodeWithContentDescription(TITLE).performClick()
+        logo().performClick()
 
         opened shouldBe listOf(discoverShow.showId)
     }
@@ -118,11 +124,13 @@ class PosterCardsPagerTest {
     }
 
     @Test
-    fun `should give the title once as a heading given a logo`() {
+    fun `should give TalkBack one button and heading with the title given a logo`() {
         showPager(show(logoImageUrl = LOGO_URL))
 
-        composeTestRule.onNodeWithContentDescription(TITLE).assert(isHeading())
-        composeTestRule.onAllNodes(hasText(TITLE) or hasContentDescription(TITLE), useUnmergedTree = true).assertCountEquals(1)
+        composeTestRule.onAllNodes((hasText(TITLE) or hasContentDescription(TITLE)) and !isHidden, useUnmergedTree = true)
+            .assertCountEquals(1)
+            .onFirst()
+            .assert(isButton and isHeading() and hasClickAction())
     }
 
     @Test
@@ -141,7 +149,19 @@ class PosterCardsPagerTest {
         logo().assertTopPositionInRootIsEqualTo(top)
     }
 
-    private fun logo() = composeTestRule.onNodeWithContentDescription(TITLE)
+    @Test
+    @Config(sdk = [33], qualifiers = "w891dp-h411dp-land")
+    fun `should size the logo area by the page height given a landscape screen`() {
+        showPager(show(logoImageUrl = LOGO_URL))
+
+        val page = composeTestRule.onNodeWithTag(DiscoverTestTags.FEATURED_PAGER_TEST_TAG).getBoundsInRoot()
+        val logo = logo().getBoundsInRoot()
+
+        logo.width.value shouldBe ((page.height * 0.7f).value plusOrMinus 1f)
+        logo.height.value shouldBe ((page.height * 0.25f).value plusOrMinus 1f)
+    }
+
+    private fun logo() = composeTestRule.onNode(hasContentDescription(TITLE) and isHidden, useUnmergedTree = true)
 
     private fun show(logoImageUrl: String? = null, overview: String? = OVERVIEW): DiscoverShow = discoverShow.copy(
         title = TITLE,
@@ -174,6 +194,8 @@ class PosterCardsPagerTest {
     }
 
     private companion object {
+        private val isHidden = SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility)
+        private val isButton = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
         private const val TITLE = "Gravity Falls"
         private const val POSTER_URL = "https://image.test/poster.jpg"
         private const val OVERVIEW = "Twins spend the summer."
