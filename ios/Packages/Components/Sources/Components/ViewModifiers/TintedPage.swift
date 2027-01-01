@@ -13,7 +13,7 @@ private struct TintedPage: ViewModifier {
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var loaded: Tint?
-    @State private var faded: TintKey?
+    @State private var fadeCount = 0
 
     let imageUrl: String?
     let pickColors: PickPageColors
@@ -24,7 +24,7 @@ private struct TintedPage: ViewModifier {
 
         content
             .appTheme(colors.map { theme.withPageColors($0) } ?? theme)
-            .animation(reduceMotion ? nil : .easeInOut(duration: fadeDuration), value: faded)
+            .animation(reduceMotion ? nil : .easeInOut(duration: fadeDuration), value: fadeCount)
             .task(id: key) { await load(key) }
     }
 
@@ -61,7 +61,7 @@ private struct TintedPage: ViewModifier {
             savedTints.setObject(SavedTint(colors), forKey: key.cacheKey)
         }
         loaded = Tint(key: key, colors: colors)
-        faded = key
+        fadeCount += 1
     }
 }
 

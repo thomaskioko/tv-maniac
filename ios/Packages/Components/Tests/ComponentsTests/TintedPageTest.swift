@@ -208,6 +208,22 @@ final class TintedPageTest: XCTestCase {
         XCTAssertTrue(try showsAFadeStep(reducesMotion: false))
     }
 
+    func test_shouldFadeTheTintInGivenTheSameImageLoadsAfterItFailed() throws {
+        let url = try redImage()
+        let failed = Locked(false)
+        let view = HostedView(page(imageUrl: url) { _, _ in
+            failed.value = true
+            return nil
+        }, size: size)
+        wait(view) { failed.value }
+        view.update(page(imageUrl: nil))
+        view.settle()
+
+        view.update(page(imageUrl: url))
+
+        XCTAssertTrue(showsAFadeStep(in: view))
+    }
+
     func test_shouldShowTheTintAtOnceGivenReduceMotionIsOn() throws {
         XCTAssertFalse(try showsAFadeStep(reducesMotion: true))
     }
@@ -286,7 +302,10 @@ final class TintedPageTest: XCTestCase {
     }
 
     private func showsAFadeStep(reducesMotion: Bool) throws -> Bool {
-        let view = try HostedView(page(imageUrl: redImage(), reducesMotion: reducesMotion), size: size)
+        try showsAFadeStep(in: HostedView(page(imageUrl: redImage(), reducesMotion: reducesMotion), size: size))
+    }
+
+    private func showsAFadeStep(in view: HostedView<some View>) -> Bool {
         let start = background(LightTheme())
         let deadline = Date(timeIntervalSinceNow: 2)
         var sawStep = false
