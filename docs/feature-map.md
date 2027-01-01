@@ -63,7 +63,7 @@ Open Settings from Profile unless the flow starts at a system surface.
 | Feature | User flow |
 |---|---|
 | Change theme or image quality | Profile → Settings → Appearance. Select a theme or image quality. The app keeps the selection when you return. Custom themes are a Premium feature. |
-| Customize layout and posters | Profile → Settings → Layout. Change the season order, Hide Spoilers, choose Discover sections, adjust font size, set Poster style, choose the Episode cards style or turn Haptic feedback on or off. Return to the affected screen to see the change. |
+| Customize layout and posters | Profile → Settings → Layout. Change the season order, Hide Spoilers, turn the movement of the show header image on or off (Android only), choose Discover sections, adjust font size, set Poster style, choose the Episode cards style or turn Haptic feedback on or off. Return to the affected screen to see the change. |
 | Change tracking or trailer preferences | Profile → Settings → Behavior. Set Special Seasons, Custom watch date, Quick Rate, multiple plays, Sync & Update, Trailers and Show What's New. |
 | Receive episode notifications | Profile → Settings → Notifications → Episode Notifications. Choose Enable Notifications in the prompt, then allow the system permission. Tapping an episode notification opens the episode, or the show when the episode is not saved yet. Episode Notifications is a Premium feature. |
 | Change crash reporting or open the privacy policy | Profile → Settings → Privacy. Change crash reporting or select Privacy Policy to open the policy. |

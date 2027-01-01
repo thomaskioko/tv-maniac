@@ -210,6 +210,7 @@ public class FakeDatastoreRepository : DatastoreRepository {
     private val hapticFeedbackEnabledFlow = MutableStateFlow(true)
     private val seasonSortOrderFlow = MutableStateFlow(SeasonSortOrder.OLDEST_FIRST)
     private val blurUnwatchedEpisodeImagesFlow = MutableStateFlow(false)
+    private val headerMotionEnabledFlow = MutableStateFlow(true)
     private val hiddenDiscoverSectionsFlow = MutableStateFlow<Set<DiscoverSection>>(emptySet())
     private val fontSizePercentFlow = MutableStateFlow(100)
     private val posterWidthFlow = MutableStateFlow(PosterWidth.STANDARD)
@@ -301,6 +302,12 @@ public class FakeDatastoreRepository : DatastoreRepository {
     }
 
     override fun observeBlurUnwatchedEpisodeImages(): Flow<Boolean> = blurUnwatchedEpisodeImagesFlow.asStateFlow()
+
+    override suspend fun saveHeaderMotionEnabled(enabled: Boolean) {
+        headerMotionEnabledFlow.value = enabled
+    }
+
+    override fun observeHeaderMotionEnabled(): Flow<Boolean> = headerMotionEnabledFlow.asStateFlow()
 
     override suspend fun saveHiddenDiscoverSections(sections: Set<DiscoverSection>) {
         hiddenDiscoverSectionsFlow.value = sections

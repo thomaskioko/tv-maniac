@@ -434,6 +434,17 @@ public class DefaultDatastoreRepository(
             preferences[KEY_BLUR_UNWATCHED_EPISODE_IMAGES] ?: false
         }
 
+    override suspend fun saveHeaderMotionEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[KEY_HEADER_MOTION_ENABLED] = enabled
+        }
+    }
+
+    override fun observeHeaderMotionEnabled(): Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[KEY_HEADER_MOTION_ENABLED] ?: true
+        }
+
     override suspend fun saveHiddenDiscoverSections(sections: Set<DiscoverSection>) {
         dataStore.edit { preferences ->
             preferences[KEY_HIDDEN_DISCOVER_SECTIONS] = sections.map { it.name }.toSet()
@@ -620,6 +631,7 @@ public class DefaultDatastoreRepository(
         public val KEY_SEASON_SORT_ORDER: Preferences.Key<String> = stringPreferencesKey("season_sort_order")
         public val KEY_BLUR_UNWATCHED_EPISODE_IMAGES: Preferences.Key<Boolean> =
             booleanPreferencesKey("blur_unwatched_episode_images")
+        public val KEY_HEADER_MOTION_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("header_motion_enabled")
         public val KEY_HIDDEN_DISCOVER_SECTIONS: Preferences.Key<Set<String>> =
             stringSetPreferencesKey("hidden_discover_sections")
         public val KEY_WHATS_NEW_SEEN_HIGHLIGHTS: Preferences.Key<Set<String>> =

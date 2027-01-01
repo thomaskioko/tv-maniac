@@ -92,6 +92,7 @@ import com.thomaskioko.tvmaniac.settings.presenter.EpisodeCardStyleSelected
 import com.thomaskioko.tvmaniac.settings.presenter.EpisodeNotificationsToggled
 import com.thomaskioko.tvmaniac.settings.presenter.FontSizeChanged
 import com.thomaskioko.tvmaniac.settings.presenter.HapticFeedbackToggled
+import com.thomaskioko.tvmaniac.settings.presenter.HeaderMotionToggled
 import com.thomaskioko.tvmaniac.settings.presenter.ImageQualitySelected
 import com.thomaskioko.tvmaniac.settings.presenter.LandscapeWidthSelected
 import com.thomaskioko.tvmaniac.settings.presenter.OpenSettingsPage
@@ -313,6 +314,34 @@ class SettingsPresenterTest {
 
             awaitItem().blurImage shouldBe true
             datastoreRepository.observeBlurUnwatchedEpisodeImages().first() shouldBe true
+        }
+    }
+
+    @Test
+    fun `should persist and reflect header motion given the toggle is switched off`() = runTest {
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+            expectMostRecentItem().headerMotionEnabled shouldBe true
+
+            presenter.dispatch(HeaderMotionToggled(false))
+            testScheduler.advanceUntilIdle()
+
+            expectMostRecentItem().headerMotionEnabled shouldBe false
+            datastoreRepository.observeHeaderMotionEnabled().first() shouldBe false
+        }
+    }
+
+    @Test
+    fun `should show the texts of the header motion switch given the layout page is open`() = runTest {
+        presenter.state.test {
+            awaitItem()
+
+            presenter.dispatch(OpenSettingsPage(SettingsPage.LAYOUT))
+            testScheduler.advanceUntilIdle()
+
+            val labels = expectMostRecentItem().labels
+            labels.headerMotionTitle shouldBe localizer.getString(StringResourceKey.SettingsHeaderMotionTitle)
+            labels.headerMotionDescription shouldBe localizer.getString(StringResourceKey.SettingsHeaderMotionDescription)
         }
     }
 

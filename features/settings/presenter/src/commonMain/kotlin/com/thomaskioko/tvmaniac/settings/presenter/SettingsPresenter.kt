@@ -195,6 +195,7 @@ public class SettingsPresenter internal constructor(
             hapticFeedbackEnabled = preferences.layout.hapticFeedbackEnabled,
             newestSeasonFirst = preferences.layout.seasonSortOrder == SeasonSortOrder.NEWEST_FIRST,
             blurImage = preferences.layout.blurImage,
+            headerMotionEnabled = preferences.layout.headerMotionEnabled,
             fontSizePercent = preferences.layout.fontSizePercent,
             widgetTheme = preferences.widgetTheme?.toThemeModel(),
             isDebugMenuEnabled = preferences.debugMenuEnabled,
@@ -388,6 +389,12 @@ public class SettingsPresenter internal constructor(
             is BlurUnwatchedToggled -> {
                 coroutineScope.launch {
                     datastoreRepository.saveBlurUnwatchedEpisodeImages(action.enabled)
+                }
+            }
+
+            is HeaderMotionToggled -> {
+                coroutineScope.launch {
+                    datastoreRepository.saveHeaderMotionEnabled(action.enabled)
                 }
             }
 

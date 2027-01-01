@@ -50,11 +50,14 @@ import com.thomaskioko.tvmaniac.compose.components.FilledVerticalIconButton
 import com.thomaskioko.tvmaniac.compose.components.GlassHeader
 import com.thomaskioko.tvmaniac.compose.components.GlassHeaderDefaults
 import com.thomaskioko.tvmaniac.compose.components.KenBurnsViewImage
+import com.thomaskioko.tvmaniac.compose.components.PosterPlaceholder
 import com.thomaskioko.tvmaniac.compose.components.ShowLogo
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
+import com.thomaskioko.tvmaniac.compose.components.rememberReduceMotionEnabled
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import com.thomaskioko.tvmaniac.compose.util.LocalHeaderMotionEnabled
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.following
 import com.thomaskioko.tvmaniac.i18n.label_action_more
@@ -93,15 +96,22 @@ private fun HeaderContent(
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val logoBottom = GlassHeaderDefaults.logoBottom(maxWidth)
 
+        val isImageMoving = LocalHeaderMotionEnabled.current && !rememberReduceMotionEnabled()
+
         GlassHeader(
             imageUrl = state.headerImageUrl,
             image = {
-                KenBurnsViewImage(
-                    imageUrl = state.headerImageUrl,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clipToBounds(),
-                )
+                if (isImageMoving) {
+                    KenBurnsViewImage(
+                        imageUrl = state.headerImageUrl,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clipToBounds(),
+                    )
+                } else {
+                    PosterPlaceholder()
+                    GlassHeaderDefaults.Image(state.headerImageUrl)
+                }
             },
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

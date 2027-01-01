@@ -140,6 +140,18 @@ internal class DatastoreRepositoryTest {
     }
 
     @Test
+    fun `should emit header motion enabled given nothing has been saved`() = runTest {
+        repository.observeHeaderMotionEnabled().first() shouldBe true
+    }
+
+    @Test
+    fun `should emit header motion disabled given it has been saved as off`() = runTest {
+        repository.saveHeaderMotionEnabled(false)
+
+        repository.observeHeaderMotionEnabled().first() shouldBe false
+    }
+
+    @Test
     fun `should emit grid cast list style given nothing has been saved`() = runTest {
         repository.observeCastListStyle().test { awaitItem() shouldBe ListStyle.GRID }
     }

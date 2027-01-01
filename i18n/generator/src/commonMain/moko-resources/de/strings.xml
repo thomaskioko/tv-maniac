@@ -78,6 +78,8 @@
     <string name="settings_season_order_description">Neueste Staffel zuerst anordnen</string>
     <string name="settings_blur_unwatched_title">Spoiler verbergen</string>
     <string name="settings_blur_unwatched_description">Spoiler für ungesehene Episoden verbergen</string>
+    <string name="settings_header_motion_title">Titelbild animieren</string>
+    <string name="settings_header_motion_description">Das Bild oben auf der Serienseite langsam bewegen</string>
     <string name="settings_discover_sections_title">Entdecken-Bereiche</string>
     <string name="settings_discover_sections_description">Wählen Sie, welche Bereiche im Entdecken-Tab erscheinen</string>
     <string name="settings_font_size_title">Schriftgröße</string>

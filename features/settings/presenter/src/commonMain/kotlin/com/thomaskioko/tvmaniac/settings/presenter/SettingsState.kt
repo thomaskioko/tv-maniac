@@ -55,6 +55,7 @@ public data class SettingsState(
     val hapticFeedbackEnabled: Boolean = true,
     val newestSeasonFirst: Boolean = false,
     val blurImage: Boolean = false,
+    val headerMotionEnabled: Boolean = true,
     val discoverSectionToggles: ImmutableList<DiscoverSectionToggle> = persistentListOf(),
     val fontSizePercent: Int = 100,
     val posterWidth: SettingsPosterWidth = SettingsPosterWidth.STANDARD,

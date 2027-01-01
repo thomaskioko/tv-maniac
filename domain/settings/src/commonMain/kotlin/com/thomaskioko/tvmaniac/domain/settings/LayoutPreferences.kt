@@ -19,6 +19,7 @@ public data class LayoutPreferences(
     val landscapeWidth: PosterWidth,
     val posterCornerStyle: PosterCornerStyle,
     val episodeCardStyle: EpisodeCardStyle,
+    val headerMotionEnabled: Boolean = true,
 )
 
 internal fun DatastoreRepository.observeLayoutPreferences(): Flow<LayoutPreferences> =
@@ -32,7 +33,8 @@ internal fun DatastoreRepository.observeLayoutPreferences(): Flow<LayoutPreferen
         observeLandscapeWidth(),
         observePosterCornerStyle(),
         observeEpisodeCardStyle(),
-    ) { hapticFeedbackEnabled, seasonSortOrder, blurImage, hiddenDiscoverSections, fontSizePercent, posterWidth, landscapeWidth, posterCornerStyle, episodeCardStyle ->
+        observeHeaderMotionEnabled(),
+    ) { hapticFeedbackEnabled, seasonSortOrder, blurImage, hiddenDiscoverSections, fontSizePercent, posterWidth, landscapeWidth, posterCornerStyle, episodeCardStyle, headerMotionEnabled ->
         LayoutPreferences(
             hapticFeedbackEnabled = hapticFeedbackEnabled,
             seasonSortOrder = seasonSortOrder,
@@ -43,5 +45,6 @@ internal fun DatastoreRepository.observeLayoutPreferences(): Flow<LayoutPreferen
             landscapeWidth = landscapeWidth,
             posterCornerStyle = posterCornerStyle,
             episodeCardStyle = episodeCardStyle,
+            headerMotionEnabled = headerMotionEnabled,
         )
     }

@@ -496,6 +496,28 @@ internal class DefaultBackupRepositoryRestoreTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should restore the header motion choice given the file has one`() = runTest(testDispatcher) {
+        datastoreRepository.saveHeaderMotionEnabled(false)
+        val source = fileWith(BackupJson.encode(repository.createBackup()))
+        datastoreRepository.saveHeaderMotionEnabled(true)
+
+        repository.restoreBackup(source)
+
+        datastoreRepository.observeHeaderMotionEnabled().first() shouldBe false
+    }
+
+    @Test
+    fun `should keep the header motion choice given the file has none`() = runTest(testDispatcher) {
+        datastoreRepository.saveHeaderMotionEnabled(false)
+        val source = fileWith(
+            """{"version": 1, "createdAt": "now", "appVersion": "1.0", "shows": [], "preferences": {}}""",
+        )
+
+        repository.restoreBackup(source).shouldBeInstanceOf<RestoreResult.Restored>()
+        datastoreRepository.observeHeaderMotionEnabled().first() shouldBe false
+    }
+
+    @Test
     fun `should import given the file has an unknown field`() = runTest(testDispatcher) {
         val source = fileWith(
             """{"version": 1, "createdAt": "now", "appVersion": "1.0", "lists": [], "shows": []}""",

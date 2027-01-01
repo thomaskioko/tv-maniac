@@ -64,6 +64,28 @@ internal class ObserveLayoutPreferencesInteractorTest {
     }
 
     @Test
+    fun `should emit header motion enabled given nothing has been saved`() = runTest {
+        interactor(Unit)
+
+        interactor.flow.test {
+            awaitItem().headerMotionEnabled shouldBe true
+        }
+    }
+
+    @Test
+    fun `should emit saved header motion value given the preference changes`() = runTest {
+        interactor(Unit)
+
+        interactor.flow.test {
+            awaitItem().headerMotionEnabled shouldBe true
+
+            datastoreRepository.saveHeaderMotionEnabled(false)
+
+            awaitItem().headerMotionEnabled shouldBe false
+        }
+    }
+
+    @Test
     fun `should emit an empty hidden discover sections set by default`() = runTest {
         interactor(Unit)
 

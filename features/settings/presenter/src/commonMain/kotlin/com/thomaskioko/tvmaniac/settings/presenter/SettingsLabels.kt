@@ -39,6 +39,8 @@ public data class SettingsLabels(
     val seasonOrderDescription: String = "",
     val blurUnwatchedTitle: String = "",
     val blurUnwatchedDescription: String = "",
+    val headerMotionTitle: String = "",
+    val headerMotionDescription: String = "",
     val discoverSectionsTitle: String = "",
     val discoverSectionsDescription: String = "",
     val fontSizeTitle: String = "",

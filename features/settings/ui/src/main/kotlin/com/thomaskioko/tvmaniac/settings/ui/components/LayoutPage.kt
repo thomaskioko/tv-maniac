@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.PhotoSizeSelectLarge
 import androidx.compose.material.icons.filled.SwapVert
@@ -39,6 +40,7 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.settings.presenter.BlurUnwatchedToggled
 import com.thomaskioko.tvmaniac.settings.presenter.FontSizeChanged
 import com.thomaskioko.tvmaniac.settings.presenter.HapticFeedbackToggled
+import com.thomaskioko.tvmaniac.settings.presenter.HeaderMotionToggled
 import com.thomaskioko.tvmaniac.settings.presenter.OpenSettingsPage
 import com.thomaskioko.tvmaniac.settings.presenter.SeasonOrderToggled
 import com.thomaskioko.tvmaniac.settings.presenter.SettingsActions
@@ -88,6 +90,15 @@ internal fun LayoutPage(
                     description = state.labels.blurUnwatchedDescription,
                     checked = state.blurImage,
                     onCheckedChange = { onAction(BlurUnwatchedToggled(it)) },
+                )
+
+                SwitchRow(
+                    modifier = Modifier.testTag(SettingsTestTags.HEADER_MOTION_TOGGLE_TEST_TAG),
+                    icon = Icons.Filled.Animation,
+                    title = state.labels.headerMotionTitle,
+                    description = state.labels.headerMotionDescription,
+                    checked = state.headerMotionEnabled,
+                    onCheckedChange = { onAction(HeaderMotionToggled(it)) },
                 )
 
                 SettingsGroupDivider()
