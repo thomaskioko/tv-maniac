@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSimilarShowsInteractor
 import com.thomaskioko.tvmaniac.domain.similarshows.SimilarShowsInteractor
 import com.thomaskioko.tvmaniac.navigation.testing.FakeNavigator
@@ -37,6 +38,7 @@ internal class ShowDetailsSimilarPresenterTest {
         databaseRead = testDispatcher,
     )
 
+    private val showDetailsRepository = FakeShowDetailsRepository()
     private val similarShowsRepository = FakeSimilarShowsRepository()
     private val accountManager = FakeAccountManager()
     private val navigator = FakeNavigator()
@@ -115,6 +117,7 @@ internal class ShowDetailsSimilarPresenterTest {
                 dispatchers = dispatchers,
             ),
             similarShowsInteractor = SimilarShowsInteractor(
+                showDetailsRepository = showDetailsRepository,
                 similarShowsRepository = similarShowsRepository,
                 dispatchers = dispatchers,
             ),

@@ -1,0 +1,5 @@
+ALTER TABLE tvshow ADD COLUMN logo_path TEXT DEFAULT NULL;
+ALTER TABLE tvshow ADD COLUMN textless_poster_path TEXT DEFAULT NULL;
+ALTER TABLE tvshow ADD COLUMN artwork_checked INTEGER NOT NULL DEFAULT 0;
+
+DELETE FROM last_requests WHERE request_type = 'SHOW_DETAILS';

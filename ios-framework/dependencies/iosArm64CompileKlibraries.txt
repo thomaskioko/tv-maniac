@@ -16,10 +16,10 @@ app.cash.sqldelight:native-driver-iosarm64:2.3.2
 app.cash.sqldelight:native-driver:2.3.2
 app.cash.sqldelight:runtime-iosarm64:2.3.2
 app.cash.sqldelight:runtime:2.3.2
-co.touchlab.crashkios:core-iosarm64:0.9.0
-co.touchlab.crashkios:core:0.9.0
-co.touchlab.crashkios:crashlytics-iosarm64:0.9.0
-co.touchlab.crashkios:crashlytics:0.9.0
+co.touchlab.crashkios:core-iosarm64:0.10.1
+co.touchlab.crashkios:core:0.10.1
+co.touchlab.crashkios:crashlytics-iosarm64:0.10.1
+co.touchlab.crashkios:crashlytics:0.10.1
 co.touchlab:kermit-core-iosarm64:2.2.1
 co.touchlab:kermit-core:2.2.1
 co.touchlab:kermit-iosarm64:2.2.1

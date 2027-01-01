@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
@@ -302,6 +303,32 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
             itemTag = ShowDetailsTestTags.SIMILAR_SHOWS_LIST_TEST_TAG,
         )
         assertDisplayed(ShowDetailsTestTags.SIMILAR_SHOWS_LIST_TEST_TAG)
+    }
+
+    fun assertSimilarShowDisplayed(title: String) = apply {
+        awaitMatcherAtLeastOne(
+            matcher = hasTestTag(ShowDetailsTestTags.SIMILAR_SHOWS_LIST_TEST_TAG) and hasAnyDescendant(hasText(title)),
+        )
+    }
+
+    fun assertRecommendedShowsListDisplayed() = apply {
+        scrollDownUntilTag(
+            listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,
+            itemTag = ShowDetailsTestTags.RECOMMENDED_SHOWS_LIST_TEST_TAG,
+        )
+        assertDisplayed(ShowDetailsTestTags.RECOMMENDED_SHOWS_LIST_TEST_TAG)
+    }
+
+    fun assertRecommendedShowDisplayed(title: String) = apply {
+        awaitMatcherAtLeastOne(
+            matcher = hasTestTag(ShowDetailsTestTags.RECOMMENDED_SHOWS_LIST_TEST_TAG) and hasAnyDescendant(hasText(title)),
+        )
+    }
+
+    fun assertRecommendedShowDoesNotExist(title: String) = apply {
+        composeUi.onNode(
+            hasTestTag(ShowDetailsTestTags.RECOMMENDED_SHOWS_LIST_TEST_TAG) and hasAnyDescendant(hasText(title)),
+        ).assertDoesNotExist()
     }
 
     fun assertContinueTrackingSectionDisplayed() = apply {

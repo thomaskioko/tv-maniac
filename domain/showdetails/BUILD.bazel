@@ -12,6 +12,7 @@ kmp_module(
         "//data/episode/api",
         "//data/followedshows/api",
         "//data/library/api",
+        "//data/recommendedshows/api",
         "//data/seasondetails/api",
         "//data/seasons/api",
         "//data/showdetails/api",
