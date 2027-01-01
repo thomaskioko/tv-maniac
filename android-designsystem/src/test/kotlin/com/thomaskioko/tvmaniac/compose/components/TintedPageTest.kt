@@ -33,6 +33,7 @@ import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.CompletableDeferred
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,6 +62,11 @@ internal class TintedPageTest {
     private lateinit var appColors: TvManiacColorScheme
     private var surfaceOfTheApp = Color.Unspecified
     private val drawnBackgrounds = mutableListOf<Color>()
+
+    @After
+    fun tearDown() {
+        Coil.reset()
+    }
 
     @Test
     fun `should tint the background and the surfaces given an image`() {
