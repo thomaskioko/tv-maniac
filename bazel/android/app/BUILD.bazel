@@ -11537,6 +11537,7 @@ kmp_library(
         ":core_feature-flags_api",
         ":core_feature-flags_implementation",
         ":core_imageloading_implementation",
+        ":core_launch-arguments_api",
         ":core_launch-arguments_implementation",
         ":core_logger_api",
         ":core_logger_implementation",
