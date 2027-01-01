@@ -792,7 +792,6 @@ graph TB
   :data:ratings:implementation --> :data:shows:api
   :data:recommendedshows:api --> :data:database:sqldelight
   :data:recommendedshows:implementation --> :api:tmdb:api
-  :data:recommendedshows:implementation --> :api:trakt:api
   :data:recommendedshows:implementation --> :core:base
   :data:recommendedshows:implementation -.-> :core:network-util:api
   :data:recommendedshows:implementation --> :core:util:api
@@ -1132,6 +1131,7 @@ graph TB
   :domain:showdetails --> :data:episode:api
   :domain:showdetails --> :data:followedshows:api
   :domain:showdetails --> :data:library:api
+  :domain:showdetails --> :data:recommendedshows:api
   :domain:showdetails --> :data:seasondetails:api
   :domain:showdetails --> :data:seasons:api
   :domain:showdetails --> :data:showdetails:api
@@ -1139,6 +1139,7 @@ graph TB
   :domain:showdetails --> :data:trailers:api
   :domain:showdetails --> :data:watchproviders:api
   :domain:similarshows --> :core:base
+  :domain:similarshows --> :data:showdetails:api
   :domain:similarshows --> :data:similar:api
   :domain:start-watching --> :core:base
   :domain:start-watching --> :core:logger:api

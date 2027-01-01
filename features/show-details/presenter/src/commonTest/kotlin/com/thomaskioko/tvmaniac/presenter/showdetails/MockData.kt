@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.presenter.showdetails
 
 import com.thomaskioko.tvmaniac.db.Id
+import com.thomaskioko.tvmaniac.db.RecommendedShows
 import com.thomaskioko.tvmaniac.db.ShowCast
 import com.thomaskioko.tvmaniac.db.ShowSeasons
 import com.thomaskioko.tvmaniac.db.SimilarShows
@@ -27,6 +28,17 @@ val similarShowList = listOf(
         in_library = 0,
         show_id = Id(18495),
         trakt_id = Id(18495),
+    ),
+)
+
+val recommendedShowList = listOf(
+    RecommendedShows(
+        name = "Loki",
+        poster_path = "/kEl2t3OhXc3Zb9FBh1AuYzRTgZp.jpg",
+        backdrop_path = "/kEl2t3OhXc3Zb9FBh1AuYzRTgZp.jpg",
+        in_library = 0,
+        show_id = Id(18495),
+        parent_tmdb_id = Id(18495),
     ),
 )
 

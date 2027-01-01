@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 public class FakeSimilarShowsRepository : SimilarShowsRepository {
 
     private val similarShows = MutableStateFlow<List<SimilarShows>>(emptyList())
+    private val fetchInvocations = mutableListOf<FetchInvocation>()
     private var fetchError: Throwable? = null
 
     public suspend fun setSimilarShowsResult(result: List<SimilarShows>) {
@@ -19,9 +20,14 @@ public class FakeSimilarShowsRepository : SimilarShowsRepository {
         fetchError = error
     }
 
+    public fun fetchInvocations(): List<FetchInvocation> = fetchInvocations.toList()
+
     override suspend fun fetchSimilarShows(showId: Long, forceRefresh: Boolean) {
+        fetchInvocations += FetchInvocation(showId = showId, forceRefresh = forceRefresh)
         fetchError?.let { throw it }
     }
 
     override fun observeSimilarShows(id: Long): Flow<List<SimilarShows>> = similarShows.asStateFlow()
+
+    public data class FetchInvocation(val showId: Long, val forceRefresh: Boolean)
 }

@@ -80,9 +80,8 @@ public class DatabaseFactory(private val sqlDriver: SqlDriver) {
             season_idAdapter = IdAdapter(),
         ),
         recommended_showsAdapter = Recommended_shows.Adapter(
-            tmdb_idAdapter = IdAdapter(),
+            parent_tmdb_idAdapter = IdAdapter(),
             show_idAdapter = IdAdapter(),
-            trakt_idAdapter = IdAdapter(),
         ),
         castsAdapter = Casts.Adapter(
             idAdapter = IdAdapter(),

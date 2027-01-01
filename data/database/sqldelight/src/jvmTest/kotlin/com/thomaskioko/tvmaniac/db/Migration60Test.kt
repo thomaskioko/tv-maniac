@@ -10,34 +10,21 @@ import kotlin.test.Test
 class Migration60Test {
 
     @Test
-    fun `should keep the saved shows with no artwork given migrating from 60 to 61`() {
+    fun `should remove only the saved recommended shows given migrating from 60 to 61`() {
         openSnapshot(version = 60).use { driver ->
-            driver.addShow()
+            driver.run("INSERT INTO tvshow (id, tmdb_id, name, overview, ratings, vote_count) VALUES (1, 100, 'Show', '', 0, 0)")
+            driver.run("INSERT INTO recommended_shows (show_id, tmdb_id, trakt_id) VALUES (1, 100, 900)")
+            driver.addRequest(requestType = "RECOMMENDED_SHOWS")
+            driver.addRequest(requestType = "SIMILAR_SHOWS")
 
             migrateToVersion(driver = driver, oldVersion = 60, newVersion = 61)
 
-            driver.long("SELECT COUNT(*) FROM tvshow WHERE name = 'Show'") shouldBe 1L
-            driver.long("SELECT COUNT(*) FROM tvshow WHERE logo_path IS NULL AND textless_poster_path IS NULL") shouldBe 1L
-            driver.long("SELECT artwork_checked FROM tvshow WHERE tmdb_id = 100") shouldBe 0L
+            driver.long("SELECT COUNT(*) FROM recommended_shows") shouldBe 0L
+            driver.long("SELECT COUNT(*) FROM tvshow") shouldBe 1L
+            driver.long("SELECT COUNT(*) FROM last_requests WHERE request_type = 'RECOMMENDED_SHOWS'") shouldBe 0L
+            driver.long("SELECT COUNT(*) FROM last_requests WHERE request_type = 'SIMILAR_SHOWS'") shouldBe 1L
         }
     }
-
-    @Test
-    fun `should delete only the saved show details requests given migrating from 60 to 61`() {
-        openSnapshot(version = 60).use { driver ->
-            driver.addRequest(requestType = "SHOW_DETAILS")
-            driver.addRequest(requestType = "SEASON_DETAILS")
-
-            migrateToVersion(driver = driver, oldVersion = 60, newVersion = 61)
-
-            driver.long("SELECT COUNT(*) FROM last_requests WHERE request_type = 'SHOW_DETAILS'") shouldBe 0L
-            driver.long("SELECT COUNT(*) FROM last_requests WHERE request_type = 'SEASON_DETAILS'") shouldBe 1L
-        }
-    }
-}
-
-private fun SqlDriver.addShow() {
-    run("INSERT INTO tvshow (id, tmdb_id, name, overview, ratings, vote_count) VALUES (1, 100, 'Show', '', 0, 0)")
 }
 
 private fun SqlDriver.addRequest(requestType: String) {

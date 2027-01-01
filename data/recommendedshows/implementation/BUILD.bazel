@@ -7,7 +7,6 @@ kmp_module(
     srcs = {source: "commonMain" for source in glob(["src/commonMain/kotlin/**/*.kt"])},
     deps = [
         "//api/tmdb/api",
-        "//api/trakt/api",
         "//core/base",
         "//core/network-util/api",
         "//core/util/api",

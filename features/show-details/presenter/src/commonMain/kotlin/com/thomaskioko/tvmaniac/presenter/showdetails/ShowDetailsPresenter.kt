@@ -14,6 +14,8 @@ import com.thomaskioko.tvmaniac.presenter.showdetails.header.ShowDetailsHeaderPr
 import com.thomaskioko.tvmaniac.presenter.showdetails.header.di.ShowDetailsHeaderChildGraph
 import com.thomaskioko.tvmaniac.presenter.showdetails.providers.ShowDetailsProvidersPresenter
 import com.thomaskioko.tvmaniac.presenter.showdetails.providers.di.ShowDetailsProvidersChildGraph
+import com.thomaskioko.tvmaniac.presenter.showdetails.recommended.ShowDetailsRecommendedPresenter
+import com.thomaskioko.tvmaniac.presenter.showdetails.recommended.di.ShowDetailsRecommendedChildGraph
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsSeasonsEpisodesPresenter
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.di.ShowDetailsSeasonsEpisodesChildGraph
 import com.thomaskioko.tvmaniac.presenter.showdetails.similar.ShowDetailsSimilarPresenter
@@ -47,6 +49,7 @@ public class ShowDetailsPresenter internal constructor(
     providersGraphFactory: ShowDetailsProvidersChildGraph.Factory,
     trailersGraphFactory: ShowDetailsTrailersChildGraph.Factory,
     similarGraphFactory: ShowDetailsSimilarChildGraph.Factory,
+    recommendedGraphFactory: ShowDetailsRecommendedChildGraph.Factory,
     private val navigator: Navigator,
 ) : ComponentContext by componentContext {
 
@@ -76,6 +79,10 @@ public class ShowDetailsPresenter internal constructor(
         similarGraphFactory.createShowDetailsSimilarGraph(childContext(key = "Similar"))
             .showDetailsSimilarFactory.create(param.showId, param.forceRefresh)
 
+    public val recommendedPresenter: ShowDetailsRecommendedPresenter =
+        recommendedGraphFactory.createShowDetailsRecommendedGraph(childContext(key = "Recommended"))
+            .showDetailsRecommendedFactory.create(param.showId, param.forceRefresh)
+
     public val state: StateFlow<ShowDetailsState> = combine(
         headerPresenter.state,
         castPresenter.state,
@@ -92,6 +99,11 @@ public class ShowDetailsPresenter internal constructor(
         hostState.copy(
             isRefreshing = hostState.isRefreshing || seasonsEpisodes.isRefreshing,
             message = oldestMessage(hostState.message, seasonsEpisodes.message),
+        )
+    }.combine(recommendedPresenter.state) { hostState, recommended ->
+        hostState.copy(
+            isRefreshing = hostState.isRefreshing || recommended.isRefreshing,
+            message = oldestMessage(hostState.message, recommended.message),
         )
     }.stateIn(
         scope = coroutineScope,
@@ -111,6 +123,7 @@ public class ShowDetailsPresenter internal constructor(
                 providersPresenter.refresh()
                 trailersPresenter.refresh()
                 similarPresenter.refresh()
+                recommendedPresenter.refresh()
             }
             is ShowDetailsMessageShown -> {
                 val shown = state.value.message?.takeIf { it.id == action.id }
@@ -119,6 +132,7 @@ public class ShowDetailsPresenter internal constructor(
                 providersPresenter.clearMessage(action.id, shown)
                 trailersPresenter.clearMessage(action.id, shown)
                 similarPresenter.clearMessage(action.id, shown)
+                recommendedPresenter.clearMessage(action.id, shown)
                 seasonsEpisodesPresenter.clearMessage(action.id, shown)
             }
         }
