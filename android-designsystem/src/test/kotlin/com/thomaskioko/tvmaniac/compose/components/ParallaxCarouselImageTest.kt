@@ -18,10 +18,12 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import coil.Coil
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +42,11 @@ internal class ParallaxCarouselImageTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private var pageColor = Color.Unspecified
+
+    @After
+    fun tearDown() {
+        Coil.reset()
+    }
 
     @Test
     fun `should fade the image into the page color given an image`() {
