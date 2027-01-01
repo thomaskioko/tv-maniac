@@ -866,6 +866,9 @@ jobs:
             -   name: 🧪 Test the build number script
                 run: bash scripts/ci/test-write-build-number.sh
 
+            -   name: 🧪 Test the launcher script
+                run: bash scripts/ci/test-run.sh
+
             -   name: Check CI, release and nightly build steps
                 run: |
                     ruby -c fastlane/Fastfile

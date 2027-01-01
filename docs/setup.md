@@ -105,6 +105,20 @@ On commit, the pre-commit hook runs only against your **staged** files: it auto-
 - Skip the hook for one commit: `git commit --no-verify`.
 - Non-macOS contributors: install lefthook (`brew install lefthook` or a [release binary](https://github.com/evilmartians/lefthook/releases)), then run `./scripts/install-git-hooks.sh`.
 
+## Start the debug app in a given state
+
+Use `scripts/run.sh` to start the installed debug app with feature flag overrides, stub data or empty app data. It works with an Android emulator and an iOS simulator, and it prints what the app applied:
+
+```bash
+scripts/run.sh --device emulator-5554 --scenario search --flag enable_account_switch=true
+```
+
+For an iOS simulator, pass its UDID or `booted` as the device. For a stub scenario on iOS, run the script from inside the checkout, because the stub data comes from there. You need Java 17 or later on your `PATH`.
+
+The script runs the [launcher](https://thomaskioko.github.io/app-gradle-plugins/launcher/) of app-gradle-plugins, which lists all options. The first run downloads the version in `gradle/libs.versions.toml` from Maven Central. With `use.maven.local=true` in `gradle.properties`, the script uses the jar that `publishLocal` put in `~/.m2`.
+
+The next section describes what the launcher sends to the Android app.
+
 ## Android launch extras
 
 You can open the Android debug app with feature flag overrides and stub data, without taps in the debug screen. `MainActivity` reads two string extras of the intent that starts it. Release builds read neither.
