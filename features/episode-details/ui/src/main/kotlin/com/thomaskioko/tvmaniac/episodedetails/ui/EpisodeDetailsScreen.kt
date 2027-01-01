@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -55,6 +57,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -62,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.EmptyStateView
 import com.thomaskioko.tvmaniac.compose.components.InlineSectionError
 import com.thomaskioko.tvmaniac.compose.components.LoadingIndicator
+import com.thomaskioko.tvmaniac.compose.components.RefreshButton
 import com.thomaskioko.tvmaniac.compose.components.ScrimButton
 import com.thomaskioko.tvmaniac.compose.components.SnackBarStyle
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
@@ -208,7 +213,32 @@ private fun EpisodeTopBar(
                 }
             }
         },
+        actions = {
+            Box(modifier = Modifier.padding(horizontal = TvManiacSpacing.xSmall).size(48.dp)) {
+                if (state.isRefreshing) RefreshingIndicator(label = state.labels.refreshing)
+            }
+        },
     )
+}
+
+@Composable
+private fun RefreshingIndicator(label: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.4f), CircleShape)
+            .semantics(mergeDescendants = true) { contentDescription = label }
+            .testTag(EpisodeDetailsTestTags.REFRESHING_TEST_TAG),
+        contentAlignment = Alignment.Center,
+    ) {
+        RefreshButton(
+            isRefreshing = true,
+            modifier = Modifier
+                .size(20.dp)
+                .padding(TvManiacSpacing.xxxSmall),
+            content = {},
+        )
+    }
 }
 
 @Composable

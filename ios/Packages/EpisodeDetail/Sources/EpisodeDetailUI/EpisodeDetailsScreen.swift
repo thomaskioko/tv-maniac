@@ -5,6 +5,7 @@ import SwiftUI
 public struct EpisodeDetailsScreen: View {
     public struct State: Equatable {
         public let isLoading: Bool
+        public let isRefreshing: Bool
         public let loadError: String?
         public let showName: String
         public let selectedEpisodeId: Int64
@@ -21,6 +22,7 @@ public struct EpisodeDetailsScreen: View {
 
         public init(
             isLoading: Bool,
+            isRefreshing: Bool,
             loadError: String?,
             showName: String,
             selectedEpisodeId: Int64,
@@ -36,6 +38,7 @@ public struct EpisodeDetailsScreen: View {
             labels: EpisodeDetailsLabels
         ) {
             self.isLoading = isLoading
+            self.isRefreshing = isRefreshing
             self.loadError = loadError
             self.showName = showName
             self.selectedEpisodeId = selectedEpisodeId
@@ -150,11 +153,23 @@ public struct EpisodeDetailsScreen: View {
             ZStack { showTitle }
                 .frame(maxWidth: .infinity)
 
-            Color.clear
+            ZStack { refreshingIndicator }
                 .frame(width: 44, height: 44)
         }
         .padding(.horizontal, theme.spacing.medium)
         .padding(.vertical, theme.spacing.xSmall)
+    }
+
+    @ViewBuilder
+    private var refreshingIndicator: some View {
+        if state.isRefreshing {
+            ProgressView()
+                .tint(AppColorStyle.appOnSurface)
+                .frame(width: 44, height: 44)
+                .background(.appSurface.opacity(0.6), in: Circle())
+                .accessibilityLabel(state.labels.refreshing)
+                .testTag(tags.refreshing)
+        }
     }
 
     @ViewBuilder
@@ -194,10 +209,11 @@ public struct EpisodeDetailsScreen: View {
                 title: message,
                 buttonText: state.labels.retry,
                 minimumButtonHeight: 44,
+                buttonTestTag: tags.retryButton,
                 action: { onAction(.retry) }
             )
         case .loading:
-            CenteredFullScreenView { LoadingIndicatorView() }
+            CenteredFullScreenView { LoadingIndicatorView().testTag(tags.loading) }
         case .loaded:
             ScrollView {
                 EpisodeDetailsList(state: state, tags: tags, onAction: onAction)

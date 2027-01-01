@@ -326,7 +326,7 @@ public class EpisodeDetailsPresenter internal constructor(
             markEpisodeUnwatchedInteractor(
                 MarkEpisodeUnwatchedParams(showId = data.episode.show_id.id, episodeId = data.episode.episode_id.id),
             ).collectStatus(
-                counter = loadingState,
+                counter = ObservableLoadingCounter(),
                 logger = logger,
                 uiMessageManager = uiMessageManager,
                 errorToStringMapper = errorToStringMapper,

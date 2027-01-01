@@ -31,6 +31,7 @@ struct EpisodePickerSheet: View {
         }
         .padding(.top, theme.spacing.medium)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .screenTag(tags.picker)
     }
 
     private var header: some View {
@@ -38,6 +39,7 @@ struct EpisodePickerSheet: View {
             if picker.isChoosingSeason {
                 CircularButton(iconName: "chevron.backward", width: 44, height: 44) { onAction(.seasonListClosed) }
                     .accessibilityLabel(labels.back)
+                    .testTag(tags.pickerBack)
             }
 
             Text(picker.isChoosingSeason ? labels.chooseSeason : labels.goToEpisode)
@@ -102,6 +104,7 @@ struct EpisodePickerSheet: View {
         }
         .background(theme.colors.onSurface.opacity(EpisodeLook.faintFill), in: capsule)
         .overlay(capsule.strokeBorder(theme.colors.onSurface.opacity(EpisodeLook.faintBorder), lineWidth: 1))
+        .screenTag(tags.pickerStyleSwitch)
         .padding(.horizontal, theme.spacing.medium)
     }
 
@@ -133,6 +136,7 @@ struct EpisodePickerSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .testTag(style == .numbers ? tags.pickerNumbers : tags.pickerImages)
     }
 
     @ViewBuilder
@@ -140,10 +144,11 @@ struct EpisodePickerSheet: View {
         if picker.isLoading, picker.error == nil {
             header
             LoadingIndicatorView()
+                .testTag(tags.pickerLoading)
         } else if picker.error != nil || picker.episodes.isEmpty {
             ScrollView {
                 header
-                EpisodePickerStatus(error: picker.error, labels: labels, onRetry: { onAction(.pickerRetry) })
+                EpisodePickerStatus(error: picker.error, labels: labels, tags: tags, onRetry: { onAction(.pickerRetry) })
             }
         } else {
             EpisodePickerGrid(
@@ -165,6 +170,7 @@ struct EpisodePickerStatus: View {
 
     let error: String?
     let labels: EpisodeDetailsLabels
+    let tags: EpisodeDetailsTags
     let onRetry: () -> Void
 
     var body: some View {
@@ -174,6 +180,7 @@ struct EpisodePickerStatus: View {
                 retryLabel: labels.retry,
                 messageLineLimit: nil,
                 minimumRetryHeight: 44,
+                retryTestTag: tags.pickerRetry,
                 onRetry: onRetry
             )
         } else {

@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.persistentListOf
 
 public data class EpisodeDetailsState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val message: UiMessage? = null,
     val loadError: String? = null,
     val showName: String = "",
@@ -101,6 +102,7 @@ public data class RemoveWatchConfirmation(
 
 public data class EpisodeDetailsLabels(
     val back: String = "",
+    val refreshing: String = "",
     val rate: String = "",
     val watchHistory: String = "",
     val watchAgain: String = "",

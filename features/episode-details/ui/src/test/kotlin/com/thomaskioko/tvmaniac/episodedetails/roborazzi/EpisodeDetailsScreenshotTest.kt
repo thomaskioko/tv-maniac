@@ -44,6 +44,7 @@ import com.thomaskioko.tvmaniac.episodedetails.ui.previewOtherSeasonPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewPages
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewPickerEpisodes
+import com.thomaskioko.tvmaniac.episodedetails.ui.previewRefreshingState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewSavingState
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewSeasonListPicker
 import com.thomaskioko.tvmaniac.episodedetails.ui.previewState
@@ -133,6 +134,11 @@ class EpisodeDetailsScreenshotTest {
     }
 
     @Test
+    fun episodeDetailsRefreshing() {
+        captureWholeScreen("EpisodeDetailsRefreshing", previewRefreshingState)
+    }
+
+    @Test
     fun episodeDetailsLoadingFromPage() {
         val state = previewState.copy(
             episodes = previewPages.map { if (it.id == 2L) it.copy(info = previewEpisode) else it }.toImmutableList(),
@@ -142,6 +148,18 @@ class EpisodeDetailsScreenshotTest {
         )
 
         captureWholeScreen("EpisodeDetailsLoadingFromPage", state)
+    }
+
+    @Test
+    fun episodeDetailsNextEpisodeRefreshing() {
+        val state = previewRefreshingState.copy(
+            episodes = previewPages.map { if (it.id == 2L) it.copy(info = previewEpisode) else it }.toImmutableList(),
+            episode = null,
+            cast = persistentListOf(),
+            crew = persistentListOf(),
+        )
+
+        captureWholeScreen("EpisodeDetailsNextEpisodeRefreshing", state)
     }
 
     @Test

@@ -27,6 +27,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -774,6 +775,41 @@ class EpisodeDetailsContentTest {
 
         tap(EpisodeDetailsTestTags.SHOW_TITLE_TEST_TAG)
 
+        actions.shouldContainExactly(EpisodeDetailsAction.ShowClicked)
+    }
+
+    @Test
+    fun `should show and hide the refreshing indicator given the episode starts and stops refreshing`() {
+        show(previewState)
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.REFRESHING_TEST_TAG).assertDoesNotExist()
+
+        state = previewState.copy(isRefreshing = true)
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.REFRESHING_TEST_TAG)
+            .assertContentDescriptionEquals("Refreshing")
+            .assertHasNoClickAction()
+
+        state = previewState
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(EpisodeDetailsTestTags.REFRESHING_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun `should keep a long show name in the center given the refreshing indicator shows`() {
+        val refreshing = previewState.copy(showName = "The Lord of the Rings: The Rings of Power", isRefreshing = true)
+        show(refreshing.copy(isRefreshing = false), fontScale = 2f)
+        val before = bounds(EpisodeDetailsTestTags.SHOW_TITLE_TEST_TAG)
+
+        state = refreshing
+        composeTestRule.waitForIdle()
+        val title = bounds(EpisodeDetailsTestTags.SHOW_TITLE_TEST_TAG)
+        val screen = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+
+        title shouldBe before
+        ((title.left + title.right) / 2).value shouldBe ((screen.right / 2).value plusOrMinus 1f)
+
+        tap(EpisodeDetailsTestTags.SHOW_TITLE_TEST_TAG)
         actions.shouldContainExactly(EpisodeDetailsAction.ShowClicked)
     }
 

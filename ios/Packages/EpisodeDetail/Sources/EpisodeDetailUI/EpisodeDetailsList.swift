@@ -19,7 +19,12 @@ struct EpisodeDetailsList: View {
             images
             loadError
             episodeText
-            EpisodeLinksSection(seasonLink: state.seasonLink, adjacentSeason: state.adjacentSeason, onAction: onAction)
+            EpisodeLinksSection(
+                seasonLink: state.seasonLink,
+                adjacentSeason: state.adjacentSeason,
+                tags: tags,
+                onAction: onAction
+            )
         }
         .padding(.bottom, theme.spacing.xxLarge)
         .onChange(of: state.selectedEpisodeId, initial: true) { _, id in liveEpisodeId = id }
@@ -33,6 +38,8 @@ struct EpisodeDetailsList: View {
                 selectedEpisodeId: state.selectedEpisodeId,
                 isSelectedWatched: state.episode?.isWatched == true,
                 label: state.episode.map { "\($0.code), \($0.title)" } ?? state.seasonLink,
+                previousLabel: state.labels.previousEpisode,
+                nextLabel: state.labels.nextEpisode,
                 testTag: tags.imageRow,
                 onSelected: { onAction(.episodeSelected($0)) },
                 onPageScrolled: { rowScroll.scrolled(to: $0, selected: state.selectedEpisodeId) }
@@ -50,6 +57,7 @@ struct EpisodeDetailsList: View {
                 retryLabel: state.labels.retry,
                 messageLineLimit: nil,
                 minimumRetryHeight: 44,
+                retryTestTag: tags.retryButton,
                 onRetry: { onAction(.retry) }
             )
         }
@@ -113,7 +121,13 @@ struct EpisodeDetailsList: View {
                 }
 
                 if isLoaded {
-                    EpisodeCreditsSection(cast: state.cast, crew: state.crew, labels: state.labels, onAction: onShownAction)
+                    EpisodeCreditsSection(
+                        cast: state.cast,
+                        crew: state.crew,
+                        labels: state.labels,
+                        tags: tags,
+                        onAction: onShownAction
+                    )
                 }
             }
             .allowsHitTesting(isLoaded)

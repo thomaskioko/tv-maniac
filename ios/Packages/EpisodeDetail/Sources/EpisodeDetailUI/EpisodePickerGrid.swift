@@ -71,6 +71,7 @@ struct EpisodePickerCells: View {
                 cell(episode)
             }
         }
+        .screenTag(tags.pickerGrid)
         .padding(.horizontal, theme.spacing.medium)
         .padding(.vertical, theme.spacing.xSmall)
     }

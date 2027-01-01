@@ -6,6 +6,7 @@ struct EpisodeLinksSection: View {
 
     let seasonLink: String
     let adjacentSeason: String?
+    let tags: EpisodeDetailsTags
     let onAction: (EpisodeDetailsScreenAction) -> Void
 
     var body: some View {
@@ -22,7 +23,7 @@ struct EpisodeLinksSection: View {
     }
 
     private var seasonRow: some View {
-        row(seasonLink, style: theme.typography.bodyLarge, action: .seasonTapped) {
+        row(seasonLink, style: theme.typography.bodyLarge, action: .seasonTapped, testTag: tags.seasonLink) {
             Image(systemName: "list.bullet")
                 .foregroundStyle(theme.colors.secondary)
                 .accessibilityHidden(true)
@@ -30,7 +31,7 @@ struct EpisodeLinksSection: View {
     }
 
     private func adjacentSeasonCard(_ label: String) -> some View {
-        row(label, style: theme.typography.labelLarge, action: .adjacentSeasonTapped) {
+        row(label, style: theme.typography.labelLarge, action: .adjacentSeasonTapped, testTag: tags.adjacentSeason) {
             EpisodeIconTile(systemName: "rectangle.stack", fill: theme.colors.accent.opacity(EpisodeLook.accentTint))
         }
         .padding(theme.spacing.small)
@@ -41,6 +42,7 @@ struct EpisodeLinksSection: View {
         _ label: String,
         style: TvManiacTextStyle,
         action: EpisodeDetailsScreenAction,
+        testTag: String?,
         @ViewBuilder icon: () -> some View
     ) -> some View {
         Button(action: { onAction(action) }) {
@@ -61,9 +63,10 @@ struct EpisodeLinksSection: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .testTag(testTag)
     }
 }
 
 #Preview {
-    EpisodeLinksSection(seasonLink: "Season 2 episodes", adjacentSeason: "Next season", onAction: { _ in })
+    EpisodeLinksSection(seasonLink: "Season 2 episodes", adjacentSeason: "Next season", tags: EpisodeDetailsTags(), onAction: { _ in })
 }

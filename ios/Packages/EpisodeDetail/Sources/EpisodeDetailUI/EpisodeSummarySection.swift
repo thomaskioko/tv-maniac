@@ -68,6 +68,7 @@ struct EpisodeSummarySection: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel([value + outOfTen, episode.votes].compactMap(\.self).joined(separator: ", "))
+            .testTag(tags.score)
         }
     }
 
@@ -190,6 +191,7 @@ struct EpisodeSummarySection: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .testTag(tags.rateButton)
     }
 }
 

@@ -209,7 +209,7 @@ final class EpisodePickerSheetTest: AccessibilityHostTestCase {
 
     func test_shouldRetryGivenTheSeasonDidNotLoad() throws {
         var retries = 0
-        host(EpisodePickerStatus(error: "Failed", labels: .preview, onRetry: { retries += 1 }))
+        host(EpisodePickerStatus(error: "Failed", labels: .preview, tags: EpisodeDetailsTags(), onRetry: { retries += 1 }))
 
         _ = try node("Failed")
         try assertTarget(node("Retry"))
@@ -219,7 +219,7 @@ final class EpisodePickerSheetTest: AccessibilityHostTestCase {
     }
 
     func test_shouldSayTheSeasonHasNotAiredGivenItHasNoEpisodes() throws {
-        host(EpisodePickerStatus(error: nil, labels: .preview, onRetry: {}))
+        host(EpisodePickerStatus(error: nil, labels: .preview, tags: EpisodeDetailsTags(), onRetry: {}))
 
         _ = try node("This season has not aired yet.")
         XCTAssertTrue(buttons().isEmpty)

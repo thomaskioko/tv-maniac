@@ -15,6 +15,22 @@ final class EpisodeDetailsScreenTest: AccessibilityHostTestCase {
         XCTAssertEqual(sent, [.back, .showTapped])
     }
 
+    func test_shouldKeepALongShowNameInTheCenterGivenTheEpisodeRefreshes() throws {
+        let name = "The Lord of the Rings: The Rings of Power"
+        showScreen(.preview(showName: name))
+        let before = try node(name).accessibilityFrame
+        XCTAssertTrue(nodes(labelled: "Refreshing").isEmpty)
+
+        showScreen(.preview(isRefreshing: true, showName: name))
+        let title = try node(name)
+
+        XCTAssertEqual(title.accessibilityFrame, before)
+        XCTAssertEqual(title.accessibilityFrame.midX, 201, accuracy: 1)
+        XCTAssertFalse(try node("Refreshing").accessibilityTraits.contains(.button))
+        XCTAssertTrue(title.accessibilityActivate())
+        XCTAssertEqual(sent, [.showTapped])
+    }
+
     func test_shouldRetryGivenTheLoadFailedWithNothingSaved() throws {
         showScreen(.preview(loadError: "Failed", episodes: [], episode: nil))
 
