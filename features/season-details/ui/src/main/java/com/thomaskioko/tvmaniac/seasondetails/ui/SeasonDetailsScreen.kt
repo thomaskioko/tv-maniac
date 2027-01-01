@@ -33,10 +33,13 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,6 +52,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,6 +91,7 @@ import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_navigate_back
 import com.thomaskioko.tvmaniac.i18n.cd_show_images
+import com.thomaskioko.tvmaniac.i18n.cd_show_poster_image
 import com.thomaskioko.tvmaniac.i18n.dialog_button_just_this
 import com.thomaskioko.tvmaniac.i18n.dialog_button_just_this_season
 import com.thomaskioko.tvmaniac.i18n.dialog_button_mark_all
@@ -153,22 +162,28 @@ internal fun SeasonDetailsScreen(
     onEpisodeLongPress: (EpisodeDetailsModel) -> Unit = {},
 ) {
     val listState = rememberLazyListState()
-    val sheetColor = MaterialTheme.colorScheme.background
+    val themeColors = MaterialTheme.colorScheme
 
-    TintedPage(imageUrl = state.imageUrl) {
+    TintedPage(imageUrl = state.headerImageUrl) {
         TvManiacBottomSheetScaffold(
             modifier = modifier.testTag(SeasonDetailsTestTags.SCREEN_TEST_TAG),
             showBottomSheet = state.isGalleryVisible,
-            sheetContainerColor = sheetColor,
-            sheetContent = { ImageGalleryContent(imageList = state.seasonImages) },
+            sheetContainerColor = themeColors.background,
+            sheetContent = {
+                UntintedColors(themeColors) {
+                    ImageGalleryContent(imageList = state.seasonImages)
+                }
+            },
             onDismissBottomSheet = { onAction(DismissDialog) },
             sheetDragHandle = {
-                val title = stringResource(MR.strings.cd_show_images.resourceId, state.seasonName)
-                SheetDragHandle(
-                    title = title,
-                    imageVector = Icons.Outlined.KeyboardArrowDown,
-                    onClick = { onAction(DismissDialog) },
-                )
+                UntintedColors(themeColors) {
+                    val title = stringResource(MR.strings.cd_show_images.resourceId, state.seasonName)
+                    SheetDragHandle(
+                        title = title,
+                        imageVector = Icons.Outlined.KeyboardArrowDown,
+                        onClick = { onAction(DismissDialog) },
+                    )
+                }
             },
             content = { contentPadding ->
                 Box(Modifier.fillMaxSize()) {
@@ -252,6 +267,19 @@ internal fun SeasonDetailsScreen(
 }
 
 @Composable
+private fun UntintedColors(
+    themeColors: ColorScheme,
+    content: @Composable () -> Unit,
+) {
+    MaterialTheme(colorScheme = themeColors) {
+        CompositionLocalProvider(LocalContentColor provides themeColors.onBackground, content = content)
+    }
+}
+
+private val SeasonDetailsModel.headerImageUrl: String?
+    get() = imageUrl?.ifEmpty { null }
+
+@Composable
 internal fun LazyColumnContent(
     modifier: Modifier = Modifier,
     listState: LazyListState,
@@ -269,7 +297,7 @@ internal fun LazyColumnContent(
     ) {
         item(key = "header") {
             HeaderContent(
-                imageUrl = seasonDetailsModel.imageUrl,
+                imageUrl = seasonDetailsModel.headerImageUrl,
                 title = seasonDetailsModel.seasonName,
                 imagesCount = seasonDetailsModel.seasonImages.size,
                 watchProgress = seasonDetailsModel.watchProgress,
@@ -368,6 +396,7 @@ private fun HeaderContent(
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
+    val posterLabel = stringResource(MR.strings.cd_show_poster_image.resourceId, title)
 
     GlassHeader(
         imageUrl = imageUrl,
@@ -375,8 +404,17 @@ private fun HeaderContent(
             .fillMaxWidth()
             .height(350.dp),
         image = {
-            PosterPlaceholder(title = title)
-            GlassHeaderDefaults.Image(imageUrl)
+            PosterPlaceholder(
+                title = title,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
+            GlassHeaderDefaults.Image(
+                imageUrl = imageUrl,
+                modifier = Modifier.semantics {
+                    contentDescription = posterLabel
+                    role = Role.Image
+                },
+            )
         },
     ) {
         Row(
