@@ -15,6 +15,7 @@ import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.data.cast.testing.FakeCastRepository
 import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
+import com.thomaskioko.tvmaniac.data.recommendedshows.testing.FakeRecommendedShowsRepository
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRepository
@@ -37,6 +38,7 @@ import com.thomaskioko.tvmaniac.domain.rewatch.ObserveRewatchStatusInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.StartRewatchSessionInteractor
 import com.thomaskioko.tvmaniac.domain.rewatch.WatchAgainInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchCastInteractor
+import com.thomaskioko.tvmaniac.domain.showdetails.FetchRecommendedShowsInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchSeasonsEpisodesInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchTrailersInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.FetchWatchProvidersInteractor
@@ -45,6 +47,7 @@ import com.thomaskioko.tvmaniac.domain.showdetails.ObservableShowDetailsInteract
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveCastInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveContinueTrackingInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveCrewInteractor
+import com.thomaskioko.tvmaniac.domain.showdetails.ObserveRecommendedShowsInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSeasonsInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveSimilarShowsInteractor
 import com.thomaskioko.tvmaniac.domain.showdetails.ObserveTrailersInteractor
@@ -66,6 +69,8 @@ import com.thomaskioko.tvmaniac.presenter.showdetails.header.ShowDetailsHeaderPr
 import com.thomaskioko.tvmaniac.presenter.showdetails.header.di.ShowDetailsHeaderChildGraph
 import com.thomaskioko.tvmaniac.presenter.showdetails.providers.ShowDetailsProvidersPresenter
 import com.thomaskioko.tvmaniac.presenter.showdetails.providers.di.ShowDetailsProvidersChildGraph
+import com.thomaskioko.tvmaniac.presenter.showdetails.recommended.ShowDetailsRecommendedPresenter
+import com.thomaskioko.tvmaniac.presenter.showdetails.recommended.di.ShowDetailsRecommendedChildGraph
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsSeasonsEpisodesPresenter
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.di.ShowDetailsSeasonsEpisodesChildGraph
 import com.thomaskioko.tvmaniac.presenter.showdetails.similar.ShowDetailsSimilarPresenter
@@ -120,6 +125,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
     private val castRepository = FakeCastRepository()
     private val trailerRepository = FakeTrailerRepository()
     private val similarShowsRepository = FakeSimilarShowsRepository()
+    private val recommendedShowsRepository = FakeRecommendedShowsRepository()
     private val accountManager = FakeAccountManager()
     private val localizer = FakeLocalizer()
     private val formatterUtil = FakeFormatterUtil()
@@ -265,6 +271,7 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             providersGraphFactory = providersGraphFactory(),
             trailersGraphFactory = trailersGraphFactory(),
             similarGraphFactory = similarGraphFactory(),
+            recommendedGraphFactory = recommendedGraphFactory(),
             navigator = navigator,
         )
 
@@ -322,6 +329,15 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             object : ShowDetailsSimilarChildGraph {
                 override val showDetailsSimilarFactory = ShowDetailsSimilarPresenter.Factory { showId, forceRefresh ->
                     buildSimilar(componentContext, showId, forceRefresh)
+                }
+            }
+    }
+
+    private fun recommendedGraphFactory() = object : ShowDetailsRecommendedChildGraph.Factory {
+        override fun createShowDetailsRecommendedGraph(componentContext: ComponentContext): ShowDetailsRecommendedChildGraph =
+            object : ShowDetailsRecommendedChildGraph {
+                override val showDetailsRecommendedFactory = ShowDetailsRecommendedPresenter.Factory { showId, forceRefresh ->
+                    buildRecommended(componentContext, showId, forceRefresh)
                 }
             }
     }
@@ -540,6 +556,28 @@ internal class ShowDetailsPresenterTest : BaseLocalizerTest() {
             accountManager = accountManager,
             errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             localizer = FakeLocalizer(),
+            logger = FakeLogger(),
+        )
+
+    private fun buildRecommended(
+        componentContext: ComponentContext,
+        showId: Long,
+        forceRefresh: Boolean,
+    ): ShowDetailsRecommendedPresenter =
+        ShowDetailsRecommendedPresenter(
+            componentContext = componentContext,
+            showId = showId,
+            forceRefresh = forceRefresh,
+            observeRecommendedShowsInteractor = ObserveRecommendedShowsInteractor(
+                recommendedShowsRepository = recommendedShowsRepository,
+                dispatchers = dispatchers,
+            ),
+            fetchRecommendedShowsInteractor = FetchRecommendedShowsInteractor(
+                recommendedShowsRepository = recommendedShowsRepository,
+                dispatchers = dispatchers,
+            ),
+            navigator = navigator,
+            errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
             logger = FakeLogger(),
         )
 
