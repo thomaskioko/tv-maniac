@@ -11,6 +11,7 @@ import com.thomaskioko.tvmaniac.db.Tvshow
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.shows.api.ShowToPersist
 import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
+import com.thomaskioko.tvmaniac.shows.api.mergeShows
 import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
 import com.thomaskioko.tvmaniac.tmdb.api.TmdbShowDetailsNetworkDataSource
 import com.thomaskioko.tvmaniac.tmdb.api.model.CreditsResponse
@@ -136,6 +137,17 @@ internal class FeaturedShowsStoreTest : BaseDatabaseTest() {
         savedShow(FIRST_ID).name shouldBe SAVED_NAME
     }
 
+    @Test
+    fun `should keep the header image given a show has only a poster and its request fails`() = runTest(testDispatcher) {
+        insertShowWithSavedPoster(FIRST_ID)
+        traktSource.setTrendingShows(FIRST_ID)
+        tmdbSource.setShowDetails(FIRST_ID, ApiResponse.Unauthenticated)
+
+        val featuredShows = buildStore().fresh(PAGE)
+
+        featuredShows.single().headerImagePath shouldBe SAVED_POSTER_ONLY_URL
+    }
+
     private fun setTmdbImages(tmdbId: Long, images: ShowImagesResponse?) {
         tmdbSource.setShowDetails(tmdbId, ApiResponse.Success(tmdbShowDetails(tmdbId, images)))
     }
@@ -147,6 +159,20 @@ internal class FeaturedShowsStoreTest : BaseDatabaseTest() {
             ShowToPersist(showId = null, tmdbId = Id(tmdbId), name = SAVED_NAME, overview = "", ratings = 0.0, voteCount = 0L),
         )
         database.tvShowQueries.updateArtwork(logoPath = SAVED_LOGO_URL, textlessPosterPath = SAVED_POSTER_URL, tmdbId = Id(tmdbId))
+    }
+
+    private fun insertShowWithSavedPoster(tmdbId: Long) {
+        DatabaseTvShowsDao().upsertMerging(
+            ShowToPersist(
+                showId = null,
+                tmdbId = Id(tmdbId),
+                name = SAVED_NAME,
+                overview = "",
+                ratings = 0.0,
+                voteCount = 0L,
+                posterPath = SAVED_POSTER_ONLY_URL,
+            ),
+        )
     }
 
     private fun buildStore(
@@ -171,20 +197,21 @@ internal class FeaturedShowsStoreTest : BaseDatabaseTest() {
 
     private inner class DatabaseTvShowsDao : TvShowsDao by FakeTvShowsDao() {
         override fun upsertMerging(show: ShowToPersist) {
+            val merged = mergeShows(database.tvShowQueries.tvshowByTmdbId(show.tmdbId).executeAsOneOrNull(), show)
             database.tvShowQueries.upsert(
-                tmdb_id = Id<TmdbId>(show.tmdbId.id),
-                name = show.name,
-                overview = show.overview,
-                language = show.language,
-                year = show.year,
-                ratings = show.ratings,
-                vote_count = show.voteCount,
-                genres = show.genres,
-                status = show.status,
-                episode_numbers = show.episodeNumbers,
-                season_numbers = show.seasonNumbers,
-                poster_path = show.posterPath,
-                backdrop_path = show.backdropPath,
+                tmdb_id = Id<TmdbId>(merged.tmdbId.id),
+                name = merged.name,
+                overview = merged.overview,
+                language = merged.language,
+                year = merged.year,
+                ratings = merged.ratings,
+                vote_count = merged.voteCount,
+                genres = merged.genres,
+                status = merged.status,
+                episode_numbers = merged.episodeNumbers,
+                season_numbers = merged.seasonNumbers,
+                poster_path = merged.posterPath,
+                backdrop_path = merged.backdropPath,
             )
         }
 
@@ -204,6 +231,7 @@ internal class FeaturedShowsStoreTest : BaseDatabaseTest() {
         private const val TEXTLESS_POSTER_URL = "$IMAGE_HOST/textless.jpg"
         private const val SAVED_LOGO_URL = "$IMAGE_HOST/saved-logo.png"
         private const val SAVED_POSTER_URL = "$IMAGE_HOST/saved-textless.jpg"
+        private const val SAVED_POSTER_ONLY_URL = "$IMAGE_HOST/saved-poster.jpg"
         private val IMAGES = ShowImagesResponse(
             logos = listOf(ShowImageResponse(filePath = "/logo.svg", language = "en")),
             posters = listOf(ShowImageResponse(filePath = "/textless.jpg")),
