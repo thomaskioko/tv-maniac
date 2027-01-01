@@ -37,12 +37,14 @@ import com.thomaskioko.tvmaniac.showdetails.ui.previewNoCastAndNoCrewState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewNoCastState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewNoCrewState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewProvidersState
+import com.thomaskioko.tvmaniac.showdetails.ui.previewRecommendedState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewSeasonsEpisodesState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewSimilarState
 import com.thomaskioko.tvmaniac.showdetails.ui.previewTrailersState
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsCastSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsHeaderSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsProvidersSection
+import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsRecommendedSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSeasonEpisodesSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSimilarSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsTrailersSection
@@ -126,9 +128,23 @@ class ShowDetailsScreenScreenshotTest {
                     item(key = "similar") {
                         ShowDetailsSimilarSection(state = previewSimilarState, onAction = {})
                     }
+                    item(key = "recommended") {
+                        ShowDetailsRecommendedSection(state = previewRecommendedState, onAction = {})
+                    }
                     item(key = "bottom_spacer") {
                         Spacer(modifier = Modifier.height(TvManiacSpacing.xxLarge))
                     }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsRecommendedSection() {
+        composeTestRule.captureMultiDevice("ShowDetailsRecommendedSection") {
+            TvManiacBackground {
+                Column {
+                    ShowDetailsRecommendedSection(state = previewRecommendedState, onAction = {})
                 }
             }
         }

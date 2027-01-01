@@ -1,48 +1,53 @@
 import com.thomaskioko.tvmaniac.db.Id;
 import com.thomaskioko.tvmaniac.db.ShowId;
-import com.thomaskioko.tvmaniac.db.TraktId;
 import com.thomaskioko.tvmaniac.db.TmdbId;
 
--- The parent reference `trakt_id` is intentionally not FK-constrained and stays a
--- plain trakt id: the parent show's tvshow row (and internal id) may not exist yet when this writer
--- commits (parallel fetch race with ShowDetailsStore).
--- Queries filter by parent id without joining tvshow on this column.
+-- `parent_tmdb_id` is the TMDB id of the show that the list belongs to. It has no foreign key, because
+-- the list can be saved before that show.
 CREATE TABLE recommended_shows (
-    show_id INTEGER AS Id<ShowId>,
-    tmdb_id INTEGER AS Id<TmdbId> NOT NULL,
-    trakt_id INTEGER AS Id<TraktId> NOT NULL,
-    PRIMARY KEY (trakt_id, show_id),
+    parent_tmdb_id INTEGER AS Id<TmdbId> NOT NULL,
+    show_id INTEGER AS Id<ShowId> NOT NULL,
+    page_order INTEGER NOT NULL,
+    PRIMARY KEY (parent_tmdb_id, show_id),
     FOREIGN KEY(show_id) REFERENCES tvshow(id)
 );
 
 upsert:
 INSERT OR REPLACE INTO recommended_shows(
+    parent_tmdb_id,
     show_id,
-    tmdb_id,
-    trakt_id
+    page_order
 )
 VALUES(?,?,?);
 
 recommendedShows:
 SELECT
    tvshow.tmdb_id AS show_id,
-   tvshow.tmdb_id AS tmdb_id,
    tvshow.name,
    tvshow.poster_path,
    tvshow.backdrop_path,
-   recommended_shows.trakt_id,
-   CASE WHEN followed_shows.id IS NOT NULL THEN 1 ELSE 0 END AS in_library
+   recommended_shows.parent_tmdb_id,
+   show_tracked.in_library
 FROM
-    tvshow
-JOIN
-    recommended_shows ON recommended_shows.show_id = tvshow.id
-LEFT OUTER JOIN
-    followed_shows ON tvshow.id = followed_shows.show_id AND followed_shows.pending_action != 'DELETE'
+    recommended_shows
+INNER JOIN
+    tvshow ON tvshow.id = recommended_shows.show_id
+INNER JOIN
+    show_tracked ON show_tracked.show_id = tvshow.id
 WHERE
-    recommended_shows.trakt_id = ?;
+    recommended_shows.parent_tmdb_id = :tmdbId
+    AND NOT EXISTS (
+        SELECT 1
+        FROM similar_shows
+        INNER JOIN show_trakt AS parent_trakt ON parent_trakt.trakt_id = similar_shows.trakt_id
+        INNER JOIN tvshow AS parent ON parent.id = parent_trakt.show_id
+        WHERE parent.tmdb_id = recommended_shows.parent_tmdb_id
+          AND similar_shows.show_id = recommended_shows.show_id
+    )
+ORDER BY recommended_shows.page_order ASC;
 
 delete:
-DELETE FROM recommended_shows WHERE trakt_id = ?;
+DELETE FROM recommended_shows WHERE parent_tmdb_id = ?;
 
 deleteAll:
 DELETE FROM recommended_shows;

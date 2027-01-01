@@ -310,6 +310,26 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
         )
     }
 
+    fun assertRecommendedShowsListDisplayed() = apply {
+        scrollDownUntilTag(
+            listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,
+            itemTag = ShowDetailsTestTags.RECOMMENDED_SHOWS_LIST_TEST_TAG,
+        )
+        assertDisplayed(ShowDetailsTestTags.RECOMMENDED_SHOWS_LIST_TEST_TAG)
+    }
+
+    fun assertRecommendedShowDisplayed(title: String) = apply {
+        awaitMatcherAtLeastOne(
+            matcher = hasTestTag(ShowDetailsTestTags.RECOMMENDED_SHOWS_LIST_TEST_TAG) and hasAnyDescendant(hasText(title)),
+        )
+    }
+
+    fun assertRecommendedShowDoesNotExist(title: String) = apply {
+        composeUi.onNode(
+            hasTestTag(ShowDetailsTestTags.RECOMMENDED_SHOWS_LIST_TEST_TAG) and hasAnyDescendant(hasText(title)),
+        ).assertDoesNotExist()
+    }
+
     fun assertContinueTrackingSectionDisplayed() = apply {
         scrollDownUntilTag(
             listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,

@@ -4,11 +4,11 @@ import com.thomaskioko.tvmaniac.db.RecommendedShows
 import kotlinx.coroutines.flow.Flow
 
 public interface RecommendedShowsDao {
-    public fun upsert(showId: Long, tmdbId: Long, traktId: Long)
+    public fun upsert(parentTmdbId: Long, tmdbId: Long, pageOrder: Int)
 
-    public fun observeRecommendedShows(showId: Long): Flow<List<RecommendedShows>>
+    public fun observeRecommendedShows(parentTmdbId: Long): Flow<List<RecommendedShows>>
 
-    public fun delete(id: Long)
+    public fun delete(parentTmdbId: Long)
 
     public fun deleteAll()
 }

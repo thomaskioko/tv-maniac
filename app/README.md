@@ -190,6 +190,11 @@ graph TB
     :data:ratings:api[api]:::multiplatform
     :data:ratings:implementation[implementation]:::multiplatform
   end
+  subgraph :data:recommendedshows
+    direction TB
+    :data:recommendedshows:api[api]:::multiplatform
+    :data:recommendedshows:implementation[implementation]:::multiplatform
+  end
   subgraph :data:request-manager
     direction TB
     :data:request-manager:api[api]:::multiplatform
@@ -647,6 +652,7 @@ graph TB
   :app -.-> :data:popularshows:implementation
   :app -.-> :data:ratings:api
   :app -.-> :data:ratings:implementation
+  :app -.-> :data:recommendedshows:implementation
   :app -.-> :data:request-manager:implementation
   :app -.-> :data:rewatch:api
   :app -.-> :data:rewatch:implementation
@@ -1050,6 +1056,14 @@ graph TB
   :data:ratings:implementation --> :data:ratings:api
   :data:ratings:implementation --> :data:request-manager:api
   :data:ratings:implementation --> :data:shows:api
+  :data:recommendedshows:api --> :data:database:sqldelight
+  :data:recommendedshows:implementation --> :api:tmdb:api
+  :data:recommendedshows:implementation --> :core:base
+  :data:recommendedshows:implementation -.-> :core:network-util:api
+  :data:recommendedshows:implementation --> :core:util:api
+  :data:recommendedshows:implementation --> :data:recommendedshows:api
+  :data:recommendedshows:implementation --> :data:request-manager:api
+  :data:recommendedshows:implementation --> :data:shows:api
   :data:request-manager:implementation --> :core:util:api
   :data:request-manager:implementation --> :data:database:sqldelight
   :data:request-manager:implementation --> :data:request-manager:api
@@ -1383,6 +1397,7 @@ graph TB
   :domain:showdetails --> :data:episode:api
   :domain:showdetails --> :data:followedshows:api
   :domain:showdetails --> :data:library:api
+  :domain:showdetails --> :data:recommendedshows:api
   :domain:showdetails --> :data:seasondetails:api
   :domain:showdetails --> :data:seasons:api
   :domain:showdetails --> :data:showdetails:api
