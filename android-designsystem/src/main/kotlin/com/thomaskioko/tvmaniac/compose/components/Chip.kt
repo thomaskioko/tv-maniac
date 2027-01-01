@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 
-private val SELECTED_OUTLINE_WIDTH = 1.dp
+internal val SELECTED_OUTLINE_WIDTH = 1.dp
 
 @Composable
 public fun TvManiacChip(

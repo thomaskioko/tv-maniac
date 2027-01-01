@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 
 @Composable
 public fun IconChip(
@@ -31,6 +32,9 @@ public fun IconChip(
     enabled: Boolean = true,
     shape: Shape = CircleShape,
 ) {
+    val pill = TvManiacTheme.colorScheme.pill
+    val onPill = TvManiacTheme.colorScheme.onPill
+
     FilterChip(
         modifier = modifier,
         selected = selected,
@@ -55,13 +59,14 @@ public fun IconChip(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             labelColor = MaterialTheme.colorScheme.onSurface,
             iconColor = MaterialTheme.colorScheme.onSurface,
-            selectedContainerColor = MaterialTheme.colorScheme.secondary,
-            selectedLabelColor = MaterialTheme.colorScheme.onSecondary,
-            selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondary,
+            selectedContainerColor = pill ?: MaterialTheme.colorScheme.secondary,
+            selectedLabelColor = onPill ?: MaterialTheme.colorScheme.onSecondary,
+            selectedLeadingIconColor = onPill ?: MaterialTheme.colorScheme.onSecondary,
         ),
         border = FilterChipDefaults.filterChipBorder(
             borderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f),
-            selectedBorderColor = Color.Transparent,
+            selectedBorderColor = onPill ?: Color.Transparent,
+            selectedBorderWidth = SELECTED_OUTLINE_WIDTH,
             enabled = enabled,
             selected = selected,
         ),
