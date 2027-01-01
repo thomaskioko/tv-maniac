@@ -1804,8 +1804,8 @@
     "extension": "aar",
     "group": "com.google.android.datatransport",
     "module": "transport-api",
-    "sha256": "e2552d1dc75c7280089c09febcaf2fee7287c59e38c547cd4a431edd5f4d3418",
-    "version": "3.2.0"
+    "sha256": "a42703ad653154bbf365731b91bce5e9313d75ebdc626f1f33d5be0393cf4124",
+    "version": "5.0.0"
   },
   {
     "deps": [
@@ -1818,8 +1818,8 @@
     "extension": "aar",
     "group": "com.google.android.datatransport",
     "module": "transport-backend-cct",
-    "sha256": "2a6a9d89f24ab7df0933983a8c486c216fb32747bea72b319936323a71964122",
-    "version": "3.3.0"
+    "sha256": "0213d2ad87cc1e3b717f6502681fe9c43273a5d9bb5353a5a21c8df404e32d37",
+    "version": "5.0.0"
   },
   {
     "deps": [
@@ -1827,13 +1827,14 @@
       "com_google_android_datatransport_transport_api",
       "com_google_firebase_firebase_encoders",
       "com_google_firebase_firebase_encoders_proto",
-      "javax_inject_javax_inject"
+      "javax_inject_javax_inject",
+      "org_jetbrains_kotlin_kotlin_stdlib"
     ],
     "extension": "aar",
     "group": "com.google.android.datatransport",
     "module": "transport-runtime",
-    "sha256": "15f9c14fc07a8c92402b2e0656e8e94292b245e8d6395d2c096d10920d93cba0",
-    "version": "3.3.0"
+    "sha256": "88f7db549974ddb062d039c909d60955ae8f39c3b54d0fa97021274a948dad1c",
+    "version": "5.0.0"
   },
   {
     "deps": [
@@ -1972,8 +1973,8 @@
     "extension": "aar",
     "group": "com.google.firebase",
     "module": "firebase-crashlytics",
-    "sha256": "94c317c67cd8544fb281439ceba2b75f7b067ec389fa67328c66d7c763da0fac",
-    "version": "20.1.1"
+    "sha256": "ea98c267072b6a4477879c3a45b80d8fbfae76081e86cdc0152f64f44d3bdc6a",
+    "version": "21.1.1"
   },
   {
     "deps": [
@@ -1981,13 +1982,14 @@
       "com_google_android_datatransport_transport_api",
       "com_google_android_datatransport_transport_backend_cct",
       "com_google_android_datatransport_transport_runtime",
+      "javax_inject_javax_inject",
       "org_jetbrains_kotlin_kotlin_stdlib_jdk8"
     ],
     "extension": "aar",
     "group": "com.google.firebase",
     "module": "firebase-datatransport",
-    "sha256": "0503350ae311f382543a883843d5050ba39d35f33f92b3c9d7e6165288b0bb22",
-    "version": "19.0.0"
+    "sha256": "72b3a3265676439b21331477653023274bce4f3fb94d8b32b6d1cb0ad335b2eb",
+    "version": "21.0.0"
   },
   {
     "deps": [
@@ -2019,8 +2021,8 @@
     "extension": "jar",
     "group": "com.google.firebase",
     "module": "firebase-encoders-proto",
-    "sha256": "293db96a0d1d43f033167881b638d8fde844e4e5495f5101cf52295765295e0e",
-    "version": "16.0.0"
+    "sha256": "0ca5fbf8ecd57fca9bd31c652e0c308c708bfa7ed5abb5f13ea55f1a23ac426d",
+    "version": "17.0.0"
   },
   {
     "deps": [
@@ -2035,8 +2037,8 @@
     "extension": "aar",
     "group": "com.google.firebase",
     "module": "firebase-installations",
-    "sha256": "30b9c50a81e706bbe7fcac0f112a11cb151afd74f339b522631b8fd2b485e82e",
-    "version": "20.0.0"
+    "sha256": "cdd2c0c5a8b83a8890ae1290eb2bf69084701c52e7e49054a1258f8b7a0eb093",
+    "version": "20.0.1"
   },
   {
     "deps": [
@@ -2080,8 +2082,8 @@
     "extension": "aar",
     "group": "com.google.firebase",
     "module": "firebase-sessions",
-    "sha256": "bc8121fcbf99da4112742ebb13b22892ee90b370f5cb72d30bbc65f1b48c368e",
-    "version": "3.0.8"
+    "sha256": "48456ca61e2bf1b72ef7fa9247d27c51afe1a742a85a474e58a73aff6ac3b407",
+    "version": "4.0.3"
   },
   {
     "deps": [],
