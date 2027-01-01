@@ -53,6 +53,17 @@ class DefaultLaunchArgumentsApplierTest {
     }
 
     @Test
+    fun `should not write a value given a boolean is not in lower case`() = runTest {
+        applier().apply(overrides("""{"enable_account_switch":TRUE,"second_flag":False}"""))
+
+        storedValues().shouldBeEmpty()
+        logger.messages shouldContainExactly listOf(
+            "Launch arguments: ignored flag enable_account_switch",
+            "Launch arguments: ignored flag second_flag",
+        )
+    }
+
+    @Test
     fun `should log an ignored line given broken json`() = runTest {
         applier().apply(overrides("""{"enable_account_switch":tr"""))
 
@@ -113,8 +124,11 @@ class DefaultLaunchArgumentsApplierTest {
     private suspend fun storedValues(): Map<String, Any> = localStore.observeAll().first()
 
     private class RecordingLogger : Logger {
-        val messages = mutableListOf<String>()
-        val tags = mutableListOf<String>()
+        private val recordedMessages = mutableListOf<String>()
+        private val recordedTags = mutableListOf<String>()
+
+        val messages: List<String> get() = recordedMessages.toList()
+        val tags: List<String> get() = recordedTags.toList()
 
         override fun debug(tag: String, message: String) = record(tag, message)
 
@@ -127,8 +141,8 @@ class DefaultLaunchArgumentsApplierTest {
         override fun error(message: String, throwable: Throwable) = record(tag = "", message = message)
 
         private fun record(tag: String, message: String) {
-            tags += tag
-            messages += message
+            recordedTags += tag
+            recordedMessages += message
         }
     }
 }

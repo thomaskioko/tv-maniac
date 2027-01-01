@@ -64,7 +64,7 @@ After a record run, check on disk that each image exists. A test that crashes do
 
 `ios/tvmaniacUITests` drives the app through XCUITest.
 
-`XCUIApplication.launchTvManiac(scenario:environment:arguments:url:)` starts the app with the [launch environment](#launch-environment) below, plus any variables a test passes in `environment`. `IosHttpEngineBindingContainer` (`ios-framework/src/iosMain/`) reads `TVMANIAC_STUB_SCENARIO` and returns either a `MockEngine` backed by `MockEngineHandler` or `Darwin.create()`. Metro resolves `replaces` at compile time, so both branches live in that one container. A launch without the variable reaches the live services.
+`XCUIApplication.launchTvManiac(scenario:environment:arguments:url:)` starts the app with the [launch environment](#launch-environment) below, plus any variables a test passes in `environment`. The iOS Trakt, TMDB and Simkl platform binding containers call `StubHttpEngine.createOrNull()` (`core/integration/stubs`, iosMain), which reads `TVMANIAC_STUB_SCENARIO` and returns a `MockEngine` backed by `MockEngineHandler`. Without the variable it returns null, and each container uses `Darwin.create()`, so the app reaches the live services.
 
 `launchTvManiac` clears the stored state, so onboarding shows. The helper taps Skip and fails when onboarding does not show. To launch the app again with its stored state, remove `TVMANIAC_CLEAR_STATE` and call `app.launch()`.
 
@@ -96,7 +96,7 @@ The UI tests `import TvManiacTestTags` and use its constants, so they read the s
 | Variable | Effect |
 |---|---|
 | `TVMANIAC_STUB_SCENARIO` | Names an entry in the Kotlin `Scenarios` table. The app answers HTTP from that scenario's saved responses. |
-| `TVMANIAC_FLAG_OVERRIDES` | A JSON object of feature flag key to Boolean, such as `{"enable_account_switch":true}`. Only debug builds read it. The app stores each known key as a debug override, which stays until the app data is cleared, and logs a `Launch arguments:` line for the keys it applies or ignores. |
+| `TVMANIAC_FLAG_OVERRIDES` | A JSON object of feature flag key to Boolean, such as `{"enable_account_switch":true}`. Only debug builds read it. The app stores each known key as a debug override, which stays until the app data is cleared or a reset on the debug screen removes it, and logs a `Launch arguments:` line for the keys it applies or ignores. |
 | `TVMANIAC_FIXTURE_DIR` | Absolute path to the saved responses. `XCUIApplicationExtensions.swift` derives it from `#filePath`, so it resolves on a laptop and on CI without a build setting. |
 | `TVMANIAC_CLEAR_STATE` | Set to `1` to delete the database, the preferences, the feature flag overrides and the SwiftUI settings at launch, as [UI Tests](#ui-tests) describes. The keychain keeps saved credentials. |
 | `TVMANIAC_CAROUSEL_AUTOSCROLL` | Set to turn the featured carousel's autoscroll back on. Under `TVMANIAC_STUB_SCENARIO` the carousel holds still, so that tests can assert which show is on screen. |

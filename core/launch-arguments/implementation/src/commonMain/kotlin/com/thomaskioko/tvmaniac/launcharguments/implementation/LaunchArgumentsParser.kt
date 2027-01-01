@@ -6,7 +6,6 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 
 internal fun parseLaunchArguments(raw: Map<String, String>, logger: Logger): LaunchArguments = LaunchArguments(
     flagOverrides = raw[LaunchArguments.FLAG_OVERRIDES]?.let { parseFlagOverrides(it, logger) }.orEmpty(),
@@ -25,7 +24,7 @@ private fun parseFlagOverrides(text: String, logger: Logger): Map<String, Boolea
     }
     return buildMap {
         for ((key, element) in json) {
-            val value = (element as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
+            val value = (element as? JsonPrimitive)?.takeUnless { it.isString }?.content?.toBooleanStrictOrNull()
             if (value == null) logger.logIgnoredFlag(key) else put(key, value)
         }
     }
