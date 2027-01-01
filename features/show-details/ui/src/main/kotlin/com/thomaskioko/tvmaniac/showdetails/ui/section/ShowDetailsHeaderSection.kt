@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.RemoveCircle
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.AutoAwesomeMotion
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,7 +44,6 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.ExpandingText
 import com.thomaskioko.tvmaniac.compose.components.FilledIconOnlyButton
-import com.thomaskioko.tvmaniac.compose.components.FilledTextButton
 import com.thomaskioko.tvmaniac.compose.components.FilledVerticalIconButton
 import com.thomaskioko.tvmaniac.compose.components.GlassHeader
 import com.thomaskioko.tvmaniac.compose.components.GlassHeaderDefaults
@@ -53,6 +51,7 @@ import com.thomaskioko.tvmaniac.compose.components.KenBurnsViewImage
 import com.thomaskioko.tvmaniac.compose.components.PosterPlaceholder
 import com.thomaskioko.tvmaniac.compose.components.ShowLogo
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
+import com.thomaskioko.tvmaniac.compose.components.TvManiacChip
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.components.rememberReduceMotionEnabled
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
@@ -191,6 +190,8 @@ internal fun ShowMetadata(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
+    val pill = TvManiacTheme.colorScheme.pill
+    val onPill = TvManiacTheme.colorScheme.onPill
 
     val divider = remember(colorScheme.secondary, typography.labelMedium) {
         buildAnnotatedString {
@@ -209,13 +210,15 @@ internal fun ShowMetadata(
         colorScheme.secondary,
         colorScheme.onSurface,
         typography.labelMedium,
+        pill,
+        onPill,
     ) {
         buildAnnotatedString {
             val statusStyle = typography.labelMedium
                 .toSpanStyle()
                 .copy(
-                    color = colorScheme.secondary,
-                    background = colorScheme.secondary.copy(alpha = 0.08f),
+                    color = onPill ?: colorScheme.secondary,
+                    background = pill ?: colorScheme.secondary.copy(alpha = 0.08f),
                 )
 
             val tagStyle = typography.labelMedium
@@ -306,20 +309,10 @@ private fun GenreText(
             key = { it },
             contentType = { "GenreItem" },
         ) { genre ->
-            FilledTextButton(
-                onClick = {},
-                shape = MaterialTheme.shapes.small,
-                buttonColors = ButtonDefaults.buttonColors(
-                    contentColor = MaterialTheme.colorScheme.onSecondary,
-                    containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f),
-                ),
-                content = {
-                    Text(
-                        text = genre,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
-                },
+            TvManiacChip(
+                text = genre,
+                selected = false,
+                onClick = null,
             )
         }
     }

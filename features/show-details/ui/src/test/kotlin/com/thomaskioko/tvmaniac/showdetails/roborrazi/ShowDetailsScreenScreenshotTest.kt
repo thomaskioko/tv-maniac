@@ -68,6 +68,7 @@ import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsSimilarSection
 import com.thomaskioko.tvmaniac.showdetails.ui.section.ShowDetailsTrailersSection
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -366,6 +367,44 @@ class ShowDetailsScreenScreenshotTest {
     }
 
     @Test
+    fun `should tint the pills given a header image`() {
+        capturePills(name = "ShowDetailsTintedPills", headerImageUrl = HEADER_URL, themes = TINTED_THEMES)
+    }
+
+    @Test
+    fun `should keep the accent pills given no header image`() {
+        capturePills(name = "ShowDetailsPills", headerImageUrl = null)
+    }
+
+    @Test
+    fun `should grow the tinted pills given large text`() {
+        capturePills(name = "ShowDetailsTintedPillsLargeText", headerImageUrl = HEADER_URL, fontScale = 1.5f)
+    }
+
+    private fun capturePills(
+        name: String,
+        headerImageUrl: String?,
+        fontScale: Float = 1f,
+        themes: List<Theme> = listOf(Theme.DARK_THEME, Theme.LIGHT_THEME),
+    ) {
+        capturePage(
+            name = name,
+            state = previewHeaderState.copy(headerImageUrl = headerImageUrl, genres = MANY_GENRES),
+            fontScale = fontScale,
+            themes = themes,
+            scrollOffset = PILLS_SCROLL,
+            sections = {
+                item(key = "season_episodes") {
+                    ShowDetailsSeasonEpisodesSection(state = pillSeasonsState, status = previewHeaderState.status, onAction = {})
+                }
+                item(key = "bottom_spacer") {
+                    Spacer(modifier = Modifier.height(600.dp))
+                }
+            },
+        )
+    }
+
+    @Test
     fun showDetailsHeaderLogo() {
         captureHeader("ShowDetailsHeaderLogo", previewHeaderState.copy(headerImageUrl = HEADER_URL, logoImageUrl = LOGO_URL))
     }
@@ -414,6 +453,7 @@ class ShowDetailsScreenScreenshotTest {
         fontScale: Float = 1f,
         themes: List<Theme> = listOf(Theme.DARK_THEME, Theme.LIGHT_THEME),
         isMotionEnabled: Boolean = true,
+        scrollOffset: Int = 0,
         sections: LazyListScope.() -> Unit = {},
     ) {
         showPlainImages()
@@ -438,7 +478,7 @@ class ShowDetailsScreenScreenshotTest {
                     ShowDetailsPage(
                         hostState = previewHostState,
                         headerState = state,
-                        listState = LazyListState(),
+                        listState = LazyListState(firstVisibleItemScrollOffset = scrollOffset),
                         onHostAction = {},
                         onHeaderAction = {},
                     ) {
@@ -484,6 +524,25 @@ class ShowDetailsScreenScreenshotTest {
         private const val HEADER_COLOR = 0xFF2E6F8E.toInt()
         private const val TINT_TIMEOUT = 5_000L
         private val TINTED_THEMES = listOf(Theme.DARK_THEME, Theme.LIGHT_THEME, Theme.AMBER_THEME, Theme.CRIMSON_THEME)
+        private const val PILLS_SCROLL = 700
+        private val MANY_GENRES = persistentListOf(
+            "Drama",
+            "Science Fiction and Supernatural Mystery",
+            "Action & Adventure",
+            "Animation",
+            "Family",
+        )
+        private val pillSeasonsState = previewSeasonsEpisodesState.copy(
+            continueTrackingEpisodes = persistentListOf(),
+            seasonsList = persistentListOf("Season 1", "Season 2", "The Lost Specials and Extended Cuts", "Season 4")
+                .mapIndexed { index, season ->
+                    previewSeasonsEpisodesState.seasonsList.first()
+                        .copy(seasonId = index.toLong(), name = season, seasonNumber = index + 1L)
+                }
+                .toImmutableList(),
+            numberOfSeasons = 4,
+            selectedSeasonIndex = 0,
+        )
         private const val LOGO_URL = "https://image.test/logo.png"
         private const val LONG_TITLE = "The Lord of the Rings: The Rings of Power and the Long Road Home"
     }

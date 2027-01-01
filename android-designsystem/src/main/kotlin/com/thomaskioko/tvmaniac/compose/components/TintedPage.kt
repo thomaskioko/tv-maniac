@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -74,16 +75,20 @@ internal fun TintedPage(
 
     val tint = tintKey?.let { savedTints[it] ?: loaded?.takeIf { (shown, _) -> shown.isDark == isDark }?.second }
     val animationSpec = if (rememberReduceMotionEnabled()) snap<Color>() else tween(TINT_FADE_MILLIS)
-    val targetColors = remember(theme, tint) { (tint?.let(theme::tinted) ?: theme).pageColors() }
+    val targetColors = remember(theme, tint) { (tint?.let(theme::tinted) ?: theme).pageColors() + theme.pillColors(tint) }
     val pageColors = key(isDark) {
         targetColors.map { animateColorAsState(targetValue = it, animationSpec = animationSpec, label = "pageTint").value }
     }
     val colorScheme = remember(theme, pageColors) { theme.withPageColors(pageColors) }
     val tvManiacColors = LocalTvManiacColorScheme.current
+    val pill = pageColors[pageColors.lastIndex - 1].takeIf { tint != null }
+    val onPill = pageColors.last().takeIf { tint != null }
     val background = LocalBackgroundTheme.current
 
     CompositionLocalProvider(
-        LocalTvManiacColorScheme provides remember(tvManiacColors, colorScheme) { tvManiacColors.copy(material = colorScheme) },
+        LocalTvManiacColorScheme provides remember(tvManiacColors, colorScheme, pill, onPill) {
+            tvManiacColors.copy(material = colorScheme, pill = pill, onPill = onPill)
+        },
         LocalBackgroundTheme provides background.copy(color = colorScheme.surface),
     ) {
         MaterialTheme(
@@ -132,6 +137,11 @@ private fun ColorScheme.tinted(tint: PageTint): ColorScheme {
         surfaceContainerHighest = surface,
     )
 }
+
+private fun ColorScheme.pillColors(tint: PageTint?): List<Color> = listOf(
+    tint?.let { Color(it.pill) } ?: secondary.copy(alpha = 0.08f).compositeOver(background),
+    tint?.let { Color(it.onPill) } ?: secondary,
+)
 
 private fun ColorScheme.pageColors(): List<Color> = listOf(
     background,

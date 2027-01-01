@@ -12,10 +12,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import coil.Coil
 import coil.ImageLoader
@@ -116,6 +121,17 @@ internal class ShowDetailsHeaderSectionTest {
         focusWindow(true)
 
         hasMovingImage() shouldBe false
+    }
+
+    @Test
+    fun `should not announce a genre as something that acts given a header with genres`() {
+        showHeader(isMotionEnabled = false)
+
+        previewHeaderState.genres.forEach { genre ->
+            composeTestRule.onNodeWithText(genre)
+                .assertHasNoClickAction()
+                .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
+        }
     }
 
     private fun showHeader(isMotionEnabled: Boolean, imageUrl: String? = IMAGE_URL, isImageFailing: Boolean = false) {
