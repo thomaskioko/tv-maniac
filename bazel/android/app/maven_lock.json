@@ -1320,19 +1320,6 @@
   },
   {
     "deps": [
-      "androidx_collection_collection_jvm",
-      "androidx_core_core",
-      "org_jetbrains_kotlin_kotlin_stdlib",
-      "org_jspecify_jspecify"
-    ],
-    "extension": "aar",
-    "group": "androidx.palette",
-    "module": "palette",
-    "sha256": "32d84b5c82902ce051e14fc2870686548414260a46fab3642bca68a97e8b19ec",
-    "version": "1.1.0"
-  },
-  {
-    "deps": [
       "androidx_annotation_annotation_jvm",
       "androidx_concurrent_concurrent_futures",
       "androidx_startup_startup_runtime",
@@ -2749,8 +2736,8 @@
     "extension": "jar",
     "group": "org.jspecify",
     "module": "jspecify",
-    "sha256": "070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66",
-    "version": "1.0.1"
+    "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab",
+    "version": "1.0.0"
   },
   {
     "deps": [

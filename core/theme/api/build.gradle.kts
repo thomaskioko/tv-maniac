@@ -15,5 +15,11 @@ kotlin {
                 api(projects.i18n.generator)
             }
         }
+
+        commonTest {
+            dependencies {
+                implementation(libs.bundles.unittest)
+            }
+        }
     }
 }

@@ -31,6 +31,7 @@ import com.thomaskioko.tvmaniac.compose.components.GlassHeaderDefaults
 import com.thomaskioko.tvmaniac.compose.components.RefreshCollapsableTopAppBar
 import com.thomaskioko.tvmaniac.compose.components.SnackBarStyle
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
+import com.thomaskioko.tvmaniac.compose.components.TintedPage
 import com.thomaskioko.tvmaniac.compose.components.TvManiacAlertDialog
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.components.TvManiacSnackBarHost
@@ -80,12 +81,12 @@ public fun ShowDetailsScreen(
     val headerState by presenter.headerPresenter.state.collectAsState()
     val listState = rememberLazyListState()
 
-    ShowDetailsScaffold(
+    ShowDetailsPage(
         hostState = hostState,
-        title = headerState.title,
-        isHeaderEmpty = headerState.tmdbId == 0L,
+        headerState = headerState,
         listState = listState,
         onHostAction = presenter::dispatch,
+        onHeaderAction = { presenter.headerPresenter.dispatch(it) },
         modifier = modifier,
     ) {
         item(key = "header") {
@@ -116,11 +117,34 @@ public fun ShowDetailsScreen(
             Spacer(modifier = Modifier.height(TvManiacSpacing.xxLarge))
         }
     }
+}
 
-    ShowDetailsDialogs(
-        state = headerState,
-        onAction = { presenter.headerPresenter.dispatch(it) },
-    )
+@Composable
+internal fun ShowDetailsPage(
+    hostState: ShowDetailsState,
+    headerState: ShowDetailsHeaderState,
+    listState: LazyListState,
+    onHostAction: (ShowDetailsAction) -> Unit,
+    onHeaderAction: (ShowDetailsHeaderAction) -> Unit,
+    modifier: Modifier = Modifier,
+    content: LazyListScope.() -> Unit,
+) {
+    TintedPage(imageUrl = headerState.headerImageUrl) {
+        ShowDetailsScaffold(
+            hostState = hostState,
+            title = headerState.title,
+            isHeaderEmpty = headerState.tmdbId == 0L,
+            listState = listState,
+            onHostAction = onHostAction,
+            modifier = modifier,
+            content = content,
+        )
+
+        ShowDetailsDialogs(
+            state = headerState,
+            onAction = onHeaderAction,
+        )
+    }
 }
 
 @Composable

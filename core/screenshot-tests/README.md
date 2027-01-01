@@ -24,7 +24,7 @@ graph TB
   :android-designsystem --> :core:theme:api
   :android-designsystem -.-> :i18n:generator
   :core:screenshot-tests -.-> :android-designsystem
-  :core:screenshot-tests -.-> :core:theme:api
+  :core:screenshot-tests --> :core:theme:api
   :core:theme:api --> :i18n:generator
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;

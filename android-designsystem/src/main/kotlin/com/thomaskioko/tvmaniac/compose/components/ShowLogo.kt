@@ -96,7 +96,13 @@ public fun ShowLogo(
                 modifier = Modifier
                     .wrapContentHeight(align = Alignment.Bottom, unbounded = true)
                     .clearAndSetSemantics {},
-                style = textStyle.copy(shadow = Shadow(color = shadowColor, offset = Offset.Zero, blurRadius = shadowRadius)),
+                style = textStyle.copy(
+                    shadow = Shadow(
+                        color = Color.Black.copy(alpha = GlassHeaderDefaults.TitleShadowAlpha),
+                        offset = Offset.Zero,
+                        blurRadius = shadowRadius,
+                    ),
+                ),
                 color = color,
                 textAlign = TextAlign.Center,
                 maxLines = maxLines,
