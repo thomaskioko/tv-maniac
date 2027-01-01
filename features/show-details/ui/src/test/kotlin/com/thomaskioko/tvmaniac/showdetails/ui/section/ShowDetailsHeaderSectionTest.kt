@@ -5,7 +5,9 @@ import android.graphics.drawable.BitmapDrawable
 import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -19,6 +21,7 @@ import coil.Coil
 import coil.ImageLoader
 import coil.decode.DataSource
 import coil.intercept.Interceptor
+import coil.request.ErrorResult
 import coil.request.SuccessResult
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalHeaderMotionEnabled
@@ -27,6 +30,8 @@ import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.floats.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,6 +48,13 @@ internal class ShowDetailsHeaderSectionTest {
 
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    private var pageColor = Color.Unspecified
+
+    @After
+    fun tearDown() {
+        Coil.reset()
+    }
 
     @Test
     fun `should end the logo area at the logo line given a wide window`() {
@@ -81,25 +93,67 @@ internal class ShowDetailsHeaderSectionTest {
         topColor() shouldBe Color.Blue
     }
 
-    private fun showHeader(isMotionEnabled: Boolean) {
-        showImage(Color.Blue)
+    @Test
+    fun `should show a placeholder given a still header with no image`() {
+        showHeader(isMotionEnabled = false, imageUrl = null)
+
+        topColor() shouldNotBe pageColor
+    }
+
+    @Test
+    fun `should show a placeholder given a still header whose image fails`() {
+        showHeader(isMotionEnabled = false, isImageFailing = true)
+
+        topColor() shouldNotBe pageColor
+    }
+
+    @Test
+    fun `should stop the header image given animations are turned off while the page is open`() {
+        showHeader(isMotionEnabled = true)
+
+        Settings.Global.putFloat(composeTestRule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        focusWindow(false)
+        focusWindow(true)
+
+        hasMovingImage() shouldBe false
+    }
+
+    private fun showHeader(isMotionEnabled: Boolean, imageUrl: String? = IMAGE_URL, isImageFailing: Boolean = false) {
+        showImage(Color.Blue, isImageFailing)
         composeTestRule.setContent {
             TvManiacTheme {
+                pageColor = MaterialTheme.colorScheme.background
                 CompositionLocalProvider(LocalHeaderMotionEnabled provides isMotionEnabled) {
-                    ShowDetailsHeaderSection(state = previewHeaderState.copy(headerImageUrl = IMAGE_URL), onAction = {})
+                    ShowDetailsHeaderSection(state = previewHeaderState.copy(headerImageUrl = imageUrl), onAction = {})
                 }
             }
         }
         composeTestRule.waitForIdle()
     }
 
-    private fun showImage(color: Color) {
+    private fun focusWindow(hasFocus: Boolean) {
+        val dispatch = ViewTreeObserver::class.java
+            .getDeclaredMethod("dispatchOnWindowFocusChange", Boolean::class.javaPrimitiveType)
+            .apply { isAccessible = true }
+        composeTestRule.runOnUiThread { dispatch.invoke(composeTestRule.activity.window.decorView.viewTreeObserver, hasFocus) }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun showImage(color: Color, isFailing: Boolean) {
         val resources = composeTestRule.activity.resources
         val bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).apply { eraseColor(color.toArgb()) }
         Coil.setImageLoader(
             ImageLoader.Builder(composeTestRule.activity)
                 .components {
-                    add(Interceptor { SuccessResult(BitmapDrawable(resources, bitmap), it.request, DataSource.MEMORY) })
+                    add(
+                        Interceptor {
+                            if (isFailing) {
+                                ErrorResult(null, it.request, IllegalStateException())
+                            } else {
+                                SuccessResult(BitmapDrawable(resources, bitmap), it.request, DataSource.MEMORY)
+                            }
+                        },
+                    )
                 }
                 .build(),
         )

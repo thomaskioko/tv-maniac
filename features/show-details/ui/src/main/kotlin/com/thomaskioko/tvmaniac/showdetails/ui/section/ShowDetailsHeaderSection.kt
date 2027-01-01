@@ -50,6 +50,7 @@ import com.thomaskioko.tvmaniac.compose.components.FilledVerticalIconButton
 import com.thomaskioko.tvmaniac.compose.components.GlassHeader
 import com.thomaskioko.tvmaniac.compose.components.GlassHeaderDefaults
 import com.thomaskioko.tvmaniac.compose.components.KenBurnsViewImage
+import com.thomaskioko.tvmaniac.compose.components.PosterPlaceholder
 import com.thomaskioko.tvmaniac.compose.components.ShowLogo
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
@@ -108,6 +109,7 @@ private fun HeaderContent(
                             .clipToBounds(),
                     )
                 } else {
+                    PosterPlaceholder()
                     GlassHeaderDefaults.Image(state.headerImageUrl)
                 }
             },

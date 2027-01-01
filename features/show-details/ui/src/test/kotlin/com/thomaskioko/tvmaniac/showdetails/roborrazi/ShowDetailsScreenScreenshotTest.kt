@@ -28,6 +28,7 @@ import coil.intercept.Interceptor
 import coil.request.SuccessResult
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.compose.util.LocalHeaderMotionEnabled
 import com.thomaskioko.tvmaniac.core.theme.api.PageTintPicker
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import com.thomaskioko.tvmaniac.presenter.showdetails.header.ShowDetailsHeaderState
@@ -380,8 +381,18 @@ class ShowDetailsScreenScreenshotTest {
         captureHeader("ShowDetailsHeaderNoImage", previewHeaderState)
     }
 
-    private fun captureHeader(name: String, state: ShowDetailsHeaderState, fontScale: Float = 1f) {
-        capturePage(name = name, state = state, fontScale = fontScale)
+    @Test
+    fun showDetailsHeaderStill() {
+        captureHeader("ShowDetailsHeaderStill", previewHeaderState.copy(headerImageUrl = HEADER_URL), isMotionEnabled = false)
+    }
+
+    @Test
+    fun showDetailsHeaderStillNoImage() {
+        captureHeader("ShowDetailsHeaderStillNoImage", previewHeaderState, isMotionEnabled = false)
+    }
+
+    private fun captureHeader(name: String, state: ShowDetailsHeaderState, fontScale: Float = 1f, isMotionEnabled: Boolean = true) {
+        capturePage(name = name, state = state, fontScale = fontScale, isMotionEnabled = isMotionEnabled)
     }
 
     private fun capturePage(
@@ -389,6 +400,7 @@ class ShowDetailsScreenScreenshotTest {
         state: ShowDetailsHeaderState,
         fontScale: Float = 1f,
         themes: List<Theme> = listOf(Theme.DARK_THEME, Theme.LIGHT_THEME),
+        isMotionEnabled: Boolean = true,
         sections: LazyListScope.() -> Unit = {},
     ) {
         showPlainImages()
@@ -406,6 +418,7 @@ class ShowDetailsScreenScreenshotTest {
         ) {
             CompositionLocalProvider(
                 LocalInspectionMode provides false,
+                LocalHeaderMotionEnabled provides isMotionEnabled,
                 LocalDensity provides Density(LocalDensity.current.density, fontScale),
             ) {
                 TvManiacBackground {
