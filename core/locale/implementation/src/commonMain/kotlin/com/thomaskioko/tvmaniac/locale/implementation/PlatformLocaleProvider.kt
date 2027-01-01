@@ -23,4 +23,11 @@ public expect class PlatformLocaleProvider {
      * @return A list of supported language codes.
      */
     public fun getPreferredLocales(): Flow<List<String>>
+
+    /**
+     * Gets the country of the region set on the device.
+     *
+     * @return Two capital letters (e.g., "US", "DE"), or null when the device gives no country.
+     */
+    public fun getCountryCode(): String?
 }

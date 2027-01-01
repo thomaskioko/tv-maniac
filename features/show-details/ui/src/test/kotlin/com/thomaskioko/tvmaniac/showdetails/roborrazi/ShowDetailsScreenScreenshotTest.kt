@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.showdetails.roborrazi
 
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -35,7 +37,9 @@ import com.thomaskioko.tvmaniac.presenter.showdetails.header.ShowDetailsHeaderSt
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ContinueTrackingEpisodeModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadge
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.EpisodeCardBadgeType
+import com.thomaskioko.tvmaniac.presenter.showdetails.model.ProviderModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowDetailsCardStyle
+import com.thomaskioko.tvmaniac.presenter.showdetails.providers.ShowDetailsProvidersState
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsDialogs
 import com.thomaskioko.tvmaniac.showdetails.ui.ShowDetailsPage
@@ -76,6 +80,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -151,6 +156,74 @@ class ShowDetailsScreenScreenshotTest {
             TvManiacBackground {
                 Column {
                     ShowDetailsProvidersSection(state = previewProvidersState)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showDetailsProvidersSectionOneService() {
+        captureProviders(name = "ShowDetailsProvidersSectionOneService", previewProvidersState.providers[0])
+    }
+
+    @Test
+    fun showDetailsProvidersSectionJoinedLabel() {
+        captureProviders(
+            name = "ShowDetailsProvidersSectionJoinedLabel",
+            previewProvidersState.providers[1].copy(offerLabel = "Stream, Free or With Ads"),
+        )
+    }
+
+    @Test
+    fun showDetailsProvidersSectionLongName() {
+        captureProviders(
+            name = "ShowDetailsProvidersSectionLongName",
+            previewProvidersState.providers[2].copy(name = "Paramount+ Amazon Channel with Showtime and Every Other Add-on"),
+        )
+    }
+
+    @Test
+    fun showDetailsProvidersSectionMissingLogo() {
+        showPlainImages()
+        captureProviders(
+            name = "ShowDetailsProvidersSectionMissingLogo",
+            previewProvidersState.providers[0].copy(logoUrl = null),
+            previewProvidersState.providers[1].copy(logoUrl = PROVIDER_LOGO_URL),
+        )
+    }
+
+    @Test
+    fun showDetailsProvidersSectionGermanLargeText() {
+        composeTestRule.captureMultiDevice("ShowDetailsProvidersSectionGermanLargeText") {
+            val context = LocalContext.current
+            val germanContext = context.createConfigurationContext(
+                Configuration(context.resources.configuration).apply { setLocale(Locale.GERMANY) },
+            )
+            CompositionLocalProvider(LocalContext provides germanContext) {
+                LargeText {
+                    TvManiacBackground {
+                        Column(modifier = Modifier.width(360.dp)) {
+                            ShowDetailsProvidersSection(
+                                state = ShowDetailsProvidersState(
+                                    providers = persistentListOf(
+                                        previewProvidersState.providers[1].copy(offerLabel = "Streamen, Kostenlos oder Mit Werbung"),
+                                    ),
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun captureProviders(name: String, vararg providers: ProviderModel) {
+        composeTestRule.captureMultiDevice(name) {
+            CompositionLocalProvider(LocalInspectionMode provides false) {
+                TvManiacBackground {
+                    Column {
+                        ShowDetailsProvidersSection(state = ShowDetailsProvidersState(providers = persistentListOf(*providers)))
+                    }
                 }
             }
         }
@@ -508,6 +581,7 @@ class ShowDetailsScreenScreenshotTest {
         val context = composeTestRule.activity
         val images = mapOf(
             HEADER_URL to plainBitmap(width = 270, height = 400) { eraseColor(HEADER_COLOR) },
+            PROVIDER_LOGO_URL to plainBitmap(width = 92, height = 92) { eraseColor(HEADER_COLOR) },
             LOGO_URL to plainBitmap(width = 560, height = 200) {
                 Canvas(this).drawRoundRect(40f, 20f, 520f, 200f, 40f, 40f, Paint().apply { color = 0xFFFFFFFF.toInt() })
             },
@@ -555,20 +629,21 @@ class ShowDetailsScreenScreenshotTest {
             selectedSeasonIndex = 0,
         )
         private const val LOGO_URL = "https://image.test/logo.png"
+        private const val PROVIDER_LOGO_URL = "https://image.test/provider.png"
         private const val LONG_TITLE = "The Lord of the Rings: The Rings of Power and the Long Road Home"
     }
 }
 
 private fun LazyListScope.loadedSections() {
+    item(key = "providers") {
+        ShowDetailsProvidersSection(state = previewProvidersState)
+    }
     item(key = "season_episodes") {
         ShowDetailsSeasonEpisodesSection(
             state = previewSeasonsEpisodesState,
             status = previewHeaderState.status,
             onAction = {},
         )
-    }
-    item(key = "providers") {
-        ShowDetailsProvidersSection(state = previewProvidersState)
     }
     item(key = "trailers") {
         ShowDetailsTrailersSection(state = previewTrailersState, onAction = {})

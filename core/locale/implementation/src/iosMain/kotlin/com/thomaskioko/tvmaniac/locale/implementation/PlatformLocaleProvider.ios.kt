@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import platform.Foundation.NSBundle
 import platform.Foundation.NSLocale
+import platform.Foundation.NSLocaleCountryCode
+import platform.Foundation.currentLocale
 import platform.Foundation.preferredLanguages
 
 @Inject
@@ -30,6 +32,9 @@ public actual class PlatformLocaleProvider {
 
         locale.emit(simpleLanguageCode)
     }
+
+    public actual fun getCountryCode(): String? =
+        (NSLocale.currentLocale.objectForKey(NSLocaleCountryCode) as? String)?.toCountryCodeOrNull()
 
     public actual fun getPreferredLocales(): Flow<List<String>> {
         val availableIdentifiers = NSLocale.preferredLanguages

@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.locale.implementation
 
 import android.content.Context
+import android.content.res.Resources
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
@@ -34,6 +35,16 @@ internal class PlatformLocaleProviderAndroidTest : PlatformLocaleProviderTest() 
             supportedLocales shouldContain defaultLocale
             awaitComplete()
         }
+    }
+
+    @Test
+    fun should_keep_the_device_country_given_the_app_language_changes_to_french() = runTest {
+        val deviceCountry = Resources.getSystem().configuration.locales[0].country
+        localeProvider.getCountryCode() shouldBe deviceCountry
+
+        localeProvider.setLocale("fr")
+
+        localeProvider.getCountryCode() shouldBe deviceCountry
     }
 
     @Test

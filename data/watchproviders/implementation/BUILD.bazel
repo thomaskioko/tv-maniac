@@ -8,6 +8,7 @@ kmp_module(
     deps = [
         "//api/tmdb/api",
         "//core/base",
+        "//core/locale/api",
         "//core/util/api",
         "//data/database/sqldelight",
         "//data/request-manager/api",

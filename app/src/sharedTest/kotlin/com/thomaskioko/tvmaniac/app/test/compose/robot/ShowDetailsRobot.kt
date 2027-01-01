@@ -9,6 +9,8 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
 import com.thomaskioko.tvmaniac.testtags.showdetails.ShowDetailsTestTags
@@ -34,6 +36,32 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
             itemTag = ShowDetailsTestTags.STOP_TRACKING_BUTTON_TEST_TAG,
         )
         click(ShowDetailsTestTags.STOP_TRACKING_BUTTON_TEST_TAG)
+    }
+
+    fun assertWatchProvidersAboveEpisodes() = apply {
+        scrollDownUntilTag(
+            listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,
+            itemTag = ShowDetailsTestTags.WATCH_PROVIDERS_SECTION_TEST_TAG,
+        )
+        composeUi.onNode(hasTestTag(ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG))
+            .performScrollToKey("providers")
+        awaitTagOnce(ShowDetailsTestTags.WATCH_PROGRESS_SECTION_TEST_TAG)
+
+        val providers = composeUi.onNode(hasTestTag(ShowDetailsTestTags.WATCH_PROVIDERS_SECTION_TEST_TAG)).fetchSemanticsNode()
+        val episodes = composeUi.onNode(hasTestTag(ShowDetailsTestTags.WATCH_PROGRESS_SECTION_TEST_TAG)).fetchSemanticsNode()
+        check(providers.positionInRoot.y < episodes.positionInRoot.y) { "Where to Watch is below the episodes" }
+    }
+
+    fun assertWatchProviderDisplayed(name: String, offers: String) = apply {
+        composeUi.onNode(hasTestTag(ShowDetailsTestTags.WATCH_PROVIDERS_SECTION_TEST_TAG))
+            .performScrollToNode(hasText(name))
+        awaitMatcherAtLeastOne(matcher = hasText(name) and hasText(offers))
+    }
+
+    fun assertWatchProviderDoesNotExist(name: String) = apply {
+        val row = composeUi.onNode(hasTestTag(ShowDetailsTestTags.WATCH_PROVIDERS_SECTION_TEST_TAG)).assertExists()
+        val error = runCatching { row.performScrollToNode(hasText(name)) }.exceptionOrNull()
+        check(error is AssertionError && error.message.orEmpty().contains("No node found that matches")) { "$name has a card: $error" }
     }
 
     fun assertEpisodesWatchedCount(watchedCount: Int) = apply {
