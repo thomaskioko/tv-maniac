@@ -89,7 +89,9 @@ final class EpisodeDetailsTests: XCTestCase {
         openLinkedPilot()
         markPilot()
 
-        chooseRemoveFromHistory().buttons[EpisodeDetailsTestTags.shared.REMOVE_WATCH_DISMISS_BUTTON_TEST_TAG].firstMatch.tap()
+        let no = chooseRemoveFromHistory().buttons[EpisodeDetailsTestTags.shared.REMOVE_WATCH_DISMISS_BUTTON_TEST_TAG].firstMatch
+        XCTAssertEqual(no.label, "No")
+        no.tap()
 
         XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: UITestTimeouts.screen), "No left the confirmation open.")
         XCTAssertFalse(
@@ -97,7 +99,9 @@ final class EpisodeDetailsTests: XCTestCase {
             "No removed the watch from Watch history."
         )
 
-        chooseRemoveFromHistory().buttons[EpisodeDetailsTestTags.shared.REMOVE_WATCH_CONFIRM_BUTTON_TEST_TAG].firstMatch.tap()
+        let yes = chooseRemoveFromHistory().buttons[EpisodeDetailsTestTags.shared.REMOVE_WATCH_CONFIRM_BUTTON_TEST_TAG].firstMatch
+        XCTAssertEqual(yes.label, "Yes")
+        yes.tap()
 
         XCTAssertTrue(watches.firstMatch.waitForNonExistence(timeout: UITestTimeouts.screen), "The watch stayed in Watch history.")
     }
@@ -108,6 +112,7 @@ final class EpisodeDetailsTests: XCTestCase {
 
         openFirstWatchMenu()
         XCTAssertTrue(changeDateItem.waitForExistence(timeout: UITestTimeouts.screen), "One watch offered no Change date.")
+        XCTAssertEqual(changeDateItem.label, "Change date")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)).tap()
 
         app.buttons["Watch again"].tap()
@@ -116,6 +121,7 @@ final class EpisodeDetailsTests: XCTestCase {
 
         openFirstWatchMenu()
         XCTAssertTrue(removeWatchItem.waitForExistence(timeout: UITestTimeouts.screen), "The menu did not open.")
+        XCTAssertEqual(removeWatchItem.label, "Remove from history")
         XCTAssertFalse(changeDateItem.exists, "Two watches offered Change date.")
     }
 
