@@ -32,6 +32,8 @@ import com.thomaskioko.tvmaniac.core.deeplink.api.DeepLink
 import com.thomaskioko.tvmaniac.core.notifications.api.NotificationManager.Companion.DEEP_LINK_DEBUG_MENU
 import com.thomaskioko.tvmaniac.core.notifications.api.NotificationManager.Companion.EXTRA_DEEP_LINK
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
+import kotlinx.coroutines.launch
+import kotlin.system.exitProcess
 
 public class MainActivity : ComponentActivity() {
     private lateinit var graph: ActivityGraph
@@ -110,12 +112,26 @@ public class MainActivity : ComponentActivity() {
             }
         }
 
-        if (savedInstanceState == null) handleIntent(intent)
+        if (savedInstanceState == null) {
+            if (graph.debugConfig.isDebug) applyLaunchArguments()
+            handleIntent(intent)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
+    }
+
+    private fun applyLaunchArguments() {
+        val arguments = graph.launchScenarioSwitcher.argumentsUnlessRestartNeeded(intent.launchArguments())
+            ?: restartProcess()
+        graph.ioScope.launch { graph.launchArgumentsApplier.apply(arguments) }
+    }
+
+    private fun restartProcess(): Nothing {
+        startActivity(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        exitProcess(0)
     }
 
     private fun handleIntent(intent: Intent?) {

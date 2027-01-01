@@ -610,6 +610,7 @@ graph TB
   :app -.-> :core:feature-flags:api
   :app -.-> :core:feature-flags:implementation
   :app -.-> :core:imageloading:implementation
+  :app -.-> :core:launch-arguments:api
   :app -.-> :core:launch-arguments:implementation
   :app -.-> :core:logger:api
   :app -.-> :core:logger:implementation

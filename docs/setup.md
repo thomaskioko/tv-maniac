@@ -105,6 +105,33 @@ On commit, the pre-commit hook runs only against your **staged** files: it auto-
 - Skip the hook for one commit: `git commit --no-verify`.
 - Non-macOS contributors: install lefthook (`brew install lefthook` or a [release binary](https://github.com/evilmartians/lefthook/releases)), then run `./scripts/install-git-hooks.sh`.
 
+## Android launch extras
+
+You can open the Android debug app with feature flag overrides and stub data, without taps in the debug screen. `MainActivity` reads two string extras of the intent that starts it. Release builds read neither.
+
+| Extra | Effect |
+|---|---|
+| `TVMANIAC_FLAG_OVERRIDES` | A JSON object of feature flag key to Boolean. The app stores each known key as a debug override, which stays until you clear the app data or reset it on the debug screen. |
+| `TVMANIAC_STUB_SCENARIO` | With `unauthenticated`, `search` or `unairedSeason`, the Trakt and TMDB clients answer from the saved responses of that scenario. `none` returns them to the live services. The app ignores every other name, also `authenticatedTrakt`, which only iOS supports. |
+
+The app stores the scenario until you pass `none` or clear the app data. When the scenario changes, the app restarts itself once.
+
+The app reads the extras only when it creates `MainActivity`, so pass `-S` to stop a running app first:
+
+```bash
+adb shell am start -S -n com.thomaskioko.tvmaniac.debug/com.thomaskioko.tvmaniac.app.MainActivity \
+  --es TVMANIAC_FLAG_OVERRIDES "'{\"enable_account_switch\":true}'" \
+  --es TVMANIAC_STUB_SCENARIO search
+```
+
+Keep both sets of quotes around the JSON. The shell on the device reads the value again, and without the single quotes it removes the double quotes, so the app ignores the overrides.
+
+The app logs what it applied and what it ignored:
+
+```bash
+adb logcat -d -s LaunchArguments
+```
+
 ## The Kotlin framework in Xcode
 
 The `tv-maniac` and `Snapshots` schemes run `scripts/build-kmp-framework.sh` as a pre-action. On a standalone build or the first scheme of a shared build, the script runs the Kotlin Gradle plugin task `embedAndSignAppleFrameworkForXcode` for `:ios-framework` and `:core:test-tags`, which links `TvManiac.framework` and `TvManiacTestTags.framework` into `$BUILT_PRODUCTS_DIR`. The Swift packages `import TvManiac` and find the framework there. The task reads the Xcode build settings, so the framework builds only inside `xcodebuild` or Xcode, and it rebuilds after every Kotlin change.
