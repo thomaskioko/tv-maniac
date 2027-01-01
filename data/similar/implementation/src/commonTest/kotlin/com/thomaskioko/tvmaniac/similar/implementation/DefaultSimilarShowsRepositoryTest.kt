@@ -116,13 +116,30 @@ internal class DefaultSimilarShowsRepositoryTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should not save similar shows given another show has the Trakt id`() = runTest(testDispatcher) {
+        insertShow(tmdbId = OPEN_TMDB_ID, name = OPEN_NAME)
+        insertShow(tmdbId = OTHER_TMDB_ID, name = "Other Show")
+        insertTraktId(traktId = OPEN_TRAKT_ID, tmdbId = OTHER_TMDB_ID)
+        insertShow(tmdbId = SIMILAR_TMDB_ID, name = SIMILAR_NAME)
+        traktDataSource.setSearchResults(tmdbId = OPEN_TMDB_ID, results = listOf(searchResult(tmdbId = OPEN_TMDB_ID)))
+        traktDataSource.setRelatedShows(traktId = OPEN_TRAKT_ID, shows = listOf(similarShow))
+
+        repository.fetchSimilarShows(showId = OPEN_TMDB_ID, forceRefresh = true)
+
+        database.similarShowsQueries.delete(Id(OPEN_TMDB_ID)).value shouldBe 0L
+        similarShowNames(OPEN_TMDB_ID).shouldBeEmpty()
+        similarShowNames(OTHER_TMDB_ID).shouldBeEmpty()
+    }
+
+    @Test
     fun `should use the saved similar shows given the show is opened again`() = runTest(testDispatcher) {
         insertOpenShow()
         insertShow(tmdbId = SIMILAR_TMDB_ID, name = SIMILAR_NAME)
         traktDataSource.setRelatedShows(traktId = OPEN_TRAKT_ID, shows = listOf(similarShow))
         repository.fetchSimilarShows(showId = OPEN_TMDB_ID, forceRefresh = true)
         requestManagerRepository.requestExpired = false
-        traktDataSource.setRelatedShows(traktId = OPEN_TRAKT_ID, shows = emptyList())
+        insertShow(tmdbId = OTHER_TMDB_ID, name = "Other Show")
+        traktDataSource.setRelatedShows(traktId = OPEN_TRAKT_ID, shows = listOf(otherShow))
 
         val savedShows = createStore().get(SimilarParams(showId = OPEN_TMDB_ID))
 
@@ -169,6 +186,11 @@ internal class DefaultSimilarShowsRepositoryTest : BaseDatabaseTest() {
         overview = "Overview",
     )
 
+    private val otherShow = TraktShowResponse(
+        title = "Other Show",
+        ids = ShowIds(trakt = OTHER_TRAKT_ID, tmdb = OTHER_TMDB_ID),
+    )
+
     private fun insertOpenShow() {
         insertShow(tmdbId = OPEN_TMDB_ID, name = OPEN_NAME)
         insertTraktId(traktId = OPEN_TRAKT_ID, tmdbId = OPEN_TMDB_ID)
@@ -212,6 +234,7 @@ internal class DefaultSimilarShowsRepositoryTest : BaseDatabaseTest() {
         private const val OPEN_TMDB_ID = 1396L
         private const val OPEN_TRAKT_ID = 1388L
         private const val OTHER_TMDB_ID = 900L
+        private const val OTHER_TRAKT_ID = 901L
         private const val SIMILAR_TMDB_ID = 60059L
         private const val SIMILAR_TRAKT_ID = 59660L
         private const val SIMILAR_NAME = "Better Call Saul"

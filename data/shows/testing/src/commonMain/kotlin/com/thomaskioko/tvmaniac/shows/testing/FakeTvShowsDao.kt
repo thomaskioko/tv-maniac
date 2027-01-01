@@ -56,6 +56,7 @@ public class FakeTvShowsDao : TvShowsDao {
 
     override fun upsertExternalId(tmdbId: Long, provider: Provider, externalId: String) {
         if (tmdbId !in state.value) return
+        if (provider == Provider.TRAKT && externalId.toLong() in traktIdByTmdbId.value.values) return
         externalIds.value += ((tmdbId to provider) to externalId)
         if (provider == Provider.TRAKT) setTraktIdForTmdbId(tmdbId = tmdbId, traktId = externalId.toLong())
     }
