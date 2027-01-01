@@ -11,10 +11,10 @@
 1. 
 
 ## Screenshots
-<!-- Only when the change shows on screen: one row for each journey. Put each screenshot in an <img src="URL" alt="caption" height="550"> tag, so it stays small. Rename the section to Video, or Screenshots and video, when there is video. Delete it otherwise. -->
-| Journey | iOS | Android |
-|---|---|---|
-|  | <img src="" alt="" height="550"> | <img src="" alt="" height="550"> |
+<!-- Only when the change shows on screen: one column for each journey and platform, with the journey as the title, so all images sit side by side. Put each screenshot in an <img src="URL" alt="caption" height="350"> tag, which fits it in 350 x 350 and keeps its shape. Rename the section to Video, or Screenshots and video, when there is video. Delete it otherwise. -->
+| Journey (iOS) | Journey (Android) |
+|---|---|
+| <img src="" alt="" height="350"> | <img src="" alt="" height="350"> |
 
 ## Related
 <!-- The issue, or the pull request below this one in a stack. Delete this section when there is nothing to link. -->

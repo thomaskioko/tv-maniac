@@ -64,6 +64,10 @@ graph TB
     direction TB
     :data:popularshows:api[api]:::multiplatform
   end
+  subgraph :data:recommendedshows
+    direction TB
+    :data:recommendedshows:api[api]:::multiplatform
+  end
   subgraph :data:seasondetails
     direction TB
     :data:seasondetails:api[api]:::multiplatform
@@ -165,6 +169,7 @@ graph TB
   :data:popularshows:api --> :core:base
   :data:popularshows:api --> :data:database:sqldelight
   :data:popularshows:api --> :data:shows:api
+  :data:recommendedshows:api --> :data:database:sqldelight
   :data:seasondetails:api --> :data:database:sqldelight
   :data:seasons:api --> :data:database:sqldelight
   :data:showdetails:api --> :data:database:sqldelight
@@ -191,6 +196,7 @@ graph TB
   :domain:showdetails --> :data:episode:api
   :domain:showdetails --> :data:followedshows:api
   :domain:showdetails --> :data:library:api
+  :domain:showdetails --> :data:recommendedshows:api
   :domain:showdetails --> :data:seasondetails:api
   :domain:showdetails --> :data:seasons:api
   :domain:showdetails --> :data:showdetails:api
