@@ -303,6 +303,10 @@ internal class ShowDetailsRobot(composeUi: ComposeUiTest) : BaseRobot<ShowDetail
         assertDisplayed(ShowDetailsTestTags.SIMILAR_SHOWS_LIST_TEST_TAG)
     }
 
+    fun assertSimilarShowDisplayed(title: String) = apply {
+        assertTextDisplayed(title, substring = false)
+    }
+
     fun assertContinueTrackingSectionDisplayed() = apply {
         scrollDownUntilTag(
             listTag = ShowDetailsTestTags.SHOW_DETAILS_SCREEN_TEST_TAG,

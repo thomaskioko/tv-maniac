@@ -282,6 +282,7 @@ graph TB
   :domain:showdetails --> :data:trailers:api
   :domain:showdetails --> :data:watchproviders:api
   :domain:similarshows --> :core:base
+  :domain:similarshows --> :data:showdetails:api
   :domain:similarshows --> :data:similar:api
   :features:cast-list:nav --> :navigation:api
   :features:episode-details:nav --> :navigation:api

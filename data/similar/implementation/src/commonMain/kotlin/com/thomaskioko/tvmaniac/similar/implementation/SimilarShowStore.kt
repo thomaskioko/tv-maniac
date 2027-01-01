@@ -42,7 +42,7 @@ public class SimilarShowStore(
 ) : Store<SimilarParams, List<SimilarShows>> by storeBuilder(
     fetcher = Fetcher.of { param: SimilarParams ->
         coroutineScope {
-            val traktId = tvShowsDao.getTraktIdByTmdbId(param.showId) ?: param.showId
+            val traktId = tvShowsDao.getTraktIdByTmdbId(param.showId) ?: return@coroutineScope emptyList()
             val results = traktRemoteDataSource.getRelatedShows(
                 showId = traktId,
                 page = param.page.toInt(),
@@ -73,13 +73,10 @@ public class SimilarShowStore(
         }
     },
     sourceOfTruth = SourceOfTruth.of<SimilarParams, List<SimilarShowResult>, List<SimilarShows>>(
-        reader = { param: SimilarParams ->
-            val traktId = tvShowsDao.getTraktIdByTmdbId(param.showId) ?: param.showId
-            similarShowsDao.observeSimilarShows(traktId)
-        },
+        reader = { param: SimilarParams -> similarShowsDao.observeSimilarShows(param.showId) },
         writer = { param: SimilarParams, response ->
-            val parentTraktId = tvShowsDao.getTraktIdByTmdbId(param.showId) ?: param.showId
             withContext(dispatchers.databaseWrite) {
+                val parentTraktId = tvShowsDao.getTraktIdByTmdbId(param.showId) ?: return@withContext
                 databaseTransactionRunner {
                     response.forEachIndexed { index, result ->
                         val showId = result.traktShow.ids.trakt
@@ -98,8 +95,7 @@ public class SimilarShowStore(
             }
         },
         delete = { param ->
-            val traktId = tvShowsDao.getTraktIdByTmdbId(param.showId) ?: param.showId
-            similarShowsDao.delete(traktId)
+            tvShowsDao.getTraktIdByTmdbId(param.showId)?.let(similarShowsDao::delete)
         },
         deleteAll = { databaseTransactionRunner(similarShowsDao::deleteAll) },
     ).usingDispatchers(

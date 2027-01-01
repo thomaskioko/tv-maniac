@@ -6,7 +6,7 @@ import com.thomaskioko.tvmaniac.db.TmdbId;
 -- The parent reference `trakt_id` is intentionally not FK-constrained and stays a plain
 -- trakt id: ShowDetailsStore inserts the parent show into tvshow on a parallel coroutine, and the
 -- related-shows writer can finish first, so the parent's tvshow row (and internal id) may not exist
--- yet. Queries filter by the parent id directly without joining tvshow on this column.
+-- yet. `similarShows` finds the parent by its TMDB id, so it returns the rows once the parent is saved.
 CREATE TABLE similar_shows (
     show_id INTEGER AS Id<ShowId>,
     tmdb_id INTEGER AS Id<TmdbId> NOT NULL,
@@ -40,8 +40,12 @@ JOIN
     similar_shows ON tvshow.id = similar_shows.show_id
 INNER JOIN
     show_tracked ON show_tracked.show_id = tvshow.id
+INNER JOIN
+    show_trakt AS parent_trakt ON parent_trakt.trakt_id = similar_shows.trakt_id
+INNER JOIN
+    tvshow AS parent ON parent.id = parent_trakt.show_id
 WHERE
-    similar_shows.trakt_id = ?
+    parent.tmdb_id = :tmdbId
 ORDER BY similar_shows.page_order ASC;
 
 delete:

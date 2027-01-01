@@ -20,6 +20,7 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
     private val personName = "Jared Harris"
     private val otherShowTmdbId = 1104L
     private val otherShowTitle = "Mad Men"
+    private val similarShowTitle = "Better Call Saul"
 
     @Test
     fun givenShowDetails_whenOpened_thenInteractiveSurfacesAreExercised() = runAppFlowTest {
@@ -51,6 +52,7 @@ internal class ShowDetailsFeaturesFlowTest : BaseAppFlowTest() {
             .assertCastListDisplayed()
             .assertTrailersListDisplayed()
             .assertSimilarShowsListDisplayed()
+            .assertSimilarShowDisplayed(similarShowTitle)
     }
 
     @Test
