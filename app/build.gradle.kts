@@ -232,6 +232,7 @@ dependencies {
     implementation(projects.data.library.implementation)
     implementation(projects.data.backup.implementation)
     implementation(projects.data.ratings.implementation)
+    implementation(projects.data.recommendedshows.implementation)
     implementation(projects.data.rewatch.implementation)
     implementation(projects.data.syncActivity.api)
     implementation(projects.data.syncActivity.implementation)

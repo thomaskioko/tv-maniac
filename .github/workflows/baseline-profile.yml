@@ -37,7 +37,7 @@ jobs:
   seed:
     if: ${{ inputs.mode == 'benchmark-apk-cached' }}
     name: Prepare the ${{ matrix.tool }} benchmark cache
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -67,7 +67,7 @@ jobs:
       contents: read
       actions: read
     name: ${{ matrix.job }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -136,7 +136,7 @@ jobs:
   profile_trial:
     if: ${{ inputs.mode == 'profile-apks' || inputs.mode == 'profile-device' }}
     name: ${{ inputs.mode == 'profile-device' && matrix.profiles || matrix.apks }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     timeout-minutes: ${{ inputs.mode == 'profile-device' && 180 || 75 }}
@@ -213,7 +213,7 @@ jobs:
     name: Compare Android builds
     env:
       PROFILE_MODE: ${{ inputs.mode }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       actions: read
@@ -249,7 +249,7 @@ jobs:
     # Without a status check, a job skipped earlier in the chain would skip this one.
     if: ${{ !cancelled() && needs.compare.result == 'success' && github.ref == 'refs/heads/main' && startsWith(inputs.mode, 'benchmark-apk') }}
     name: Record benchmark measurements
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: write
@@ -273,7 +273,7 @@ jobs:
   device_check:
     if: ${{ inputs.mode == 'mixed' || (inputs.mode == 'generate' && github.ref != 'refs/heads/main') }}
     name: Check the ${{ matrix.tool }} benchmark with the Gradle app
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 180
     strategy:
       fail-fast: false
