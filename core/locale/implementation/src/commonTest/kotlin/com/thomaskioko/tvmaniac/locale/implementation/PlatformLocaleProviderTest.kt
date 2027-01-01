@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldMatch
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
@@ -17,6 +18,13 @@ abstract class PlatformLocaleProviderTest {
         localeProvider.getCurrentLocale().test {
             awaitItem().shouldNotBeNull()
         }
+    }
+
+    @Test
+    fun should_return_two_capital_letters_or_null_given_the_region_of_the_device() {
+        val countryCode = localeProvider.getCountryCode()
+
+        countryCode?.let { it shouldMatch Regex("[A-Z]{2}") }
     }
 
     @Test

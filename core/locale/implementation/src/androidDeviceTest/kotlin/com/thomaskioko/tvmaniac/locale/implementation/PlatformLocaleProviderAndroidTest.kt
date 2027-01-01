@@ -37,6 +37,15 @@ internal class PlatformLocaleProviderAndroidTest : PlatformLocaleProviderTest() 
     }
 
     @Test
+    fun should_return_the_same_country_code_when_setLocale_is_called() = runTest {
+        val countryCode = localeProvider.getCountryCode()
+
+        localeProvider.setLocale("fr")
+
+        localeProvider.getCountryCode() shouldBe countryCode
+    }
+
+    @Test
     fun should_persist_locale_between_instances_when_setLocale_is_called() = runTest {
         val newLocale = "es"
 

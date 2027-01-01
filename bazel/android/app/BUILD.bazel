@@ -3821,6 +3821,7 @@ kmp_library(
     deps = {"androidMain": [
         ":api_tmdb_api",
         ":core_base",
+        ":core_locale_api",
         ":core_network-util_api",
         ":core_util_api",
         ":data_database_sqldelight",

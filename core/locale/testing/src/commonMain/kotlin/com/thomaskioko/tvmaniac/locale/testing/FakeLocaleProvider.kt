@@ -9,6 +9,11 @@ public class FakeLocaleProvider(
     private val supportedLanguages: List<String> = listOf("en"),
 ) : LocaleProvider {
     private val _currentLocale = MutableStateFlow("en")
+    private var countryCode: String? = "US"
+
+    public fun setCountryCode(countryCode: String?) {
+        this.countryCode = countryCode
+    }
 
     override val currentLocale: Flow<String> = _currentLocale
 
@@ -17,4 +22,6 @@ public class FakeLocaleProvider(
     }
 
     override fun getPreferredLocales(): Flow<List<String>> = flowOf(supportedLanguages)
+
+    override fun getCountryCode(): String? = countryCode
 }
