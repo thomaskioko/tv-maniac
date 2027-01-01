@@ -166,7 +166,7 @@ differ = { module = "com.dropbox.differ:differ", version.ref = "differ" }
 essenty-lifecycle = { module = "com.arkivanov.essenty:lifecycle", version.ref = "essenty" }
 
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
-firebase-config = { module = "com.google.firebase:firebase-config", version = "23.1.0" }
+firebase-config = { module = "com.google.firebase:firebase-config", version = "24.0.2" }
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics", version = "20.1.1" }
 
 
