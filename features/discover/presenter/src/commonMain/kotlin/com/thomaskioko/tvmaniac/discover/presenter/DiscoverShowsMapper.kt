@@ -16,6 +16,8 @@ internal fun List<ShowEntity>?.toShowList(): ImmutableList<DiscoverShow> =
             posterImageUrl = it.posterPath,
             inLibrary = it.inLibrary,
             overView = it.overview,
+            logoImageUrl = it.logoPath,
+            headerImageUrl = it.headerImagePath,
         )
     }
         ?.toImmutableList()

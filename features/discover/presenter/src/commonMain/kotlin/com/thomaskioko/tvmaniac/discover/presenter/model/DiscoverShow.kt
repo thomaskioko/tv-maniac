@@ -7,4 +7,6 @@ public data class DiscoverShow(
     val posterImageUrl: String? = null,
     val inLibrary: Boolean = false,
     val overView: String? = "",
+    val logoImageUrl: String? = null,
+    val headerImageUrl: String? = null,
 )
