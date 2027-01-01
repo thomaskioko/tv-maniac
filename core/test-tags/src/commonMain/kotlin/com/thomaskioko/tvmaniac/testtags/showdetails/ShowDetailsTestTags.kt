@@ -24,6 +24,7 @@ public object ShowDetailsTestTags {
     public const val WATCH_PROGRESS_SECTION_TEST_TAG: String = "show_details_watch_progress_section"
     public const val WATCH_PROGRESS_LIST_TEST_TAG: String = "show_details_watch_progress_list"
     public const val WATCH_PROVIDERS_SECTION_TEST_TAG: String = "show_details_watch_providers"
+    public const val WATCH_PROVIDER_LOGO_TEST_TAG: String = "show_details_watch_provider_logo"
     public const val MORE_BUTTON_TEST_TAG: String = "show_details_more_button"
     public const val MORE_MENU_TEST_TAG: String = "show_details_more_menu"
     public const val WATCH_AGAIN_BUTTON_TEST_TAG: String = "show_details_watch_again_button"
@@ -31,6 +32,7 @@ public object ShowDetailsTestTags {
     public const val MARK_SHOW_WATCHED_BUTTON_TEST_TAG: String = "show_details_mark_show_watched_button"
     public const val MARK_SHOW_WATCHED_CONFIRM_TEST_TAG: String = "show_details_mark_show_watched_confirm"
     public const val CONTINUE_TRACKING_MARK_WATCHED_TAG_PREFIX: String = "show_details_continue_tracking_mark_watched_"
+    public fun watchProviderCard(providerId: Long): String = "show_details_watch_provider_card_$providerId"
     public fun seasonChip(seasonNumber: Long): String = "show_details_season_chip_$seasonNumber"
     public fun continueTrackingCard(episodeId: Long): String = "show_details_continue_tracking_card_$episodeId"
     public fun continueTrackingMarkWatchedButton(episodeId: Long): String =
