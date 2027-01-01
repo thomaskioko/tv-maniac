@@ -32,6 +32,7 @@ public struct ProviderListView: View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: theme.spacing.small) {
                 ChevronTitle(title: title)
+                    .accessibilityAddTraits(.isHeader)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: theme.spacing.small) {

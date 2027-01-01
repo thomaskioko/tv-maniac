@@ -40,6 +40,10 @@ final class ShowDetailsTests: XCTestCase {
             .matching(NSPredicate(format: "label == %@", "Pluto TV, Free or With Ads"))
             .firstMatch
         XCTAssertTrue(card.waitToAppear(timeout: UITestTimeouts.screen), "No card says that Pluto TV is free or has ads.")
+        let streamCard = row.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "fuboTV, Stream"))
+            .firstMatch
+        XCTAssertTrue(streamCard.waitToAppear(timeout: UITestTimeouts.screen), "No card says that fuboTV streams the show.")
         XCTAssertFalse(
             app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Apple TV Store")).firstMatch.exists,
             "A service that only rents or sells the show has a card."

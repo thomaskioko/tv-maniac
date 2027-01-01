@@ -16,7 +16,7 @@ struct ProviderCardView: View {
             HStack(spacing: theme.spacing.small) {
                 logo
 
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: theme.spacing.none) {
                     Text(provider.name)
                         .textStyle(theme.typography.titleSmall)
                         .fontWeight(.bold)

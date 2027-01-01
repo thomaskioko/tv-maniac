@@ -80,6 +80,14 @@ class ProviderListViewTest: SnapshotTestCase {
         }
     }
 
+    func test_shouldMarkTheTitleAsAHeading() throws {
+        try withNodes(of: row([netflix(nil)]).appPreview()) { nodes in
+            let titleNode = try XCTUnwrap(nodes.first { $0.isAccessibilityElement && $0.accessibilityLabel == self.title })
+
+            XCTAssertTrue(titleNode.accessibilityTraits.contains(.header))
+        }
+    }
+
     func test_shouldNeverMakeACardWiderThanTheScreenWithoutItsMargins() throws {
         XCTAssertEqual(try rowWidth(of: paramount(nil), screenWidth: 320), 320, accuracy: 1)
         XCTAssertEqual(try rowWidth(of: netflix(nil), screenWidth: 320), 200 + 2 * TvManiacSpacingScheme.default.medium, accuracy: 1)
