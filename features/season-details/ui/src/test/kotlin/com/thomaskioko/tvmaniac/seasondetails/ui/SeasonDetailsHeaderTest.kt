@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.i18n.MR
+import com.thomaskioko.tvmaniac.i18n.cd_show_poster
 import com.thomaskioko.tvmaniac.i18n.cd_show_poster_image
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -49,6 +50,17 @@ class SeasonDetailsHeaderTest {
     }
 
     @Test
+    fun `should call the image a poster given a season with no name`() {
+        showScreen(seasonName = "")
+        val poster = composeTestRule.activity.getString(MR.strings.cd_show_poster.resourceId)
+
+        composeTestRule.onAllNodes(hasContentDescription(poster, substring = true))
+            .assertCountEquals(1)
+            .onFirst()
+            .assertContentDescriptionEquals(poster)
+    }
+
+    @Test
     fun `should fade the header the same given an empty image address as given none`() {
         showScreen()
         val withoutAddress = captureScreen()
@@ -59,10 +71,10 @@ class SeasonDetailsHeaderTest {
         captureScreen().sameAs(withoutAddress) shouldBe true
     }
 
-    private fun showScreen() {
+    private fun showScreen(seasonName: String = seasonDetailsLoaded.seasonName) {
         composeTestRule.setContent {
             TvManiacTheme {
-                SeasonDetailsScreen(state = seasonDetailsLoaded.copy(imageUrl = imageUrl), onAction = {})
+                SeasonDetailsScreen(state = seasonDetailsLoaded.copy(imageUrl = imageUrl, seasonName = seasonName), onAction = {})
             }
         }
         composeTestRule.waitForIdle()

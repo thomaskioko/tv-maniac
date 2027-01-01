@@ -91,6 +91,7 @@ import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_navigate_back
 import com.thomaskioko.tvmaniac.i18n.cd_show_images
+import com.thomaskioko.tvmaniac.i18n.cd_show_poster
 import com.thomaskioko.tvmaniac.i18n.cd_show_poster_image
 import com.thomaskioko.tvmaniac.i18n.dialog_button_just_this
 import com.thomaskioko.tvmaniac.i18n.dialog_button_just_this_season
@@ -396,7 +397,11 @@ private fun HeaderContent(
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
-    val posterLabel = stringResource(MR.strings.cd_show_poster_image.resourceId, title)
+    val posterLabel = if (title.isBlank()) {
+        stringResource(MR.strings.cd_show_poster.resourceId)
+    } else {
+        stringResource(MR.strings.cd_show_poster_image.resourceId, title)
+    }
 
     GlassHeader(
         imageUrl = imageUrl,
