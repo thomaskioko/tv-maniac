@@ -665,6 +665,13 @@ public object Endpoints {
             override val errorFixture: String = "tmdb/season_details/season2/error.json"
         }
 
+        public object RecommendedShows : Endpoint.Pattern {
+            override val host: String = HOST
+            override val pathRegex: String = "/3/tv/\\d+/recommendations"
+            override val successFixture: String = "tmdb/recommendations/success.json"
+            override val errorFixture: String = "tmdb/recommendations/error.json"
+        }
+
         public object WatchProviders : Endpoint.Pattern {
             override val host: String = HOST
             override val pathRegex: String = "/3/tv/\\d+/watch/providers"
@@ -715,6 +722,7 @@ public object Endpoints {
         Tmdb.Credits,
         Tmdb.Person,
         Tmdb.SeasonDetails,
+        Tmdb.RecommendedShows,
         Tmdb.WatchProviders,
         Simkl.UsersSettings,
         Simkl.UsersStats,

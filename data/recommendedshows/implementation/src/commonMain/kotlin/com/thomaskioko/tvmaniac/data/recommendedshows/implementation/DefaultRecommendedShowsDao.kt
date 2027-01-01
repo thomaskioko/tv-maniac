@@ -20,26 +20,24 @@ public class DefaultRecommendedShowsDao(
     private val showIdResolver: ShowIdResolver,
     private val dispatchers: AppCoroutineDispatchers,
 ) : RecommendedShowsDao {
-    override fun upsert(showId: Long, tmdbId: Long, traktId: Long) {
-        val internalShowId = showIdResolver.showIdForTmdbId(showId) ?: return
-        database.recommendedShowsQueries.transaction {
-            database.recommendedShowsQueries.upsert(
-                show_id = internalShowId,
-                tmdb_id = Id(tmdbId),
-                trakt_id = Id(traktId),
-            )
-        }
+    override fun upsert(parentTmdbId: Long, tmdbId: Long, pageOrder: Int) {
+        val showId = showIdResolver.showIdForTmdbId(tmdbId) ?: return
+        database.recommendedShowsQueries.upsert(
+            parent_tmdb_id = Id(parentTmdbId),
+            show_id = showId,
+            page_order = pageOrder.toLong(),
+        )
     }
 
-    override fun observeRecommendedShows(showId: Long): Flow<List<RecommendedShows>> {
+    override fun observeRecommendedShows(parentTmdbId: Long): Flow<List<RecommendedShows>> {
         return database.recommendedShowsQueries
-            .recommendedShows(Id(showId))
+            .recommendedShows(Id(parentTmdbId))
             .asFlow()
             .mapToList(dispatchers.io)
     }
 
-    override fun delete(id: Long) {
-        database.recommendedShowsQueries.delete(Id(id))
+    override fun delete(parentTmdbId: Long) {
+        database.recommendedShowsQueries.delete(Id(parentTmdbId))
     }
 
     override fun deleteAll() {

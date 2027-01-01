@@ -3,7 +3,6 @@ package com.thomaskioko.tvmaniac.data.recommendedshows.implementation
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.storeBuilder
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.usingDispatchers
-import com.thomaskioko.tvmaniac.core.networkutil.api.model.getOrNull
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.getOrThrow
 import com.thomaskioko.tvmaniac.data.recommendedshows.api.RecommendedShowsDao
 import com.thomaskioko.tvmaniac.data.recommendedshows.api.RecommendedShowsParams
@@ -14,17 +13,13 @@ import com.thomaskioko.tvmaniac.resourcemanager.api.RequestManagerRepository
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestTypeConfig.RECOMMENDED_SHOWS
 import com.thomaskioko.tvmaniac.shows.api.ShowToPersist
 import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
-import com.thomaskioko.tvmaniac.shows.api.traktGenreName
 import com.thomaskioko.tvmaniac.tmdb.api.TmdbShowDetailsNetworkDataSource
-import com.thomaskioko.tvmaniac.trakt.api.TraktShowsRemoteDataSource
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowResponse
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import com.thomaskioko.tvmaniac.util.api.FormatterUtil
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.mobilenativefoundation.store.store5.Fetcher
 import org.mobilenativefoundation.store.store5.SourceOfTruth
@@ -34,7 +29,6 @@ import org.mobilenativefoundation.store.store5.Validator
 @Inject
 @SingleIn(AppScope::class)
 public class RecommendedShowsStore(
-    private val traktRemoteDataSource: TraktShowsRemoteDataSource,
     private val tmdbDataSource: TmdbShowDetailsNetworkDataSource,
     private val tvShowsDao: TvShowsDao,
     private val recommendedShowsDao: RecommendedShowsDao,
@@ -45,59 +39,20 @@ public class RecommendedShowsStore(
     private val dispatchers: AppCoroutineDispatchers,
 ) : Store<RecommendedShowsParams, List<RecommendedShows>> by storeBuilder(
     fetcher = Fetcher.of { param: RecommendedShowsParams ->
-        coroutineScope {
-            val traktId = tvShowsDao.getTraktIdByTmdbId(param.showId)
-            if (traktId != null) {
-                traktRemoteDataSource.getRelatedShows(
-                    showId = traktId,
-                    page = param.page.toInt(),
-                ).getOrThrow()
-                    .mapNotNull { show ->
-                        val tmdbId = show.ids.tmdb ?: return@mapNotNull null
-                        async {
-                            val tmdbDetails = tmdbDataSource.getShowDetails(tmdbId).getOrNull()
-                            RecommendedShowResult(
-                                tmdbId = tmdbId,
-                                traktShow = show,
-                                tmdbDetails = tmdbDetails,
-                            )
-                        }
-                    }
-                    .awaitAll()
-            } else {
-                tmdbDataSource.getRecommendedShows(
-                    id = param.showId,
-                    page = param.page,
-                ).getOrNull()
-                    ?.results
-                    ?.map { show ->
-                        RecommendedShowResult(
-                            tmdbId = show.id.toLong(),
-                            tmdbShow = show,
-                        )
-                    }
-                    .orEmpty()
-            }
-        }
+        tmdbDataSource.getRecommendedShows(id = param.showId, page = param.page).getOrThrow().results.toList()
     },
-    sourceOfTruth = SourceOfTruth.of<RecommendedShowsParams, List<RecommendedShowResult>, List<RecommendedShows>>(
-        reader = { param: RecommendedShowsParams ->
-            val traktId = tvShowsDao.getTraktIdByTmdbId(param.showId) ?: param.showId
-            recommendedShowsDao.observeRecommendedShows(traktId)
-        },
-        writer = { param: RecommendedShowsParams, response ->
+    sourceOfTruth = SourceOfTruth.of<RecommendedShowsParams, List<TmdbShowResponse>, List<RecommendedShows>>(
+        reader = { param: RecommendedShowsParams -> recommendedShowsDao.observeRecommendedShows(param.showId) },
+        writer = { param: RecommendedShowsParams, shows ->
             withContext(dispatchers.databaseWrite) {
-                val parentId = tvShowsDao.getTraktIdByTmdbId(param.showId) ?: param.showId
                 databaseTransactionRunner {
-                    response.forEach { result ->
-                        val tmdbId = result.tmdbId
-
-                        tvShowsDao.upsertMerging(result.toShowToPersist(formatterUtil, dateTimeProvider))
-
+                    recommendedShowsDao.delete(param.showId)
+                    shows.forEachIndexed { index, show ->
+                        tvShowsDao.upsertMerging(show.toShowToPersist(formatterUtil, dateTimeProvider))
                         recommendedShowsDao.upsert(
-                            showId = tmdbId,
-                            tmdbId = tmdbId,
-                            traktId = parentId,
+                            parentTmdbId = param.showId,
+                            tmdbId = show.id.toLong(),
+                            pageOrder = index,
                         )
                     }
                 }
@@ -108,21 +63,18 @@ public class RecommendedShowsStore(
                 )
             }
         },
-        delete = { param ->
-            val traktId = tvShowsDao.getTraktIdByTmdbId(param.showId) ?: param.showId
-            recommendedShowsDao.delete(traktId)
-        },
+        delete = { param -> recommendedShowsDao.delete(param.showId) },
         deleteAll = recommendedShowsDao::deleteAll,
     ).usingDispatchers(
         readDispatcher = dispatchers.databaseRead,
         writeDispatcher = dispatchers.databaseWrite,
     ),
 ).validator(
-    Validator.by { cachedData ->
+    Validator.by { savedShows ->
         withContext(dispatchers.io) {
-            val showId = cachedData.firstOrNull()?.show_id?.id ?: return@withContext false
+            val parentTmdbId = savedShows.firstOrNull()?.parent_tmdb_id?.id ?: return@withContext false
             !requestManagerRepository.isRequestExpired(
-                entityId = showId,
+                entityId = parentTmdbId,
                 requestType = RECOMMENDED_SHOWS.name,
                 threshold = RECOMMENDED_SHOWS.duration,
             )
@@ -130,28 +82,18 @@ public class RecommendedShowsStore(
     },
 ).build()
 
-private fun RecommendedShowResult.toShowToPersist(
+private fun TmdbShowResponse.toShowToPersist(
     formatterUtil: FormatterUtil,
     dateTimeProvider: DateTimeProvider,
-): ShowToPersist {
-    val tmdbDetails = tmdbDetails
-    val tmdbShow = tmdbShow
-    val trakt = traktShow
-    val dateString = tmdbDetails?.firstAirDate ?: tmdbShow?.firstAirDate ?: trakt?.firstAirDate
-    return ShowToPersist(
-        showId = trakt?.ids?.trakt?.let { Id(it) },
-        tmdbId = Id(tmdbId),
-        name = tmdbDetails?.name ?: tmdbShow?.name ?: trakt?.title ?: "",
-        overview = tmdbDetails?.overview ?: tmdbShow?.overview ?: trakt?.overview ?: "",
-        language = tmdbDetails?.originalLanguage ?: tmdbShow?.originalLanguage ?: trakt?.language,
-        year = dateString?.let { dateTimeProvider.extractYear(it) },
-        ratings = tmdbDetails?.voteAverage ?: tmdbShow?.voteAverage ?: trakt?.rating ?: 0.0,
-        voteCount = tmdbDetails?.voteCount?.toLong() ?: tmdbShow?.voteCount?.toLong() ?: trakt?.votes ?: 0L,
-        posterPath = (tmdbDetails?.posterPath ?: tmdbShow?.posterPath)?.let { formatterUtil.formatTmdbPosterPath(it) },
-        backdropPath = (tmdbDetails?.backdropPath ?: tmdbShow?.backdropPath)?.let { formatterUtil.formatTmdbPosterPath(it) },
-        status = tmdbDetails?.status ?: trakt?.status,
-        genres = trakt?.genres?.map(::traktGenreName),
-        episodeNumbers = trakt?.airedEpisodes?.toString(),
-        seasonNumbers = null,
-    )
-}
+): ShowToPersist = ShowToPersist(
+    showId = null,
+    tmdbId = Id(id.toLong()),
+    name = name,
+    overview = overview,
+    language = originalLanguage,
+    year = firstAirDate?.let { dateTimeProvider.extractYear(it) },
+    ratings = voteAverage,
+    voteCount = voteCount.toLong(),
+    posterPath = posterPath?.let { formatterUtil.formatTmdbPosterPath(it) },
+    backdropPath = backdropPath?.let { formatterUtil.formatTmdbPosterPath(it) },
+)

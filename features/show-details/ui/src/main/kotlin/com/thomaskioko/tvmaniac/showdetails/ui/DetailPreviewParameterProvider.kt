@@ -16,6 +16,7 @@ import com.thomaskioko.tvmaniac.presenter.showdetails.model.SeasonModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.ShowModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.model.TrailerModel
 import com.thomaskioko.tvmaniac.presenter.showdetails.providers.ShowDetailsProvidersState
+import com.thomaskioko.tvmaniac.presenter.showdetails.recommended.ShowDetailsRecommendedState
 import com.thomaskioko.tvmaniac.presenter.showdetails.seasonsepisodes.ShowDetailsSeasonsEpisodesState
 import com.thomaskioko.tvmaniac.presenter.showdetails.similar.ShowDetailsSimilarState
 import com.thomaskioko.tvmaniac.presenter.showdetails.trailers.ShowDetailsTrailersState
@@ -208,6 +209,18 @@ internal val previewSimilarState = ShowDetailsSimilarState(
         ShowModel(
             showId = 1232L,
             title = "Loki",
+            posterImageUrl = "/kEl2t3OhXc3Zb9FBh1AuYzRTgZp.jpg",
+            backdropImageUrl = null,
+            isInLibrary = false,
+        ),
+    ),
+)
+
+internal val previewRecommendedState = ShowDetailsRecommendedState(
+    recommendedShows = persistentListOf(
+        ShowModel(
+            showId = 1233L,
+            title = "Ozark",
             posterImageUrl = "/kEl2t3OhXc3Zb9FBh1AuYzRTgZp.jpg",
             backdropImageUrl = null,
             isInLibrary = false,
