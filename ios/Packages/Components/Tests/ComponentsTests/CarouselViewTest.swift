@@ -127,10 +127,12 @@ final class CarouselViewTest: XCTestCase {
         while holder.activeItem != "Silo", Date() < deadline {
             carousel.settle(0.02)
         }
-        let samples = (0 ..< 40).map { _ in
-            carousel.settle(0.05)
-            return (page: carousel.pixel(x: 200, y: 200), text: carousel.pixel(x: 200, y: 750))
-        }
+        var samples: [(page: RenderedPixel, text: RenderedPixel)] = []
+        let fadeDeadline = Date(timeIntervalSinceNow: 4)
+        repeat {
+            carousel.settle(0.02)
+            samples.append((page: carousel.pixel(x: 200, y: 200), text: carousel.pixel(x: 200, y: 750)))
+        } while !samples[samples.count - 1].page.isClose(to: UIColor(blue)) && Date() < fadeDeadline
 
         let mixed = samples.filter { $0.page.red > 40 && $0.page.blue > 40 }
         XCTAssertFalse(mixed.isEmpty, "The two pages never showed at once.")

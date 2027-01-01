@@ -127,7 +127,8 @@ public fun ParallaxCarouselImage(
             }
             .clip(shape),
         image = {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            val placeholderMoves = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            if (!placeholderMoves) {
                 PosterPlaceholder()
             }
             Box(
@@ -139,7 +140,9 @@ public fun ParallaxCarouselImage(
                         translationX = lerp(10f, 0f, 1f - currentPageOffset) + parallaxOffset.value
                     },
             ) {
-                PosterPlaceholder()
+                if (placeholderMoves) {
+                    PosterPlaceholder()
+                }
                 GlassHeaderDefaults.Image(imageUrl)
             }
         },
