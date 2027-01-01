@@ -34,12 +34,13 @@ public class WatchProvidersStore(
     private val dispatchers: AppCoroutineDispatchers,
 ) : Store<Long, List<WatchProvidersByShowId>> by storeBuilder(
     fetcher = Fetcher.of { tmdbShowId: Long ->
+        val country = localeProvider.watchCountry()
         val response = remoteDataSource.getShowWatchProviders(tmdbShowId).getOrThrow()
         requestManagerRepository.upsert(
             entityId = tmdbShowId,
             requestType = WATCH_PROVIDERS.name,
         )
-        WatchProvidersFetchResult(tmdbShowId, localeProvider.watchCountry(), response)
+        WatchProvidersFetchResult(tmdbId = tmdbShowId, country = country, response = response)
     },
     sourceOfTruth = SourceOfTruth.of<Long, WatchProvidersFetchResult, List<WatchProvidersByShowId>>(
         reader = { showId ->

@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -37,8 +38,8 @@ internal class PlatformLocaleProviderAndroidTest : PlatformLocaleProviderTest() 
     }
 
     @Test
-    fun should_return_the_same_country_code_when_setLocale_is_called() = runTest {
-        val countryCode = localeProvider.getCountryCode()
+    fun should_keep_the_device_country_given_the_app_language_changes_to_french() = runTest {
+        val countryCode = localeProvider.getCountryCode().shouldNotBeNull()
 
         localeProvider.setLocale("fr")
 

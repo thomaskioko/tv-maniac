@@ -12,6 +12,7 @@ import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.db.Watch_providers
 import com.thomaskioko.tvmaniac.locale.testing.FakeLocaleProvider
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
+import com.thomaskioko.tvmaniac.tmdb.api.TmdbShowDetailsNetworkDataSource
 import com.thomaskioko.tvmaniac.tmdb.api.model.CountryWatchProviders
 import com.thomaskioko.tvmaniac.tmdb.api.model.WatchProviderEntry
 import com.thomaskioko.tvmaniac.tmdb.api.model.WatchProvidersResult
@@ -48,6 +49,8 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
     )
 
     private lateinit var tmdbSource: FakeTmdbShowDetailsNetworkDataSource
+    private var requestCount = 0
+    private var onRequest: () -> Unit = {}
     private lateinit var localeProvider: FakeLocaleProvider
     private lateinit var requestManagerRepository: FakeRequestManagerRepository
     private lateinit var dao: DefaultWatchProviderDao
@@ -66,7 +69,13 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
             dispatcher = dispatchers,
         )
         store = WatchProvidersStore(
-            remoteDataSource = tmdbSource,
+            remoteDataSource = object : TmdbShowDetailsNetworkDataSource by tmdbSource {
+                override suspend fun getShowWatchProviders(id: Long): ApiResponse<WatchProvidersResult> {
+                    requestCount++
+                    onRequest()
+                    return tmdbSource.getShowWatchProviders(id)
+                }
+            },
             showIdResolver = showIdResolver,
             dao = dao,
             mapper = WatchProvidersMapper(FakeFormatterUtil()),
@@ -156,7 +165,7 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should save the offers of the US given a response with two countries`() = runTest(testDispatcher) {
+    fun `should save the offers of the US given a device in the US and a response with two countries`() = runTest(testDispatcher) {
         addShow()
         answerWith(
             "US" to CountryWatchProviders(free = listOf(APPLE_TV), ads = listOf(APPLE_TV)),
@@ -181,7 +190,7 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should remove every saved service given the new response has no US`() = runTest(testDispatcher) {
+    fun `should remove every saved service given a device in the US and a new response without the US`() = runTest(testDispatcher) {
         addShow()
         answerWith("US" to CountryWatchProviders(flatrate = listOf(NETFLIX)))
         store.fresh(SHOW_TMDB_ID)
@@ -239,6 +248,19 @@ internal class WatchProvidersStoreTest : BaseDatabaseTest() {
             testScheduler.advanceUntilIdle()
             expectNoEvents()
         }
+        requestCount shouldBe 2
+    }
+
+    @Test
+    fun `should save the offers of the US given the region changes to DE during the request`() = runTest(testDispatcher) {
+        addShow()
+        answerWithOffersOfTwoCountries()
+        onRequest = { localeProvider.setCountryCode("DE") }
+
+        repository.fetchWatchProviders(SHOW_TMDB_ID, forceRefresh = false)
+
+        savedServices("US") shouldBe listOf("Netflix" to "STREAM")
+        savedServices("DE").shouldBeEmpty()
     }
 
     @Test

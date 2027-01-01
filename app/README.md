@@ -66,6 +66,7 @@ graph TB
   subgraph :core:locale
     direction TB
     :core:locale:api[api]:::multiplatform
+    :core:locale:implementation[implementation]:::multiplatform
   end
   subgraph :core:logger
     direction TB
@@ -612,6 +613,7 @@ graph TB
   :app -.-> :core:imageloading:implementation
   :app -.-> :core:launch-arguments:api
   :app -.-> :core:launch-arguments:implementation
+  :app -.-> :core:locale:implementation
   :app -.-> :core:logger:api
   :app -.-> :core:logger:implementation
   :app -.-> :core:network-util:implementation
@@ -847,6 +849,8 @@ graph TB
   :core:launch-arguments:implementation --> :core:feature-flags:api
   :core:launch-arguments:implementation --> :core:launch-arguments:api
   :core:launch-arguments:implementation --> :core:logger:api
+  :core:locale:implementation -.-> :core:base
+  :core:locale:implementation --> :core:locale:api
   :core:logger:implementation --> :core:appconfig:api
   :core:logger:implementation --> :core:base
   :core:logger:implementation --> :core:feature-flags:api
