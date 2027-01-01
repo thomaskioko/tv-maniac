@@ -19,7 +19,7 @@ let package = Package(
         .package(name: "Components", path: "../Components"),
         .package(name: "TvManiacKit", path: "../TvManiacKit"),
         .package(name: "SnapshotTestingLib", path: "../SnapshotTestingLib"),
-        .package(url: "https://github.com/kean/Nuke", exact: "12.9.0"),
+        .package(url: "https://github.com/kean/Nuke", exact: "14.0.2"),
     ],
     targets: [
         .target(

@@ -455,7 +455,7 @@
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//bazel/spm/Package.resolved bfd86681f34beeaad0a59639d77f3b59b80a9ec3cbfbfab3a3c5618b4d802564"
+          "FILE:@@//bazel/spm/Package.resolved f9bc0f850c3520232d72aa828b80255fb5141b5cd1e512d1175829570f9059f3"
         ],
         "generatedRepoSpecs": {
           "swift_package": {
@@ -537,9 +537,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_nuke",
-              "commit": "83e19143355b02e9261edb2323b3e1e93287ebb9",
+              "commit": "e548f7a430834410469ca4fb76d2b2bbb761f28d",
               "remote": "https://github.com/kean/Nuke",
-              "version": "12.9.0",
+              "version": "14.0.2",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
