@@ -147,6 +147,8 @@ include(
     ":core:files:testing",
     ":core:imageloading:api",
     ":core:imageloading:implementation",
+    ":core:launch-arguments:api",
+    ":core:launch-arguments:implementation",
     ":core:locale:api",
     ":core:locale:implementation",
     ":core:locale:testing",

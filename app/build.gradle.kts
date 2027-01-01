@@ -103,6 +103,7 @@ dependencies {
     implementation(projects.core.logger.implementation)
     implementation(projects.core.featureFlags.api)
     implementation(projects.core.featureFlags.implementation)
+    implementation(projects.core.launchArguments.implementation)
     implementation(projects.data.cast.implementation)
     implementation(projects.data.people.implementation)
     implementation(projects.data.accountManager.api)

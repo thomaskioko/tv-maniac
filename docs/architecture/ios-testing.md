@@ -96,6 +96,7 @@ The UI tests `import TvManiacTestTags` and use its constants, so they read the s
 | Variable | Effect |
 |---|---|
 | `TVMANIAC_STUB_SCENARIO` | Names an entry in the Kotlin `Scenarios` table. The app answers HTTP from that scenario's saved responses. |
+| `TVMANIAC_FLAG_OVERRIDES` | A JSON object of feature flag key to Boolean, such as `{"enable_account_switch":true}`. Only debug builds read it. The app stores each known key as a debug override, which stays until the app data is cleared, and logs a `Launch arguments:` line for the keys it applies or ignores. |
 | `TVMANIAC_FIXTURE_DIR` | Absolute path to the saved responses. `XCUIApplicationExtensions.swift` derives it from `#filePath`, so it resolves on a laptop and on CI without a build setting. |
 | `TVMANIAC_CLEAR_STATE` | Set to `1` to delete the database, the preferences, the feature flag overrides and the SwiftUI settings at launch, as [UI Tests](#ui-tests) describes. The keychain keeps saved credentials. |
 | `TVMANIAC_CAROUSEL_AUTOSCROLL` | Set to turn the featured carousel's autoscroll back on. Under `TVMANIAC_STUB_SCENARIO` the carousel holds still, so that tests can assert which show is on screen. |

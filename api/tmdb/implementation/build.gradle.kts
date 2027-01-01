@@ -11,7 +11,12 @@ scaffold {
 
 kotlin {
     sourceSets {
-        androidMain { dependencies { implementation(libs.ktor.okhttp) } }
+        androidMain {
+            dependencies {
+                api(projects.core.launchArguments.api)
+                implementation(libs.ktor.okhttp)
+            }
+        }
 
         commonMain {
             dependencies {

@@ -57,6 +57,11 @@ graph TB
     direction TB
     :core:imageloading:api[api]:::multiplatform
   end
+  subgraph :core:launch-arguments
+    direction TB
+    :core:launch-arguments:api[api]:::multiplatform
+    :core:launch-arguments:implementation[implementation]:::multiplatform
+  end
   subgraph :core:locale
     direction TB
     :core:locale:api[api]:::multiplatform
@@ -567,6 +572,11 @@ graph TB
   :core:feature-flags:implementation --> :core:logger:api
   :core:files:implementation --> :core:files:api
   :core:imageloading:api --> :core:theme:api
+  :core:launch-arguments:implementation --> :core:appconfig:api
+  :core:launch-arguments:implementation --> :core:base
+  :core:launch-arguments:implementation --> :core:feature-flags:api
+  :core:launch-arguments:implementation --> :core:launch-arguments:api
+  :core:launch-arguments:implementation --> :core:logger:api
   :core:locale:implementation -.-> :core:base
   :core:locale:implementation --> :core:locale:api
   :core:logger:implementation --> :core:appconfig:api
@@ -1666,6 +1676,7 @@ graph TB
   :ios-framework -.-> :core:feature-flags:implementation
   :ios-framework --> :core:files:api
   :ios-framework --> :core:files:implementation
+  :ios-framework -.-> :core:launch-arguments:implementation
   :ios-framework -.-> :core:locale:api
   :ios-framework -.-> :core:locale:implementation
   :ios-framework -.-> :core:logger:api
