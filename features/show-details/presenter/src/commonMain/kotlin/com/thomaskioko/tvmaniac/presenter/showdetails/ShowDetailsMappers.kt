@@ -33,7 +33,7 @@ import com.thomaskioko.tvmaniac.domain.showdetails.model.Show as DomainShow
 import com.thomaskioko.tvmaniac.domain.showdetails.model.ShowDetails as DomainShowDetails
 import com.thomaskioko.tvmaniac.domain.showdetails.model.Trailer as DomainTrailer
 
-internal fun DomainShowDetails.toHeaderState(localizer: Localizer): ShowDetailsHeaderState =
+internal fun DomainShowDetails.toHeaderState(localizer: Localizer, isArtworkUnavailable: Boolean): ShowDetailsHeaderState =
     ShowDetailsHeaderState(
         tmdbId = tmdbId,
         title = title,
@@ -41,6 +41,8 @@ internal fun DomainShowDetails.toHeaderState(localizer: Localizer): ShowDetailsH
         language = language,
         posterImageUrl = posterImageUrl,
         backdropImageUrl = backdropImageUrl,
+        logoImageUrl = logoImageUrl,
+        headerImageUrl = headerImageUrl(isArtworkUnavailable),
         year = year,
         status = status?.localizeStatus(localizer),
         votes = votes,
@@ -48,6 +50,12 @@ internal fun DomainShowDetails.toHeaderState(localizer: Localizer): ShowDetailsH
         isInLibrary = isInLibrary,
         genres = genres.toImmutableList(),
     )
+
+private fun DomainShowDetails.headerImageUrl(isArtworkUnavailable: Boolean): String? = when {
+    isArtworkChecked -> textlessPosterImageUrl ?: backdropImageUrl
+    isArtworkUnavailable -> backdropImageUrl
+    else -> null
+}
 
 internal fun List<DomainCasts>.toCastModels(localizer: Localizer): ImmutableList<CastModel> =
     map {

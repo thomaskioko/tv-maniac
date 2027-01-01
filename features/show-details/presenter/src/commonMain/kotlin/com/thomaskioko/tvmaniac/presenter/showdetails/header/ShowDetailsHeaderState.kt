@@ -11,6 +11,8 @@ public data class ShowDetailsHeaderState(
     val language: String? = null,
     val posterImageUrl: String? = null,
     val backdropImageUrl: String? = null,
+    val logoImageUrl: String? = null,
+    val headerImageUrl: String? = null,
     val year: String = "",
     val status: String? = null,
     val votes: Long = 0,

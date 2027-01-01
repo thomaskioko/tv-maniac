@@ -140,6 +140,7 @@ private class TrackingTraktSource : TraktUserRemoteDataSource {
 
 private object NoOpTmdbDataSource : TmdbShowDetailsNetworkDataSource {
     override suspend fun getShowDetails(id: Long): ApiResponse<TmdbShowDetailsResponse> = ApiResponse.Unauthenticated
+    override suspend fun getShowDetailsWithImages(id: Long): ApiResponse<TmdbShowDetailsResponse> = ApiResponse.Unauthenticated
     override suspend fun getSimilarShows(id: Long, page: Long): ApiResponse<TmdbShowResult> = ApiResponse.Unauthenticated
     override suspend fun getRecommendedShows(id: Long, page: Long): ApiResponse<TmdbShowResult> = ApiResponse.Unauthenticated
     override suspend fun getShowWatchProviders(id: Long): ApiResponse<WatchProvidersResult> = ApiResponse.Unauthenticated
@@ -154,6 +155,7 @@ private object NoOpFavDao : FavoritesDao {
 private object NoOpTvShowsDao : TvShowsDao {
     override fun upsert(show: ShowToPersist) {}
     override fun upsert(list: List<ShowToPersist>) {}
+    override fun updateArtwork(tmdbId: Long, logoPath: String?, textlessPosterPath: String?) {}
     override fun upsertExternalId(tmdbId: Long, provider: Provider, externalId: String) {}
     override fun getTmdbIdsWithPoster(tmdbIds: List<Long>): Set<Long> = emptySet()
     override fun deleteTvShows() {}

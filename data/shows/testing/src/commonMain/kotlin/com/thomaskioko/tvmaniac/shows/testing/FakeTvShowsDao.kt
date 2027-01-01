@@ -47,6 +47,8 @@ public class FakeTvShowsDao : TvShowsDao {
         list.forEach { recordTraktId(it) }
     }
 
+    override fun updateArtwork(tmdbId: Long, logoPath: String?, textlessPosterPath: String?): Unit = Unit
+
     override fun upsertMerging(show: ShowToPersist) {
         val existing = state.value[show.tmdbId.id]
         val merged = mergeShows(local = existing, network = show)
@@ -108,4 +110,7 @@ private fun ShowToPersist.toTvshow(): Tvshow = Tvshow(
     episode_numbers = episodeNumbers,
     season_numbers = seasonNumbers,
     runtime = null,
+    logo_path = null,
+    textless_poster_path = null,
+    artwork_checked = 0,
 )

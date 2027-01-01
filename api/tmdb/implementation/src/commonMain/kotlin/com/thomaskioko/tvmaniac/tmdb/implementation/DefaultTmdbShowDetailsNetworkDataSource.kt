@@ -32,6 +32,17 @@ public class DefaultTmdbShowDetailsNetworkDataSource(
         }
     }
 
+    override suspend fun getShowDetailsWithImages(id: Long): ApiResponse<TmdbShowDetailsResponse> {
+        return httpClient.safeRequest {
+            url {
+                method = HttpMethod.Get
+                path("3/tv/$id")
+                parameter("append_to_response", "credits,videos,images")
+                parameter("include_image_language", "en,null")
+            }
+        }
+    }
+
     override suspend fun getSimilarShows(id: Long, page: Long): ApiResponse<TmdbShowResult> {
         return httpClient.safeRequest {
             url {

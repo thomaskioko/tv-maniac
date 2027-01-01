@@ -59,5 +59,21 @@
     "credits": {
         "cast": []
     },
+    "images": {
+        "logos": [
+            {
+                "file_path": "/breakingbad/logo.png",
+                "iso_639_1": "en",
+                "vote_average": 5.5
+            }
+        ],
+        "posters": [
+            {
+                "file_path": "/breakingbad/textless.jpg",
+                "iso_639_1": null,
+                "vote_average": 5.4
+            }
+        ]
+    },
     "original_language": "en"
 }

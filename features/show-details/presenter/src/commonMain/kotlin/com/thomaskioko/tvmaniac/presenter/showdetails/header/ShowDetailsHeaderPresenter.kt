@@ -11,10 +11,12 @@ import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.notifications.api.NotificationManager
 import com.thomaskioko.tvmaniac.core.view.ErrorAction
 import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
+import com.thomaskioko.tvmaniac.core.view.InvokeStarted
 import com.thomaskioko.tvmaniac.core.view.ObservableLoadingCounter
 import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.core.view.UiMessageManager
 import com.thomaskioko.tvmaniac.core.view.collectStatus
+import com.thomaskioko.tvmaniac.core.view.onEachStatus
 import com.thomaskioko.tvmaniac.data.ratings.api.RatingEntityType
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.domain.episode.MarkWatchedAtInteractor
@@ -60,7 +62,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNot
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -77,7 +82,7 @@ public class ShowDetailsHeaderPresenter internal constructor(
     private val unfollowShowInteractor: UnfollowShowInteractor,
     private val showDetailsInteractor: ShowDetailsInteractor,
     private val refreshCommunityRatingInteractor: RefreshCommunityRatingInteractor,
-    observableShowDetailsInteractor: ObservableShowDetailsInteractor,
+    private val observableShowDetailsInteractor: ObservableShowDetailsInteractor,
     observeRatingInteractor: ObserveRatingInteractor,
     observeCommunityRatingInteractor: ObserveCommunityRatingInteractor,
     observeListsForShowInteractor: ObserveListsForShowInteractor,
@@ -100,6 +105,8 @@ public class ShowDetailsHeaderPresenter internal constructor(
     private val loadingState = ObservableLoadingCounter()
     private val followLoadingState = ObservableLoadingCounter()
     private val uiMessageManager = UiMessageManager()
+    private val endedDetailsRequests = MutableStateFlow(0)
+    private val isArtworkUnavailable = MutableStateFlow(false)
     private val _state = MutableStateFlow(ShowDetailsHeaderState())
 
     init {
@@ -113,6 +120,7 @@ public class ShowDetailsHeaderPresenter internal constructor(
         fetchShowDetails(forceRefresh = forceRefresh)
         refreshCommunityRating(forceRefresh = forceRefresh)
         observeAuthState()
+        observeEndedDetailsRequests()
     }
 
     public val state: StateFlow<ShowDetailsHeaderState> = combine(
@@ -125,13 +133,14 @@ public class ShowDetailsHeaderPresenter internal constructor(
         datastoreRepository.observeMultiplePlaysEnabled(),
         loadingState.observable,
         uiMessageManager.message,
+        isArtworkUnavailable,
         _state,
     ) { details, userRating, communityRating, lists, rewatchStatus, episodesToMarkCount,
-        multiplePlaysEnabled, isRefreshing, message, current,
+        multiplePlaysEnabled, isRefreshing, message, artworkUnavailable, current,
         ->
         val isInList = lists.any { it.isShowInList }
         val unwatchedEpisodeCount = episodesToMarkCount.toInt()
-        details.toHeaderState(localizer).copy(
+        details.toHeaderState(localizer, artworkUnavailable).copy(
             communityRating = communityRating?.rating,
             communityVotes = communityRating?.votes,
             userRating = userRating,
@@ -251,7 +260,7 @@ public class ShowDetailsHeaderPresenter internal constructor(
     private fun fetchShowDetails(forceRefresh: Boolean = false) {
         coroutineScope.launch {
             showDetailsInteractor(ShowDetailsInteractor.Param(showId, forceRefresh))
-                .collectStatus(
+                .onEachStatus(
                     counter = loadingState,
                     logger = logger,
                     uiMessageManager = uiMessageManager,
@@ -259,6 +268,18 @@ public class ShowDetailsHeaderPresenter internal constructor(
                     errorToStringMapper = errorToStringMapper,
                     errorAction = ErrorAction.LoadShowDetails,
                 )
+                .filterNot { it == InvokeStarted }
+                .collect { endedDetailsRequests.update { it + 1 } }
+        }
+    }
+
+    private fun observeEndedDetailsRequests() {
+        coroutineScope.launch {
+            endedDetailsRequests
+                .filter { it > 0 }
+                .flatMapLatest { observableShowDetailsInteractor.flow.take(1) }
+                .filterNot { it.isArtworkChecked }
+                .collect { isArtworkUnavailable.value = true }
         }
     }
 

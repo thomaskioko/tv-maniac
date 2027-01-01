@@ -28,6 +28,7 @@ kotlin {
 
         commonTest {
             dependencies {
+                implementation(projects.core.util.testing)
                 implementation(projects.data.cast.testing)
                 implementation(projects.data.episode.testing)
                 implementation(projects.data.followedshows.testing)
