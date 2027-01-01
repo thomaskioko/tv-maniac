@@ -8,6 +8,10 @@ class EpisodeDetailsScreenSnapshotTest: SnapshotTestCase {
         assert(.preview(isLoading: true, showName: "", episodes: [], episode: nil), height: 844, testName: "EpisodeDetails_Loading")
     }
 
+    func test_EpisodeDetails_Refreshing() {
+        assert(.preview(isRefreshing: true), height: 844, testName: "EpisodeDetails_Refreshing")
+    }
+
     func test_EpisodeDetails_Error() {
         assert(
             .preview(loadError: Self.error, showName: "", episodes: [], episode: nil),

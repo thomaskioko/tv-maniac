@@ -85,6 +85,7 @@ public struct EpisodeCredit: Identifiable, Equatable {
 
 public struct EpisodeDetailsLabels: Equatable {
     public let back: String
+    public let refreshing: String
     public let rate: String
     public let watchHistory: String
     public let watchAgain: String
@@ -105,6 +106,7 @@ public struct EpisodeDetailsLabels: Equatable {
 
     public init(
         back: String,
+        refreshing: String,
         rate: String,
         watchHistory: String,
         watchAgain: String,
@@ -124,6 +126,7 @@ public struct EpisodeDetailsLabels: Equatable {
         watched: String
     ) {
         self.back = back
+        self.refreshing = refreshing
         self.rate = rate
         self.watchHistory = watchHistory
         self.watchAgain = watchAgain
@@ -146,6 +149,7 @@ public struct EpisodeDetailsLabels: Equatable {
 
 public struct EpisodeDetailsTags {
     let backButton: String?
+    let refreshing: String?
     let showTitle: String?
     let imageRow: String?
     let title: String?
@@ -159,6 +163,7 @@ public struct EpisodeDetailsTags {
 
     public init(
         backButton: String? = nil,
+        refreshing: String? = nil,
         showTitle: String? = nil,
         imageRow: String? = nil,
         title: String? = nil,
@@ -171,6 +176,7 @@ public struct EpisodeDetailsTags {
         pickerEpisode: @escaping (Int64) -> String? = { _ in nil }
     ) {
         self.backButton = backButton
+        self.refreshing = refreshing
         self.showTitle = showTitle
         self.imageRow = imageRow
         self.title = title

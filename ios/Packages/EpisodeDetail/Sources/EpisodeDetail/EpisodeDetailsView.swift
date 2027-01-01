@@ -48,6 +48,7 @@ public struct EpisodeDetailsView: View {
     private var screenState: EpisodeDetailsScreen.State {
         EpisodeDetailsScreen.State(
             isLoading: state.isLoading,
+            isRefreshing: state.isRefreshing,
             loadError: state.loadError,
             showName: state.showName,
             selectedEpisodeId: state.selectedEpisodeId,
@@ -64,6 +65,7 @@ public struct EpisodeDetailsView: View {
             picker: state.picker.map(picker),
             labels: EpisodeDetailUI.EpisodeDetailsLabels(
                 back: state.labels.back,
+                refreshing: state.labels.refreshing,
                 rate: state.labels.rate,
                 watchHistory: state.labels.watchHistory,
                 watchAgain: state.labels.watchAgain,
@@ -89,6 +91,7 @@ public struct EpisodeDetailsView: View {
         let tags = EpisodeDetailsTestTags.shared
         return EpisodeDetailsTags(
             backButton: tags.BACK_BUTTON_TEST_TAG,
+            refreshing: tags.REFRESHING_TEST_TAG,
             showTitle: tags.SHOW_TITLE_TEST_TAG,
             imageRow: tags.IMAGE_PAGER_TEST_TAG,
             title: tags.TITLE_TEST_TAG,

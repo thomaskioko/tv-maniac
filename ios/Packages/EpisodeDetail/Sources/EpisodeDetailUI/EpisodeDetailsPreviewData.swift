@@ -2,6 +2,7 @@
     extension EpisodeDetailsLabels {
         static let preview = EpisodeDetailsLabels(
             back: "Navigate back",
+            refreshing: "Refreshing",
             rate: "Rate",
             watchHistory: "Watch history",
             watchAgain: "Watch again",
@@ -107,6 +108,7 @@
 
         static func preview(
             isLoading: Bool = false,
+            isRefreshing: Bool = false,
             loadError: String? = nil,
             showName: String = "Arcane",
             selectedEpisodeId: Int64 = 2,
@@ -133,6 +135,7 @@
         ) -> EpisodeDetailsScreen.State {
             EpisodeDetailsScreen.State(
                 isLoading: isLoading,
+                isRefreshing: isRefreshing,
                 loadError: loadError,
                 showName: showName,
                 selectedEpisodeId: selectedEpisodeId,
