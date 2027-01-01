@@ -15,4 +15,26 @@ class IconChipTest: SnapshotTestCase {
         .appPreview()
         .assertSnapshot(testName: "IconChip")
     }
+
+    func test_IconChip_PageTint() {
+        tabs
+            .pageTinted()
+            .appPreview()
+            .assertSnapshot(testName: "IconChip_PageTint")
+    }
+
+    func test_IconChip_PageTintCrimson() {
+        tabs
+            .pageTinted()
+            .appPreview(CrimsonTheme())
+            .assertSnapshot(styles: .dark, testName: "IconChip_PageTintCrimson")
+    }
+
+    private var tabs: some View {
+        HStack {
+            IconChip(icon: "person.2.fill", label: "Cast", isSelected: true)
+            IconChip(icon: "video.fill", label: "Crew")
+        }
+        .padding()
+    }
 }
