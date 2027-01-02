@@ -139,7 +139,7 @@ public struct ProgressEpisodeRow: View {
 
             Text(episodeTitle)
                 .textStyle(theme.typography.bodySmall)
-                .foregroundStyle(.appOnSurface.opacity(0.7))
+                .foregroundStyle(.appOnSurface.opacity(TvManiacOpacity.muted))
                 .lineLimit(2)
 
             Spacer()
@@ -195,7 +195,7 @@ private enum ProgressEpisodeRowConstants {
     static let height: CGFloat = 140
     static let imageWidth: CGFloat = 120
     static let cornerRadius: CGFloat = 2
-    static let checkmarkSize: CGFloat = 36
+    static let checkmarkSize: CGFloat = TvManiacControlSize.medium
     static let tapTargetSize: CGFloat = 48
 }
 

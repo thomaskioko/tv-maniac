@@ -24,7 +24,7 @@ public struct RoundedRectProgressViewStyle: ProgressViewStyle {
             ZStack(alignment: .leading) {
                 Rectangle()
                     .frame(height: progressIndicatorHeight)
-                    .foregroundColor(resolvedTrackColor.opacity(0.5))
+                    .foregroundColor(resolvedTrackColor.opacity(TvManiacOpacity.half))
 
                 Rectangle()
                     .frame(

@@ -69,17 +69,7 @@ public struct PosterWall: View {
     }
 
     private var fade: some View {
-        LinearGradient(
-            stops: [
-                .init(color: .mask.opacity(0.4), location: 0),
-                .init(color: .mask.opacity(0.9), location: 0.2),
-                .init(color: .mask.opacity(0.8), location: 0.55),
-                .init(color: .mask.opacity(0.12), location: 0.8),
-                .init(color: .clear, location: 1),
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+        TvManiacGradient.posterWall(.mask)
     }
 }
 
@@ -170,7 +160,7 @@ private struct WallPoster: View {
 
         LazyImage(
             url: ImageConfiguration.transformURL(url, imageType: .smallPoster),
-            transaction: Transaction(animation: .easeOut(duration: 0.2))
+            transaction: Transaction(animation: .easeOut(duration: TvManiacMotion.medium))
         ) { state in
             if let image = state.image {
                 image
@@ -180,7 +170,7 @@ private struct WallPoster: View {
         }
         .processors([.resize(size: size, unit: .points)])
         .frame(width: size.width, height: size.height)
-        .background(theme.colors.onSurface.opacity(0.08))
+        .background(theme.colors.onSurface.opacity(TvManiacOpacity.faint))
         .clipShape(RoundedRectangle(cornerRadius: ImageDimens.posterCornerRadius, style: .continuous))
     }
 }

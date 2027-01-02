@@ -38,7 +38,7 @@ public struct HeaderCoverArtWorkView: View {
 
     private var placeholder: some View {
         LinearGradient(
-            colors: [theme.colors.grey.opacity(0.8), theme.colors.grey],
+            colors: [theme.colors.grey.opacity(TvManiacOpacity.strong), theme.colors.grey],
             startPoint: .top,
             endPoint: .bottom
         )
@@ -46,7 +46,7 @@ public struct HeaderCoverArtWorkView: View {
             Image(systemName: "film")
                 .textStyle(theme.typography.titleLarge)
                 .fontWidth(.expanded)
-                .foregroundStyle(theme.colors.onScrim.opacity(0.8))
+                .foregroundStyle(theme.colors.onScrim.opacity(TvManiacOpacity.strong))
         }
     }
 }

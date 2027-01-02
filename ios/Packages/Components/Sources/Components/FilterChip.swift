@@ -27,14 +27,14 @@ public struct FilterChip: View {
                 .background(
                     isSelected
                         ? AnyShapeStyle(.appSecondary)
-                        : AnyShapeStyle(.appSurfaceVariant.opacity(0.5))
+                        : AnyShapeStyle(.appSurfaceVariant.opacity(TvManiacOpacity.half))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: theme.shapes.medium)
                         .strokeBorder(
                             isSelected
                                 ? AnyShapeStyle(Color.clear)
-                                : AnyShapeStyle(.appOnSurface.opacity(0.8)),
+                                : AnyShapeStyle(.appOnSurface.opacity(TvManiacOpacity.strong)),
                             lineWidth: 1.5
                         )
                 )

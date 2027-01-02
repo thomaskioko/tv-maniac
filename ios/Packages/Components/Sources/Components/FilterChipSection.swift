@@ -76,13 +76,13 @@ public struct FilterChipSection<Item: Hashable>: View {
 
     private var dividerLine: some View {
         Rectangle()
-            .fill(.appOutline.opacity(0.3))
+            .fill(.appOutline.opacity(TvManiacOpacity.light))
             .frame(height: 1)
     }
 
     private var showMoreToggle: some View {
         Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
+            withAnimation(.easeInOut(duration: TvManiacMotion.medium)) {
                 isExpanded.toggle()
             }
         } label: {

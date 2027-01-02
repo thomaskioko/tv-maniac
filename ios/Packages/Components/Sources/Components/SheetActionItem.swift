@@ -42,7 +42,7 @@ public struct SheetActionItem: View {
                             .opacity(isEnabled ? 1 : 0.38)
                     }
                 }
-                .frame(width: 24)
+                .frame(width: TvManiacIconSize.large)
 
                 VStack(alignment: .leading, spacing: 0) {
                     Text(label)
