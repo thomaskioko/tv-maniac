@@ -8,13 +8,11 @@ import kotlinx.coroutines.flow.Flow
 public interface UpcomingShowsDao {
     public fun upsert(show: Upcoming_shows)
 
-    public fun observeUpcomingShows(page: Long): Flow<List<ShowEntity>>
+    public fun observeUpcomingShows(list: UpcomingList, page: Long, today: String): Flow<List<ShowEntity>>
 
-    public fun getPagedUpcomingShows(): PagingSource<Int, ShowEntity>
+    public fun getPagedUpcomingShows(list: UpcomingList, today: String): PagingSource<Int, ShowEntity>
 
-    public fun pageExists(page: Long): Boolean
+    public fun pageExists(list: UpcomingList, page: Long): Boolean
 
-    public fun deleteUpcomingShow(id: Long)
-
-    public fun deleteUpcomingShows()
+    public fun deleteUpcomingShows(list: UpcomingList, fromPage: Long)
 }

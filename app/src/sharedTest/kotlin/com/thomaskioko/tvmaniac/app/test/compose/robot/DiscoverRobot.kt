@@ -40,6 +40,14 @@ internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot<DiscoverRobot
         assertDisplayed(cardTag)
     }
 
+    fun assertUpcomingShowDisplayed(showId: Long) = apply {
+        val cardTag = DiscoverTestTags.showCard(DiscoverTestTags.ROW_KEY_UPCOMING, showId)
+
+        scrollDownUntilTag(DiscoverTestTags.DISCOVER_LIST_TEST_TAG, cardTag)
+        scrollTo(DiscoverTestTags.ROW_KEY_UPCOMING)
+        assertDisplayed(cardTag)
+    }
+
     fun assertUpNextCardDisplayed(traktId: Long) = apply {
         val cardTag = DiscoverTestTags.upNextCard(traktId)
 

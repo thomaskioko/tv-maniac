@@ -4,13 +4,16 @@ import com.thomaskioko.tvmaniac.db.ShowId;
 import com.thomaskioko.tvmaniac.db.TmdbId;
 
 CREATE TABLE IF NOT EXISTS upcoming_shows(
-    show_id INTEGER AS Id<ShowId> PRIMARY KEY NOT NULL,
+    list_key TEXT NOT NULL,
+    show_id INTEGER AS Id<ShowId> NOT NULL,
     tmdb_id INTEGER AS Id<TmdbId> NOT NULL,
     page INTEGER AS Id<PageId> NOT NULL,
     name TEXT,
     poster_path TEXT,
     overview TEXT,
-    page_order INTEGER NOT NULL DEFAULT 0
+    first_air_date TEXT NOT NULL,
+    page_order INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (list_key, show_id)
 );
 
 -- indices
@@ -21,24 +24,28 @@ CREATE INDEX IF NOT EXISTS `index_upcoming_shows_tmdb_id` ON `upcoming_shows` (`
 
 insert:
 INSERT OR REPLACE INTO upcoming_shows(
+    list_key,
     show_id,
     tmdb_id,
     page,
     name,
     poster_path,
     overview,
+    first_air_date,
     page_order
 ) VALUES (
+    :list_key,
     :showId,
     :tmdbId,
     :page,
     :name,
     :poster_path,
     :overview,
+    :first_air_date,
     :page_order
 );
 
-entriesInPage:
+entriesFromPage:
 SELECT
     tvshow.tmdb_id AS show_id,
     upcoming_shows.tmdb_id AS tmdb_id,
@@ -48,30 +55,20 @@ SELECT
     upcoming_shows.overview,
     show_tracked.in_library,
     tvshow.ratings,
-    tvshow.backdrop_path
+    tvshow.backdrop_path,
+    upcoming_shows.first_air_date
 FROM upcoming_shows
 INNER JOIN tvshow ON tvshow.id = upcoming_shows.show_id
 INNER JOIN show_tracked ON show_tracked.show_id = tvshow.id
-WHERE upcoming_shows.page = :page
+WHERE upcoming_shows.list_key = :list_key
+  AND upcoming_shows.page = (
+    SELECT MIN(stored.page)
+    FROM upcoming_shows AS stored
+    WHERE stored.list_key = :list_key AND stored.page >= :page AND stored.first_air_date >= :today
+  )
+  AND upcoming_shows.first_air_date >= :today
   AND upcoming_shows.name IS NOT NULL
 ORDER BY upcoming_shows.page_order ASC;
-
-upcomingShowsByPage:
-SELECT
-    tvshow.tmdb_id AS show_id,
-    upcoming_shows.tmdb_id AS tmdb_id,
-    upcoming_shows.page,
-    tvshow.name,
-    tvshow.poster_path,
-    CASE WHEN followed_shows.id IS NOT NULL THEN 1 ELSE 0 END AS in_library
-FROM
-    upcoming_shows
-INNER JOIN
-    tvshow ON tvshow.id = upcoming_shows.show_id
-LEFT OUTER JOIN
-    followed_shows ON tvshow.id = followed_shows.show_id AND followed_shows.pending_action != 'DELETE'
-WHERE
-    upcoming_shows.page = :page;
 
 pagedUpcomingShows:
 SELECT
@@ -81,27 +78,31 @@ SELECT
     tvshow.name,
     tvshow.poster_path,
     show_tracked.in_library,
-    tvshow.year
+    tvshow.year,
+    upcoming_shows.first_air_date
 FROM
     upcoming_shows
 INNER JOIN
     tvshow ON tvshow.id = upcoming_shows.show_id
 INNER JOIN
     show_tracked ON show_tracked.show_id = tvshow.id
+WHERE
+    upcoming_shows.list_key = :list_key
+    AND upcoming_shows.first_air_date >= :today
 ORDER BY
     upcoming_shows.page ASC, upcoming_shows.page_order ASC
 LIMIT
     :limit OFFSET :offset;
 
 pageExists:
-SELECT EXISTS(SELECT 1 FROM upcoming_shows WHERE page = :page LIMIT 1);
+SELECT EXISTS(SELECT 1 FROM upcoming_shows WHERE list_key = :list_key AND page = :page LIMIT 1);
 
 count:
-SELECT count(*) FROM upcoming_shows INNER JOIN tvshow ON tvshow.id = upcoming_shows.show_id;
+SELECT count(*)
+FROM upcoming_shows
+INNER JOIN tvshow ON tvshow.id = upcoming_shows.show_id
+WHERE upcoming_shows.list_key = :list_key AND upcoming_shows.first_air_date >= :today;
 
-delete:
+deleteFromPage:
 DELETE FROM upcoming_shows
-WHERE show_id = :showId;
-
-deleteAll:
-DELETE FROM upcoming_shows;
+WHERE list_key = :list_key AND page >= :page;

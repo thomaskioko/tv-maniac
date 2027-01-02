@@ -9,4 +9,9 @@ internal class AppStartFlowTest : BaseAppFlowTest() {
     fun givenNoStubsInTheTest_whenAppStarts_thenDiscoverShowsTheCatalog() = runAppFlowTest {
         discoverRobot.assertFeaturedPagerDisplayed()
     }
+
+    @Test
+    fun givenShowThatStartsToday_whenAppStarts_thenUpcomingRowShowsIt() = runAppFlowTest {
+        discoverRobot.assertUpcomingShowDisplayed(showId = 60059L)
+    }
 }

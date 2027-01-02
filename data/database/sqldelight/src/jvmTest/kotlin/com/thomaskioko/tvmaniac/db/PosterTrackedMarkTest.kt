@@ -41,9 +41,9 @@ class PosterTrackedMarkTest {
 
     @Test
     fun `should mark a watched show as tracked and a dropped show as not tracked given the first upcoming page`() {
-        insertIntoPagedList(table = "upcoming_shows")
+        insertIntoPagedList(table = "upcoming_shows", extraColumns = mapOf("list_key" to "NEXT", "first_air_date" to TODAY))
 
-        database.upcomingShowsQueries.entriesInPage(Id(1L)).executeAsList()
+        database.upcomingShowsQueries.entriesFromPage(list_key = "NEXT", page = Id(1L), today = TODAY).executeAsList()
             .associate { it.show_id.id to it.in_library } shouldBe expectedMarks
     }
 
@@ -155,9 +155,9 @@ class PosterTrackedMarkTest {
 
     @Test
     fun `should mark a watched show as tracked and a dropped show as not tracked given the upcoming shows of More Shows`() {
-        insertIntoPagedList(table = "upcoming_shows")
+        insertIntoPagedList(table = "upcoming_shows", extraColumns = mapOf("list_key" to "NEXT", "first_air_date" to TODAY))
 
-        database.upcomingShowsQueries.pagedUpcomingShows(limit = 10L, offset = 0L).executeAsList()
+        database.upcomingShowsQueries.pagedUpcomingShows(list_key = "NEXT", today = TODAY, limit = 10L, offset = 0L).executeAsList()
             .associate { it.show_id.id to it.in_library } shouldBe expectedMarks
     }
 
@@ -185,15 +185,18 @@ class PosterTrackedMarkTest {
         )
     }
 
-    private fun insertIntoPagedList(table: String, hasPosition: Boolean = false) {
+    private fun insertIntoPagedList(table: String, hasPosition: Boolean = false, extraColumns: Map<String, String> = emptyMap()) {
         listOf(1L to 101L, 2L to 102L).forEach { (showId, tmdbId) ->
-            val positionColumn = if (hasPosition) ", position" else ""
-            val positionValue = if (hasPosition) ", $showId" else ""
+            val columns = extraColumns.keys + if (hasPosition) setOf("position") else emptySet()
+            val values = extraColumns.values.map { "'$it'" } + if (hasPosition) listOf("$showId") else emptyList()
             driver.execute(
                 identifier = null,
-                sql = "INSERT INTO $table (show_id, tmdb_id, page, name$positionColumn) VALUES ($showId, $tmdbId, 1, 'Show $showId'$positionValue)",
+                sql = "INSERT INTO $table (${(listOf("show_id", "tmdb_id", "page", "name") + columns).joinToString()}) " +
+                    "VALUES (${(listOf("$showId", "$tmdbId", "1", "'Show $showId'") + values).joinToString()})",
                 parameters = 0,
             )
         }
     }
 }
+
+private const val TODAY = "2026-12-29"

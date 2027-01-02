@@ -15,4 +15,5 @@ public data class ShowEntity(
     val logoPath: String? = null,
     val headerImagePath: String? = null,
     val backdropPath: String? = null,
+    val firstAirDate: String? = null,
 )

@@ -18,6 +18,7 @@ import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.core.view.InvokeError
 import com.thomaskioko.tvmaniac.core.view.InvokeStarted
 import com.thomaskioko.tvmaniac.data.popularshows.api.PopularShowsRepository
+import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingList
 import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingShowsRepository
 import com.thomaskioko.tvmaniac.discover.api.TrendingShowsRepository
 import com.thomaskioko.tvmaniac.domain.startwatching.SyncStartWatchingInteractor
@@ -155,7 +156,7 @@ public class MoreShowsPresenter internal constructor(
         pagingJob = coroutineScope.launch {
             val pagingList: Flow<PagingData<TvShow>> =
                 upcomingShowsRepository
-                    .getPagedUpcomingShows(forceRefresh)
+                    .getPagedUpcomingShows(list = UpcomingList.Next, forceRefresh = forceRefresh)
                     .mapToTvShow()
                     .cachedIn(coroutineScope)
 

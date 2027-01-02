@@ -36,6 +36,8 @@ kotlin {
         commonTest {
             dependencies {
                 implementation(projects.api.tmdb.testing)
+                implementation(projects.api.trakt.testing)
+                implementation(projects.core.logger.testing)
                 implementation(projects.core.networkUtil.api)
                 implementation(projects.core.util.testing)
                 implementation(projects.data.database.testing)

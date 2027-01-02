@@ -1,0 +1,21 @@
+[
+    {
+        "type": "show",
+        "score": 1000.0,
+        "show": {
+            "title": "Better Call Saul",
+            "year": 2015,
+            "ids": {
+                "trakt": 59660,
+                "slug": "better-call-saul",
+                "imdb": "tt3032476",
+                "tvdb": 273181,
+                "tmdb": 60059
+            },
+            "overview": "The trials and tribulations of criminal lawyer Jimmy McGill.",
+            "status": "ended",
+            "rating": 9.0,
+            "votes": 30000
+        }
+    }
+]

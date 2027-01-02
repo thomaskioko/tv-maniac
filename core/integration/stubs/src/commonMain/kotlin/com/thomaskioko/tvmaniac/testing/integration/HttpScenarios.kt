@@ -17,6 +17,8 @@ public const val TEST_CREATED_LIST_TRAKT_ID: Long = 99887766L
 
 public const val TEST_CREATED_LIST_NAME: String = "Watch Later"
 
+private const val BETTER_CALL_SAUL_START_DATE = "2015-02-08"
+
 public class HttpScenarios(private val mockHandler: MockEngineHandler) {
 
     public fun stubBrowseGraph() {
@@ -25,8 +27,13 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         mockHandler.stubEndpoint(Endpoints.PublicCatalog.GenresShows)
         mockHandler.stubEndpoint(Endpoints.PublicCatalog.ShowsTrending)
         mockHandler.stubEndpoint(Endpoints.PublicCatalog.ShowsPopular)
-        mockHandler.stubEndpoint(Endpoints.Tmdb.DiscoverTv)
+        stubUpcomingShows()
         mockHandler.stubEndpoint(Endpoints.PublicCatalog.SearchByTmdb)
+        mockHandler.stubFixture(
+            path = "/search/tmdb/60059",
+            fixturePath = "trakt/search/better_call_saul.json",
+            host = Endpoints.PublicCatalog.SearchByTmdb.host,
+        )
 
         // Per-show public-catalog endpoints — single canonical fixture for any trakt id.
         mockHandler.stubEndpoint(Endpoints.PublicCatalog.ShowDetails)
@@ -52,6 +59,18 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         mockHandler.stubEndpoint(Endpoints.Tmdb.SeasonDetailsS2)
         mockHandler.stubEndpoint(Endpoints.Tmdb.WatchProviders)
         mockHandler.stubEndpoint(Endpoints.Tmdb.RecommendedShows)
+    }
+
+    private fun stubUpcomingShows() {
+        val discover = Endpoints.Tmdb.DiscoverTv
+        mockHandler.stub(path = discover.path, host = discover.host) { request ->
+            val fixture = FixtureLoader.load(discover.successFixture)
+            val startDate = request.url.parameters["first_air_date.gte"]
+            respond(
+                content = startDate?.let { fixture.replace(BETTER_CALL_SAUL_START_DATE, it) } ?: fixture,
+                headers = mockHandler.jsonHeaders,
+            )
+        }
     }
 
     public fun stubTrendingGenreError(genreSlug: String) {
