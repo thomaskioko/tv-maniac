@@ -106,6 +106,7 @@ internal fun ProgressScreen(
     )
 
     LaunchedEffect(pagerState) {
+        pagerState.scrollToPage(pagerState.currentPage)
         snapshotFlow { pagerState.currentPage }.collect { page ->
             onSelectPage(page)
         }
