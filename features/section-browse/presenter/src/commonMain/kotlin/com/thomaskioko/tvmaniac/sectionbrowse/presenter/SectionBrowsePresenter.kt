@@ -37,6 +37,7 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -49,6 +50,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.milliseconds
@@ -139,10 +141,14 @@ public class SectionBrowsePresenter internal constructor(
             is RowSeeAllClicked -> withRow(action.id) { openFullList(it) }
             is SectionShowClicked -> navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
             SectionBackClicked -> navigator.navigateBack()
-            RefreshSection -> refreshRows()
+            RefreshSection -> coroutineScope.launch { refreshRows() }
             RetrySection -> retryPage()
             is SectionMessageShown -> messages.clearMessagesLike(action.id, state.value.message)
         }
+    }
+
+    public suspend fun refresh() {
+        coroutineScope.launch { refreshRows() }.join()
     }
 
     private fun openFullList(key: SectionRowKey) {
@@ -177,22 +183,20 @@ public class SectionBrowsePresenter internal constructor(
         }
     }
 
-    private fun refreshRows() {
-        coroutineScope.launch {
-            val loadedIds = rowLoads.value.filterValues { it != SectionRowLoad.Loading }.keys
-            if (genresLoad.value is SectionRowLoad.Failed) loadGenres()
-            latestRows().filter { it.key.id in loadedIds }.forEach { loadRow(it.key, forceRefresh = true) }
-        }
+    private suspend fun refreshRows() {
+        val loadedIds = rowLoads.value.filterValues { it != SectionRowLoad.Loading }.keys
+        if (genresLoad.value is SectionRowLoad.Failed) loadGenres()
+        latestRows().filter { it.key.id in loadedIds }.mapNotNull { loadRow(it.key, forceRefresh = true) }.joinAll()
     }
 
     private fun loadRowOnce(key: SectionRowKey) {
         if (key.id !in rowLoads.value) loadRow(key)
     }
 
-    private fun loadRow(key: SectionRowKey, forceRefresh: Boolean = false) {
-        if (!rowsInFlight.add(key.id)) return
+    private fun loadRow(key: SectionRowKey, forceRefresh: Boolean = false): Job? {
+        if (!rowsInFlight.add(key.id)) return null
         if (!forceRefresh) setRowLoad(key, SectionRowLoad.Loading)
-        coroutineScope.launch {
+        return coroutineScope.launch {
             try {
                 fetchSectionRowInteractor(FetchSectionRowInteractor.Params(section.toSectionKind(), key, forceRefresh))
                     .collectLoad(

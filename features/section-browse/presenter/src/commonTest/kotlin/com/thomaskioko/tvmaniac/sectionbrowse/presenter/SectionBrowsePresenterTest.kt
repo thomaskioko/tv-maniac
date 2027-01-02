@@ -36,6 +36,7 @@ import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -332,6 +333,26 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
             genreRepository.refreshedGenreSlugs().count { it == "action" } shouldBe 1
             genreRepository.refreshedGenreSlugs().toSet() shouldBe setOf("action", "comedy", "drama")
             trendingRepository.fetches().contains(true) shouldBe true
+        }
+    }
+
+    @Test
+    fun `should end the refresh after the rows are loaded given a pull to refresh`() = runTest(testDispatcher) {
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            val gate = CompletableDeferred<Unit>()
+            genreRepository.setGenreShowsFetchGate("action", gate)
+            val refresh = launch { presenter.refresh() }
+            runCurrent()
+            refresh.isCompleted shouldBe false
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            refresh.isCompleted shouldBe true
+            expectMostRecentItem().isRefreshing shouldBe false
         }
     }
 
