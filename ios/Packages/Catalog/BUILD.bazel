@@ -5,8 +5,12 @@ swift_package_library(
     name = "Catalog",
     package = "Catalog",
     srcs = glob(["Sources/Catalog/**/*.swift"]),
+    resources = glob(["Sources/Catalog/Resources/**"]),
     deps = [
+        "//ios/Packages/Components",
         "//ios/Packages/DesignSystem",
+        "@swiftpkg_nuke//:Nuke",
+        "@swiftpkg_nuke//:NukeUI",
     ],
     visibility = ["//visibility:public"],
 )
