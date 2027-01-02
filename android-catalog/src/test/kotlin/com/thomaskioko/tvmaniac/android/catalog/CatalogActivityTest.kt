@@ -34,22 +34,22 @@ internal class CatalogActivityTest {
     }
 
     @Test
-    fun `should show the accent color of each theme given a tap in the theme menu`() {
+    fun `should show the surface color of each theme given a tap in the theme menu`() {
         composeTestRule.onNodeWithText(CatalogPage.Colors.title).performClick()
 
         mapOf(
-            "Light" to "#0A4BFF",
-            "Dark" to "#FDC704",
-            "Terminal" to "#20C020",
-            "Autumn" to "#D2691E",
-            "Aqua" to "#3FD2E6",
-            "Amber" to "#FF9500",
-            "Snow" to "#FFFFFF",
-            "Crimson" to "#FF6B8A",
-        ).forEach { (theme, accent) ->
+            "Light" to "#E6F1FA",
+            "Dark" to "#43474C",
+            "Terminal" to "#121212",
+            "Autumn" to "#FFF8DC",
+            "Aqua" to "#19232B",
+            "Amber" to "#261A0A",
+            "Snow" to "#1A1A1A",
+            "Crimson" to "#2A1519",
+        ).forEach { (theme, surface) ->
             composeTestRule.onNode(hasText("Theme") and hasClickAction()).performClick()
             composeTestRule.onNodeWithText(theme).performClick()
-            composeTestRule.onAllNodesWithText(accent).onFirst().assertExists()
+            composeTestRule.onAllNodesWithText(surface).onFirst().assertExists()
         }
     }
 }
