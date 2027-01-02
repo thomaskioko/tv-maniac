@@ -27,6 +27,9 @@ footer = ""
 conventional_commits = true
 filter_unconventional = false
 split_commits = false
+commit_preprocessors = [
+  { pattern = "Open Up Next to see the episodes and time left in each show", replace = "Open Up Next to see how many episodes each show has left" },
+]
 protect_breaking_commits = false
 filter_commits = true
 tag_pattern = '^v[0-9]+\.[0-9]+\.[0-9]+$'

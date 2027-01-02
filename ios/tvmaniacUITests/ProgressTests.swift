@@ -63,7 +63,7 @@ final class ProgressTests: XCTestCase {
 
         let row = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
         XCTAssertTrue(row.waitToAppear(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
-        for part in [FixtureData.breakingBadTitle, "S01E02", FixtureData.secondEpisodeTitle, "1 of 9 episodes watched", "6 hours 23 minutes left"] {
+        for part in [FixtureData.breakingBadTitle, "S01E02", FixtureData.secondEpisodeTitle, "1 of 9 episodes watched"] {
             XCTAssertTrue(row.label.contains(part), "VoiceOver reads \(row.label), without \(part).")
         }
         XCTAssertEqual(app.element(UpNextTestTags.shared.watchedButton(showId: FixtureData.breakingBadId)).label, "Mark watched")

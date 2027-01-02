@@ -88,7 +88,7 @@ struct UpNextPageContent: View {
             watchedCount: episode.watchedCount,
             totalCount: episode.totalCount,
             showProgressBar: showProgressBar,
-            timeLeft: episode.timeLeft,
+            timeLeft: nil,
             newSeasonLabel: episode.isNewSeason ? String(.label_new_season) : nil,
             contentDescription: episode.contentDescription,
             markWatchedLabel: String(.label_episode_action_mark_watched),
