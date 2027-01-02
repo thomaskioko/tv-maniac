@@ -49,7 +49,7 @@ public class DefaultTrendingShowsDao(
                 trendingShowsQueries.pagedTrendingShows(
                     limit = limit,
                     offset = offset,
-                ) { showId, tmdbId, page, title, imageUrl, inLib ->
+                ) { showId, tmdbId, page, title, imageUrl, inLib, year ->
                     ShowEntity(
                         showId = showId.id,
                         tmdbId = tmdbId.id,
@@ -57,6 +57,7 @@ public class DefaultTrendingShowsDao(
                         title = title,
                         posterPath = imageUrl,
                         inLibrary = inLib == 1L,
+                        year = year,
                     )
                 }
             },

@@ -80,7 +80,8 @@ SELECT
     gs.page,
     tvshow.name,
     tvshow.poster_path,
-    show_tracked.in_library
+    show_tracked.in_library,
+    tvshow.year
 FROM genre_shows gs
 INNER JOIN tvshow ON tvshow.id = gs.show_id
 INNER JOIN show_tracked ON show_tracked.show_id = tvshow.id

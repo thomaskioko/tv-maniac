@@ -100,7 +100,8 @@ SELECT
     toprated_shows.page,
     tvshow.name,
     tvshow.poster_path,
-    show_tracked.in_library
+    show_tracked.in_library,
+    tvshow.year
 FROM
     toprated_shows
 INNER JOIN

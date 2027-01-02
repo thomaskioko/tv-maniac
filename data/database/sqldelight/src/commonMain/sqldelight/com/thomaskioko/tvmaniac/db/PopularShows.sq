@@ -82,7 +82,8 @@ SELECT
     popular_shows.page,
     tvshow.name,
     tvshow.poster_path,
-    show_tracked.in_library
+    show_tracked.in_library,
+    tvshow.year
 FROM
     popular_shows
 INNER JOIN
