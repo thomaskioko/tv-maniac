@@ -65,6 +65,7 @@ graph TB
   subgraph :domain
     direction TB
     :domain:discover[discover]:::multiplatform
+    :domain:genre[genre]:::multiplatform
   end
 
   :core:base --> :core:logger:api
@@ -101,6 +102,9 @@ graph TB
   :domain:discover --> :data:topratedshows:api
   :domain:discover --> :data:trendingshows:api
   :domain:discover --> :data:upcomingshows:api
+  :domain:discover -.-> :domain:genre
+  :domain:genre --> :core:base
+  :domain:genre --> :data:genre:api
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;

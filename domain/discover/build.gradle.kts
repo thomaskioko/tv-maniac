@@ -19,6 +19,7 @@ kotlin {
                 api(projects.data.topratedshows.api)
                 api(projects.data.trendingshows.api)
                 api(projects.data.upcomingshows.api)
+                implementation(projects.domain.genre)
             }
         }
 

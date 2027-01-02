@@ -32,19 +32,4 @@ public class FetchGenreContentInteractor(
         val category: GenreShowCategory,
         val forceRefresh: Boolean = false,
     )
-
-    internal companion object {
-        val CURATED_GENRE_SLUGS = setOf(
-            "action",
-            "comedy",
-            "drama",
-            "fantasy",
-            "horror",
-            "science-fiction",
-            "thriller",
-            "animation",
-            "mystery",
-            "romance",
-        )
-    }
 }

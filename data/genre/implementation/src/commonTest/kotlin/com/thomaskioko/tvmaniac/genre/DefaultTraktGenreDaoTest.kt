@@ -47,6 +47,27 @@ internal class DefaultTraktGenreDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should return the library state and the backdrop of a show in a genre row`() = runTest(testDispatcher) {
+        addShow(tmdbId = 1L, name = "Show 1")
+        addShow(tmdbId = 2L, name = "Show 2")
+        val _ = database.followedShowsQueries.upsert(
+            showId = showIdResolver.showIdForTmdbId(1L)!!,
+            tmdbId = Id<TmdbId>(1L),
+            followedAt = 0L,
+            pendingAction = "NOTHING",
+        )
+        dao.upsertGenreShow(genreSlug = "drama", showId = 1L, pageOrder = 0L, category = "POPULAR", page = 1L)
+        dao.upsertGenreShow(genreSlug = "drama", showId = 2L, pageOrder = 1L, category = "POPULAR", page = 1L)
+
+        dao.observeShowsByGenreSlugCategoryAndPage(slug = "drama", category = "POPULAR", page = 1L).test {
+            val shows = awaitItem()
+            shows.map { it.inLibrary } shouldBe listOf(true, false)
+            shows.first().backdropPath shouldBe "/backdrop.jpg"
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
     fun `should order paged shows by page then page order given two pages exist`() = runTest {
         addShow(tmdbId = 1L, name = "Show 1")
         addShow(tmdbId = 2L, name = "Show 2")
@@ -148,7 +169,7 @@ internal class DefaultTraktGenreDaoTest : BaseDatabaseTest() {
             episode_numbers = null,
             season_numbers = null,
             poster_path = "/$name.jpg",
-            backdrop_path = null,
+            backdrop_path = "/backdrop.jpg",
         )
     }
 }

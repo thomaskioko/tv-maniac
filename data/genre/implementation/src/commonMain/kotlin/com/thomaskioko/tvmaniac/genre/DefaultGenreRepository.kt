@@ -9,6 +9,7 @@ import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.genre.model.GenreShowsStoreKey
 import com.thomaskioko.tvmaniac.genre.model.GenreWithShowsEntity
+import com.thomaskioko.tvmaniac.genre.model.TraktGenreEntity
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestManagerRepository
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestTypeConfig.GENRE_SHOWS
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
@@ -82,6 +83,11 @@ public class DefaultGenreRepository(
     }
 
     override fun getGenreSlugs(): List<String> = traktGenreDao.getGenreSlugs()
+
+    override fun observeGenres(): Flow<List<TraktGenreEntity>> = traktGenreDao.observeGenres()
+
+    override fun observeGenreShows(slug: String, category: GenreShowCategory): Flow<List<ShowEntity>> =
+        traktGenreDao.observeShowsByGenreSlugCategoryAndPage(slug = slug, category = category.name, page = FIRST_PAGE)
 
     override suspend fun fetchTraktGenres(forceRefresh: Boolean) {
         when {
@@ -160,3 +166,5 @@ public class DefaultGenreRepository(
             threshold = GENRE_SHOWS.duration,
         )
 }
+
+private const val FIRST_PAGE = 1L

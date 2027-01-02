@@ -45,9 +45,12 @@ SELECT
     s.status,
     s.ratings,
     s.year,
+    s.backdrop_path,
+    show_tracked.in_library,
     gs.page_order
 FROM genre_shows gs
 INNER JOIN tvshow s ON gs.show_id = s.id
+INNER JOIN show_tracked ON show_tracked.show_id = s.id
 WHERE gs.genre_slug = :slug AND gs.category = :category AND gs.page = :page
 ORDER BY gs.page_order ASC;
 
