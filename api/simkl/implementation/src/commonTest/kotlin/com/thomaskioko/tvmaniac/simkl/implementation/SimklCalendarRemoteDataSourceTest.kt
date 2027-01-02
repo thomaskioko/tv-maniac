@@ -162,7 +162,7 @@ internal class SimklCalendarRemoteDataSourceTest {
     }
 
     @Test
-    fun `should skip entries given their show has no tmdb id or no metadata`() = runTest {
+    fun `should skip only the entries given their show has no tmdb id or no metadata`() = runTest {
         val trackedTmdbId = 1396L
 
         val engine = MockEngine { request ->
@@ -182,7 +182,7 @@ internal class SimklCalendarRemoteDataSourceTest {
         val result = source.getCalendarEntries(startDate = "2026-04-19", days = 7)
 
         val success = result.shouldBeInstanceOf<ApiResponse.Success<List<RemoteCalendarEntry>>>()
-        success.body.shouldBeEmpty()
+        success.body.map { it.tmdbId } shouldBe listOf(trackedTmdbId)
     }
 }
 
@@ -287,9 +287,19 @@ private val TV_FEED_WITH_MISSING_IDS = """
       "date": "2026-04-19T03:00:00Z",
       "has_time": true,
       "episode": { "season": 1, "episode": 1 }
+    },
+    {
+      "simkl_id": 583436,
+      "date": "2026-04-19T03:00:00Z",
+      "has_time": true,
+      "episode": { "season": 1, "episode": 1 }
     }
   ],
   "metadata": {
+    "583436": {
+      "title": "Breaking Bad",
+      "ids": { "simkl_id": 583436, "tmdb": "1396" }
+    },
     "1": {
       "title": "No TMDB Id Show",
       "ids": { "simkl_id": 1, "slug": "no-tmdb-id-show" }
