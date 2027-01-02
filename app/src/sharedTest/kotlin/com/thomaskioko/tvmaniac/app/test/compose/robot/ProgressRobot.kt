@@ -13,6 +13,10 @@ internal class ProgressRobot(composeUi: ComposeUiTest) : BaseRobot<ProgressRobot
         assertDisplayed(ProgressTestTags.SCREEN_TEST_TAG)
     }
 
+    fun assertTitleDisplayed(title: String) = apply {
+        assertTextEquals(ProgressTestTags.PROGRESS_TITLE, title)
+    }
+
     fun assertUpNextEmptyStateDisplayed() = apply {
         assertDisplayed(UpNextTestTags.EMPTY_STATE_TEST_TAG)
     }

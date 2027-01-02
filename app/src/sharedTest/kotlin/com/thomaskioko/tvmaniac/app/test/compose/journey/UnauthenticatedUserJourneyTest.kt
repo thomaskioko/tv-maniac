@@ -102,7 +102,7 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
         discoverRobot
             .assertDiscoverScreenDisplayed()
 
-        // Verify logged-out empty states for Progress and Calendar
+        // Verify logged-out empty states for Up Next and Calendar
         homeRobot
             .clickProgressTab()
             .assertTabSelected(HomeTestTags.PROGRESS_TAB)

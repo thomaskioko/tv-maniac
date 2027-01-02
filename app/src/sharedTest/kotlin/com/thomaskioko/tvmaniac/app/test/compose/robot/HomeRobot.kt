@@ -16,6 +16,10 @@ internal class HomeRobot(composeUi: ComposeUiTest) : BaseRobot<HomeRobot>(compos
         assertNotSelected(tag = tag)
     }
 
+    fun assertTabNameDisplayed(tag: String, name: String) = apply {
+        assertTextEquals(tag, name)
+    }
+
     fun clickDiscoverTab() = apply {
         click(HomeTestTags.DISCOVER_TAB)
     }

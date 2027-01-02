@@ -28,7 +28,7 @@ per-feature test would surface, because the regression only appears when surface
 `UnauthenticatedUserJourneyTest`
 (`app/src/sharedTest/.../compose/journey/UnauthenticatedUserJourneyTest.kt`). Two `@Test`
 methods. The main `unauthenticatedUserNavigatesAllScreens...` walks the logged-out narrative
-through Discover (with featured pager swipe), Search, Show Details, Progress, Calendar,
+through Discover (with featured pager swipe), Search, Show Details, Up Next, Calendar,
 My Shows empty, Profile, Settings (theme change, notification rationale dismiss, notification
 rationale enable with `dismissSystemDialog` follow-up), then back to
 Discover for the offline-first Track action followed by Continue Tracking mark-watched, Season
@@ -42,7 +42,7 @@ isolation as the symmetric entry point to the same OAuth round-trip.
 (`app/src/sharedTest/.../compose/journey/AuthenticatedUserJourneyTest.kt`). One `@Test` method
 that starts unauthenticated, sets up the sign-in via `scenarios.stubAuthenticatedSyncOnSignIn`, signs
 in via the Profile Sign In button, asserts the post-LOGGED_IN rationale fires from
-`DefaultRootPresenter`'s auth-state collector, walks the synced My Shows, Progress and
+`DefaultRootPresenter`'s auth-state collector, walks the synced My Shows, Up Next and
 Discover surfaces, drills into Show Details via the My Shows card for Continue Tracking and
 Season Details mark-watched, opens the episode screen from the Discover UpNext card, goes to the
 show and back, then signs out via Settings (account row, logout confirm) and lands back on

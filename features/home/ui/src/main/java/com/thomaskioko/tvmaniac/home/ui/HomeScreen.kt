@@ -35,10 +35,10 @@ import com.thomaskioko.tvmaniac.compose.components.TvManiacNavigationBar
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.discover.nav.DiscoverRoot
 import com.thomaskioko.tvmaniac.i18n.MR
+import com.thomaskioko.tvmaniac.i18n.label_discover_up_next
 import com.thomaskioko.tvmaniac.i18n.label_tab_my_shows
 import com.thomaskioko.tvmaniac.i18n.menu_item_discover
 import com.thomaskioko.tvmaniac.i18n.menu_item_profile
-import com.thomaskioko.tvmaniac.i18n.menu_item_progress
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsRoot
 import com.thomaskioko.tvmaniac.navigation.BaseRoute
@@ -128,7 +128,7 @@ internal fun BottomNavigationContent(
         TvManiacBottomNavigationItem(
             modifier = Modifier.testTag(HomeTestTags.PROGRESS_TAB),
             imageVector = Icons.Outlined.PlayCircleOutline,
-            title = MR.strings.menu_item_progress.resolve(context),
+            title = MR.strings.label_discover_up_next.resolve(context),
             selected = activeRoot is ProgressRoot,
             onClick = { component.onProgressClicked() },
         )

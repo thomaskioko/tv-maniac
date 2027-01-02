@@ -111,7 +111,7 @@ public struct ProgressScreen<UpNextContent: View, CalendarContent: View>: View {
     NavigationStack {
         ProgressScreen(
             state: ProgressScreen.State(
-                title: "Progress",
+                title: "Up Next",
                 isLoading: false,
                 selectedPage: 0,
                 upNextTabTitle: "Up Next",
@@ -133,7 +133,7 @@ public struct ProgressScreen<UpNextContent: View, CalendarContent: View>: View {
     NavigationStack {
         ProgressScreen(
             state: ProgressScreen.State(
-                title: "Progress",
+                title: "Up Next",
                 isLoading: true,
                 selectedPage: 0,
                 upNextTabTitle: "Up Next",

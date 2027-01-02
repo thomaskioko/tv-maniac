@@ -25,6 +25,12 @@ final class ProgressTests: XCTestCase {
             app.element(UpNextTestTags.shared.EMPTY_STATE_TEST_TAG).waitToAppear(timeout: UITestTimeouts.screen),
             "Up Next never showed its empty state for a signed out account."
         )
+        XCTAssertEqual(
+            app.tabBar.buttons.element(boundBy: TabIndex.progress.rawValue).label,
+            "Up Next",
+            "The bottom bar does not name the tab Up Next."
+        )
+        XCTAssertTrue(app.navigationBars.staticTexts["Up Next"].exists, "The title of the screen is not Up Next.")
 
         app.buttons[ProgressTestTags.shared.CALENDAR_TAB].tap()
         app.awaitScreen(CalendarTestTags.shared.SCREEN_TEST_TAG)

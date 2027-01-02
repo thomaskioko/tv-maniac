@@ -29,7 +29,7 @@ class ProgressScreenTest: SnapshotTestCase {
         NavigationStack {
             ProgressScreen(
                 state: .init(
-                    title: "Progress",
+                    title: "Up Next",
                     isLoading: isLoading,
                     selectedPage: selectedPage,
                     upNextTabTitle: "Up Next",
