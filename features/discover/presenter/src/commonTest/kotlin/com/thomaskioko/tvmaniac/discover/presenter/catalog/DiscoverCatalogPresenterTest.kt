@@ -26,7 +26,6 @@ import com.thomaskioko.tvmaniac.genre.FakeGenreRepository
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
-import com.thomaskioko.tvmaniac.moreshows.nav.MoreShowsRoute
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.testing.NoOpNavigator
 import com.thomaskioko.tvmaniac.navigation.testing.TestNavigator
@@ -35,7 +34,6 @@ import com.thomaskioko.tvmaniac.sectionbrowse.nav.SectionBrowseRoute
 import com.thomaskioko.tvmaniac.sectionbrowse.nav.model.BrowseSection
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
-import com.thomaskioko.tvmaniac.shows.api.model.Category
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import com.thomaskioko.tvmaniac.topratedshows.data.api.TopRatedShowsInteractor
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
@@ -179,7 +177,7 @@ class DiscoverCatalogPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should open the section page and the full list of Upcoming given See All is tapped`() = runTest {
+    fun `should open the page of the section given See All is tapped`() = runTest {
         val testNavigator = TestNavigator()
         val presenter = buildPresenter(navigator = testNavigator)
 
@@ -188,7 +186,7 @@ class DiscoverCatalogPresenterTest : BaseLocalizerTest() {
             awaitNavigateTo(SectionBrowseRoute(BrowseSection.TRENDING))
 
             presenter.dispatch(UpcomingMoreClicked)
-            awaitNavigateTo(MoreShowsRoute(Category.UPCOMING.id))
+            awaitNavigateTo(SectionBrowseRoute(BrowseSection.COMING_SOON))
 
             presenter.dispatch(PopularMoreClicked)
             awaitNavigateTo(SectionBrowseRoute(BrowseSection.POPULAR))

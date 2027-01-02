@@ -47,6 +47,11 @@ internal class SectionBrowseRobot(composeUi: ComposeUiTest) : BaseRobot<SectionB
         return GenreShowsRobot(composeUi)
     }
 
+    fun clickMonthSeeAll(rowId: String): MoreShowsRobot {
+        click(SectionBrowseTestTags.seeAll(rowId))
+        return MoreShowsRobot(composeUi)
+    }
+
     fun clickBackButton() = apply {
         click(SectionBrowseTestTags.BACK_BUTTON_TEST_TAG)
     }

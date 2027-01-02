@@ -4033,6 +4033,7 @@ kmp_library(
     visibility = ["//visibility:private"],
     deps = {"androidMain": [
         ":core_base",
+        ":core_util_api",
         ":data_featuredshows_api",
         ":data_genre_api",
         ":data_popularshows_api",
@@ -7440,6 +7441,7 @@ kmp_ksp(
     deps = [
         ":core_base_android",
         ":core_logger_api_android",
+        ":core_util_api_android",
         ":data_popularshows_api_android",
         ":data_shows_api_android",
         ":data_start-watching_api_android",
@@ -7486,6 +7488,7 @@ kmp_library(
     deps = {"androidMain": [
         ":core_base",
         ":core_logger_api",
+        ":core_util_api",
         ":data_popularshows_api",
         ":data_shows_api",
         ":data_start-watching_api",
@@ -7519,6 +7522,7 @@ kmp_ksp(
         ":android-designsystem_android",
         ":core_base_android",
         ":features_more-shows_presenter_android",
+        ":i18n_generator_android",
         ":navigation_api_android",
         ":navigation_ui_android",
         "@android_app_maven//:androidx_compose_foundation_foundation_android",
@@ -7528,6 +7532,7 @@ kmp_ksp(
         "@android_app_maven//:androidx_compose_ui_ui_tooling_preview_android",
         "@android_app_maven//:androidx_paging_paging_common_android",
         "@android_app_maven//:androidx_paging_paging_compose_android",
+        "@android_app_maven//:dev_icerock_moko_resources_android",
         "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
         "@android_app_maven//:io_github_thomaskioko_gradle_plugins_codegen_annotations_jvm",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_collections_immutable_jvm",
@@ -7580,6 +7585,7 @@ kmp_library(
         ":android-designsystem",
         ":core_base",
         ":features_more-shows_presenter",
+        ":i18n_generator",
         ":navigation_api",
         ":navigation_ui",
         "@android_app_maven//:androidx_compose_foundation_foundation_android",
@@ -7589,6 +7595,7 @@ kmp_library(
         "@android_app_maven//:androidx_compose_ui_ui_tooling_preview_android",
         "@android_app_maven//:androidx_paging_paging_common_android",
         "@android_app_maven//:androidx_paging_paging_compose_android",
+        "@android_app_maven//:dev_icerock_moko_resources_android",
         "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
         "@android_app_maven//:io_github_thomaskioko_gradle_plugins_codegen_annotations_jvm",
         "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
@@ -9462,6 +9469,7 @@ kmp_ksp(
     deps = [
         ":core_base_android",
         ":core_logger_api_android",
+        ":core_util_api_android",
         ":core_view_android",
         ":data_shows_api_android",
         ":domain_discover_android",
@@ -9510,6 +9518,7 @@ kmp_library(
     deps = {"androidMain": [
         ":core_base",
         ":core_logger_api",
+        ":core_util_api",
         ":core_view",
         ":data_shows_api",
         ":domain_discover",

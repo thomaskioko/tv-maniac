@@ -22,6 +22,10 @@ graph TB
     direction TB
     :core:network-util:api[api]:::multiplatform
   end
+  subgraph :core:util
+    direction TB
+    :core:util:api[api]:::multiplatform
+  end
   subgraph :data:account-manager
     direction TB
     :data:account-manager:api[api]:::multiplatform
@@ -95,6 +99,7 @@ graph TB
   :data:upcomingshows:api --> :data:database:sqldelight
   :data:upcomingshows:api --> :data:shows:api
   :domain:discover --> :core:base
+  :domain:discover --> :core:util:api
   :domain:discover --> :data:featuredshows:api
   :domain:discover --> :data:genre:api
   :domain:discover --> :data:popularshows:api

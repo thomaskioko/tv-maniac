@@ -303,6 +303,7 @@ graph TB
   :domain:continue-watching --> :domain:showdetails
   :domain:continue-watching --> :domain:sync-activity
   :domain:discover --> :core:base
+  :domain:discover --> :core:util:api
   :domain:discover --> :data:featuredshows:api
   :domain:discover --> :data:genre:api
   :domain:discover --> :data:popularshows:api

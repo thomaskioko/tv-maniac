@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.sectionbrowse.ui
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.SectionBrowseState
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.model.SectionBrowseLabels
+import com.thomaskioko.tvmaniac.sectionbrowse.presenter.model.SectionIcon
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.model.SectionRowModel
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.model.SectionShowModel
 import kotlinx.collections.immutable.persistentListOf
@@ -56,6 +57,36 @@ internal val sectionBrowseGenresErrorState = sectionBrowseContentState.copy(
 
 internal val sectionBrowseEmptyState = sectionBrowseContentState.copy(rows = persistentListOf())
 
+private val comingSoonShows = listOf("Lanterns" to "Jan 15", "The Night Manager" to "Jan 18", "Andor" to "Jan 20", "Severance" to "Jan 28")
+    .mapIndexed { index, (title, date) ->
+        SectionShowModel(showId = index + 1L, title = title, posterUrl = null, inLibrary = index == 1, date = date)
+    }
+    .toImmutableList()
+
+internal val sectionBrowseMonthsState = sectionBrowseContentState.copy(
+    title = "Coming Soon",
+    subtitle = "By month",
+    icon = SectionIcon.MONTH,
+    rows = listOf("month:2027-01" to "January", "month:2027-02" to "February", "month:2027-03" to "March")
+        .map { (id, title) ->
+            val shows = comingSoonShows.map { it.copy(date = it.date?.replace("Jan", title.take(3))) }.toImmutableList()
+            SectionRowModel(id = id, title = title, shows = shows)
+        }
+        .toImmutableList(),
+)
+
+internal val sectionBrowseMonthsLoadingState = sectionBrowseMonthsState.copy(
+    rows = sectionBrowseMonthsState.rows.map { it.copy(shows = persistentListOf(), isLoading = true) }.toImmutableList(),
+)
+
+internal val sectionBrowseMonthErrorState = sectionBrowseMonthsState.copy(
+    rows = sectionBrowseMonthsState.rows.mapIndexed { index, row ->
+        if (index == 0) row.copy(shows = persistentListOf(), error = ERROR) else row
+    }.toImmutableList(),
+)
+
+internal val sectionBrowseMonthsEmptyState = sectionBrowseMonthsState.copy(rows = persistentListOf())
+
 internal class SectionBrowsePreviewParameterProvider : PreviewParameterProvider<SectionBrowseState> {
     override val values: Sequence<SectionBrowseState> = sequenceOf(
         sectionBrowseContentState,
@@ -63,5 +94,6 @@ internal class SectionBrowsePreviewParameterProvider : PreviewParameterProvider<
         sectionBrowseRowErrorState,
         sectionBrowsePageErrorState,
         sectionBrowseEmptyState,
+        sectionBrowseMonthsState,
     )
 }

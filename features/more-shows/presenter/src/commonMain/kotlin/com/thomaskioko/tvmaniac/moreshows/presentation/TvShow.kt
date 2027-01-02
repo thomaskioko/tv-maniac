@@ -7,5 +7,6 @@ public data class TvShow(
     val posterImageUrl: String? = null,
     val inLibrary: Boolean = false,
     val year: String? = null,
+    val date: String? = null,
     val page: Long = 0,
 )

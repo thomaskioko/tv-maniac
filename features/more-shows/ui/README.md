@@ -213,6 +213,7 @@ graph TB
   :features:more-shows:nav --> :navigation:api
   :features:more-shows:presenter --> :core:base
   :features:more-shows:presenter --> :core:logger:api
+  :features:more-shows:presenter --> :core:util:api
   :features:more-shows:presenter --> :data:popularshows:api
   :features:more-shows:presenter --> :data:start-watching:api
   :features:more-shows:presenter --> :data:topratedshows:api
@@ -227,6 +228,7 @@ graph TB
   :features:more-shows:ui --> :core:base
   :features:more-shows:ui -.-> :core:test-tags
   :features:more-shows:ui --> :features:more-shows:presenter
+  :features:more-shows:ui -.-> :i18n:generator
   :features:more-shows:ui --> :navigation:api
   :features:more-shows:ui --> :navigation:ui
   :features:show-details:nav --> :navigation:api

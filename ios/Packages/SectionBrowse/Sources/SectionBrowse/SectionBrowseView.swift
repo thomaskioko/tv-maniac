@@ -52,6 +52,7 @@ private extension SectionBrowseState {
             emptyText: String(.generic_empty_content),
             captionLabels: .init(
                 scoreFormat: { String(.cd_show_score, parameter: $0) },
+                dateFormat: { String(.cd_show_starts, parameter: $0) },
                 inLibrary: String(.cd_in_library)
             )
         )
@@ -62,6 +63,7 @@ private extension SectionIcon {
     var systemImage: String {
         switch self {
         case .genre: "theatermasks"
+        case .month: "calendar"
         default: "square.grid.2x2"
         }
     }
@@ -78,7 +80,8 @@ private extension SectionRowModel {
                     title: show.title,
                     posterUrl: show.posterUrl,
                     inLibrary: show.inLibrary,
-                    score: show.score?.doubleValue
+                    score: show.score?.doubleValue,
+                    date: show.date
                 )
             },
             isLoading: isLoading,

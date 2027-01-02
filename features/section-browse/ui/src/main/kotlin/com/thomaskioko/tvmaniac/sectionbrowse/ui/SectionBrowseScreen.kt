@@ -326,6 +326,7 @@ private fun SectionRow(
             onClick = { onAction(SectionShowClicked(show.showId)) },
             modifier = Modifier.testTag(SectionBrowseTestTags.showCard(row.id, show.showId)),
             score = show.score,
+            date = show.date,
             isInLibrary = show.inLibrary,
         )
     }

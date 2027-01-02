@@ -19,7 +19,6 @@ import com.thomaskioko.tvmaniac.data.popularshows.testing.FakePopularShowsReposi
 import com.thomaskioko.tvmaniac.data.showdetails.testing.FakeShowDetailsRepository
 import com.thomaskioko.tvmaniac.data.topratedshows.testing.FakeTopRatedShowsRepository
 import com.thomaskioko.tvmaniac.data.trendingshows.testing.FakeTrendingShowsRepository
-import com.thomaskioko.tvmaniac.data.upcomingshows.testing.FakeUpcomingShowsRepository
 import com.thomaskioko.tvmaniac.data.watchproviders.testing.FakeWatchProviderRepository
 import com.thomaskioko.tvmaniac.domain.showdetails.ShowMetadataSyncHelper
 import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
@@ -36,7 +35,6 @@ import com.thomaskioko.tvmaniac.shows.api.model.Category.POPULAR
 import com.thomaskioko.tvmaniac.shows.api.model.Category.START_WATCHING
 import com.thomaskioko.tvmaniac.shows.api.model.Category.TOP_RATED
 import com.thomaskioko.tvmaniac.shows.api.model.Category.TRENDING_TODAY
-import com.thomaskioko.tvmaniac.shows.api.model.Category.UPCOMING
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingShow
 import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRepository
@@ -67,7 +65,6 @@ class MoreShowsPresenterTest : BaseLocalizerTest() {
         databaseRead = testDispatcher,
     )
     private val popularShowsRepository = FakePopularShowsRepository()
-    private val upcomingShowsRepository = FakeUpcomingShowsRepository()
     private val trendingShowsRepository = FakeTrendingShowsRepository()
     private val topRatedShowsRepository = FakeTopRatedShowsRepository()
     private val startWatchingRepository = FakeStartWatchingRepository()
@@ -132,7 +129,6 @@ class MoreShowsPresenterTest : BaseLocalizerTest() {
     fun `should show the title that Discover uses given each category`() = runTest {
         val expectedTitles = mapOf(
             POPULAR to StringResourceKey.LabelDiscoverPopular,
-            UPCOMING to StringResourceKey.LabelDiscoverUpcoming,
             TRENDING_TODAY to StringResourceKey.LabelDiscoverTrendingToday,
             TOP_RATED to StringResourceKey.LabelDiscoverTopRated,
             START_WATCHING to StringResourceKey.LabelStartWatching,
@@ -476,7 +472,6 @@ class MoreShowsPresenterTest : BaseLocalizerTest() {
         categoryId = categoryId,
         navigator = NoOpNavigator(),
         popularShowsRepository = popularShowsRepository,
-        upcomingShowsRepository = upcomingShowsRepository,
         trendingShowsRepository = trendingShowsRepository,
         topRatedShowsRepository = topRatedShowsRepository,
         startWatchingRepository = startWatchingRepository,

@@ -6,6 +6,9 @@ import com.thomaskioko.tvmaniac.testing.integration.ui.SystemDialog
 import com.thomaskioko.tvmaniac.testing.integration.ui.dismissSystemDialog
 import com.thomaskioko.tvmaniac.testtags.home.HomeTestTags
 import org.junit.Test
+import java.time.Instant
+import java.time.YearMonth
+import java.time.ZoneId
 
 internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
 
@@ -44,6 +47,15 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
             .clickTrendingMore()
             .assertSectionPageDisplayed()
             .assertShowDisplayed("all", breakingBadTmdbId)
+            .clickBackButton()
+
+        // Open the Coming Soon page and return
+        val thisMonth = YearMonth.from(Instant.ofEpochMilli(graph.dateTimeProvider.nowMillis()).atZone(ZoneId.systemDefault()))
+        discoverRobot
+            .assertDiscoverScreenDisplayed()
+            .clickUpcomingMore()
+            .assertSectionPageDisplayed()
+            .assertShowDisplayed("month:$thisMonth", betterCallSaulTmdbId)
             .clickBackButton()
 
         discoverRobot

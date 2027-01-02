@@ -26,6 +26,10 @@ import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseContentState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseEmptyState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseGenresErrorState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseGenresLoadingState
+import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseMonthErrorState
+import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseMonthsEmptyState
+import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseMonthsLoadingState
+import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseMonthsState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowsePageErrorState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseRowErrorState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseRowsLoadingState
@@ -82,6 +86,18 @@ class SectionBrowseScreenshotTest {
 
     @Test
     fun sectionBrowseEmptyState() = capture("SectionBrowseEmptyState", sectionBrowseEmptyState)
+
+    @Test
+    fun sectionBrowseMonthsState() = capture("SectionBrowseMonthsState", sectionBrowseMonthsState)
+
+    @Test
+    fun sectionBrowseMonthsLoadingState() = capture("SectionBrowseMonthsLoadingState", sectionBrowseMonthsLoadingState)
+
+    @Test
+    fun sectionBrowseMonthErrorState() = capture("SectionBrowseMonthErrorState", sectionBrowseMonthErrorState)
+
+    @Test
+    fun sectionBrowseMonthsEmptyState() = capture("SectionBrowseMonthsEmptyState", sectionBrowseMonthsEmptyState)
 
     @Test
     fun sectionBrowseMessageState() = capture(

@@ -50,6 +50,7 @@ public enum ScreenRegistryBootstrap {
         registry.registerScreen(for: DebugPresenter.self) { DebugMenuView(presenter: $0) }
         registry.registerScreen(for: FeatureFlagsPresenter.self) { FeatureFlagsView(presenter: $0) }
         registry.registerScreen(for: MoreShowsPresenter.self) { MoreShowsView(presenter: $0) }
+        registry.registerScreen(for: UpcomingMonthPresenter.self) { UpcomingMonthView(presenter: $0) }
         registry.registerScreen(for: SectionBrowsePresenter.self) { SectionBrowseView(presenter: $0) }
         registry.registerScreen(for: GenreShowsPresenter.self) { GenreShowsView(presenter: $0) }
         registry.registerScreen(for: TrailersPresenter.self) { TrailersView(presenter: $0) }

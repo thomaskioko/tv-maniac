@@ -1318,6 +1318,7 @@ graph TB
   :domain:continue-watching --> :domain:showdetails
   :domain:continue-watching --> :domain:sync-activity
   :domain:discover --> :core:base
+  :domain:discover --> :core:util:api
   :domain:discover --> :data:featuredshows:api
   :domain:discover --> :data:genre:api
   :domain:discover --> :data:popularshows:api
@@ -1765,6 +1766,7 @@ graph TB
   :features:more-shows:nav --> :navigation:api
   :features:more-shows:presenter --> :core:base
   :features:more-shows:presenter --> :core:logger:api
+  :features:more-shows:presenter --> :core:util:api
   :features:more-shows:presenter --> :data:popularshows:api
   :features:more-shows:presenter --> :data:start-watching:api
   :features:more-shows:presenter --> :data:topratedshows:api
@@ -1779,6 +1781,7 @@ graph TB
   :features:more-shows:ui --> :core:base
   :features:more-shows:ui -.-> :core:test-tags
   :features:more-shows:ui --> :features:more-shows:presenter
+  :features:more-shows:ui -.-> :i18n:generator
   :features:more-shows:ui --> :navigation:api
   :features:more-shows:ui --> :navigation:ui
   :features:my-shows:nav --> :navigation:api
@@ -1984,6 +1987,7 @@ graph TB
   :features:section-browse:nav --> :navigation:api
   :features:section-browse:presenter --> :core:base
   :features:section-browse:presenter --> :core:logger:api
+  :features:section-browse:presenter --> :core:util:api
   :features:section-browse:presenter --> :core:view
   :features:section-browse:presenter -.-> :data:shows:api
   :features:section-browse:presenter --> :domain:discover

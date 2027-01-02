@@ -482,6 +482,7 @@
 
     <string name="label_section_all">Tout</string>
     <string name="label_section_by_genre">Par genre</string>
+    <string name="label_section_by_month">Par mois</string>
     <string name="label_genre_category_popular">Populaire</string>
     <string name="label_genre_category_trending">Tendance</string>
     <string name="label_genre_category_top_rated">Les mieux notés</string>

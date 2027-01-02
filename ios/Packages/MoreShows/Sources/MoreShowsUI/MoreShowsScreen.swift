@@ -46,6 +46,7 @@ public struct MoreShowsScreen: View {
     private let onRetry: () -> Void
     private let gridTag: String?
     private let cardTag: ((Int64) -> String)?
+    private let dateFormat: (String) -> String
 
     public init(
         state: State,
@@ -56,7 +57,8 @@ public struct MoreShowsScreen: View {
         onBack: @escaping () -> Void,
         onRetry: @escaping () -> Void,
         gridTag: String? = nil,
-        cardTag: ((Int64) -> String)? = nil
+        cardTag: ((Int64) -> String)? = nil,
+        dateFormat: @escaping (String) -> String = { $0 }
     ) {
         self.state = state
         _toast = toast
@@ -67,6 +69,7 @@ public struct MoreShowsScreen: View {
         self.onRetry = onRetry
         self.gridTag = gridTag
         self.cardTag = cardTag
+        self.dateFormat = dateFormat
     }
 
     @SwiftUI.State private var scrollPosition: Int64?
@@ -93,7 +96,7 @@ public struct MoreShowsScreen: View {
                             PosterCaptionView(
                                 title: item.title,
                                 posterUrl: item.posterUrl,
-                                date: item.year,
+                                date: item.date ?? item.year,
                                 isInLibrary: item.inLibrary,
                                 posterWidth: posterWidth
                             )
@@ -122,10 +125,6 @@ public struct MoreShowsScreen: View {
                         .tint(theme.colors.secondary)
                         .padding(theme.spacing.large)
                         .frame(maxWidth: .infinity)
-                        .id(state.items.count)
-                        .onAppear {
-                            onLoadMore()
-                        }
                 }
 
                 if let loadError = state.loadError {
@@ -179,7 +178,7 @@ public struct MoreShowsScreen: View {
     }
 
     private func spokenText(for item: ShowPosterImage) -> String {
-        [item.title, item.year, item.inLibrary ? state.inLibraryLabel : nil]
+        [item.title, item.date.map(dateFormat) ?? item.year, item.inLibrary ? state.inLibraryLabel : nil]
             .compactMap(\.self)
             .joined(separator: ", ")
     }
@@ -226,6 +225,33 @@ public struct MoreShowsScreen: View {
             ],
             isLoadingMore: true,
             hasNextPage: true,
+            loadError: nil,
+            retryLabel: "Retry",
+            inLibraryLabel: "In your library",
+            backLabel: "Back"
+        ),
+        toast: .constant(nil),
+        onItemAppear: { _ in },
+        onLoadMore: {},
+        onAction: { _ in },
+        onBack: {},
+        onRetry: {}
+    )
+    .appPreview()
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Month") {
+    MoreShowsScreen(
+        state: MoreShowsScreen.State(
+            title: "January 2027",
+            items: [
+                .init(showId: 1, title: "Lanterns", posterUrl: nil, date: "Jan 15"),
+                .init(showId: 2, title: "The Night Manager", posterUrl: nil, date: "Jan 18"),
+                .init(showId: 3, title: "Andor", posterUrl: nil, date: "Jan 20"),
+            ],
+            isLoadingMore: false,
+            hasNextPage: false,
             loadError: nil,
             retryLabel: "Retry",
             inLibraryLabel: "In your library",

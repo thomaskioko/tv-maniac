@@ -484,6 +484,7 @@
 
     <string name="label_section_all">Alle</string>
     <string name="label_section_by_genre">Nach Genre</string>
+    <string name="label_section_by_month">Nach Monat</string>
     <string name="label_genre_category_popular">Beliebt</string>
     <string name="label_genre_category_trending">Im Trend</string>
     <string name="label_genre_category_top_rated">Am besten bewertet</string>

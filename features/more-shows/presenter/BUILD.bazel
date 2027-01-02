@@ -8,6 +8,7 @@ kmp_module(
     deps = [
         "//core/base",
         "//core/logger/api",
+        "//core/util/api",
         "//data/popularshows/api",
         "//data/start-watching/api",
         "//data/topratedshows/api",

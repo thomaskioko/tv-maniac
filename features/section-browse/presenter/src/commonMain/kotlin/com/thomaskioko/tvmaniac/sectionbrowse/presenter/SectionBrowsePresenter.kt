@@ -26,12 +26,18 @@ import com.thomaskioko.tvmaniac.genreshows.nav.model.GenreShowsParam
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.moreshows.nav.MoreShowsRoute
+import com.thomaskioko.tvmaniac.moreshows.nav.UpcomingMonthRoute
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.sectionbrowse.nav.SectionBrowseRoute
 import com.thomaskioko.tvmaniac.sectionbrowse.nav.model.BrowseSection
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.model.SectionBrowseLabels
+import com.thomaskioko.tvmaniac.sectionbrowse.presenter.model.SectionIcon
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
+import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
+import com.thomaskioko.tvmaniac.util.api.FormatterUtil
+import com.thomaskioko.tvmaniac.util.api.formatDay
+import com.thomaskioko.tvmaniac.util.api.formatMonth
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -48,6 +54,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
@@ -70,6 +77,8 @@ public class SectionBrowsePresenter internal constructor(
     private val fetchSectionRowInteractor: FetchSectionRowInteractor,
     private val fetchGenresInteractor: FetchGenresInteractor,
     private val localizer: Localizer,
+    private val formatterUtil: FormatterUtil,
+    private val dateTimeProvider: DateTimeProvider,
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
 ) : ComponentContext by componentContext {
@@ -79,7 +88,8 @@ public class SectionBrowsePresenter internal constructor(
     private val loadCounter = ObservableLoadingCounter()
     private val refreshCounter = ObservableLoadingCounter()
     private val rowLoads = MutableStateFlow<Map<String, SectionRowLoad>>(emptyMap())
-    private val genresLoad = MutableStateFlow<SectionRowLoad>(SectionRowLoad.Loading)
+    private val hasGenreRows = section != BrowseSection.COMING_SOON
+    private val genresLoad = MutableStateFlow(if (hasGenreRows) SectionRowLoad.Loading else SectionRowLoad.Loaded)
     private val rowsInFlight = mutableMapOf<String, Job>()
     private var genresInFlight: Job? = null
     private var refreshInFlight: Job? = null
@@ -87,7 +97,10 @@ public class SectionBrowsePresenter internal constructor(
 
     private val initialState = SectionBrowseState(
         title = localizer.getString(section.titleKey()),
-        subtitle = localizer.getString(StringResourceKey.LabelSectionByGenre),
+        subtitle = localizer.getString(
+            if (hasGenreRows) StringResourceKey.LabelSectionByGenre else StringResourceKey.LabelSectionByMonth,
+        ),
+        icon = if (hasGenreRows) SectionIcon.GENRE else SectionIcon.MONTH,
         labels = SectionBrowseLabels(
             seeAll = localizer.getString(StringResourceKey.BtnSeeAll),
             retry = localizer.getString(StringResourceKey.GenericRetry),
@@ -95,7 +108,8 @@ public class SectionBrowsePresenter internal constructor(
         ),
     )
 
-    private val storedRows: StateFlow<List<SectionRow>?> = observeSectionRowsInteractor.flow.stateIn(
+    private val refreshes = MutableStateFlow(0)
+    private val storedRows: StateFlow<List<SectionRow>?> = refreshes.flatMapLatest { observeSectionRowsInteractor.flow }.stateIn(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(),
         initialValue = null,
@@ -103,10 +117,14 @@ public class SectionBrowsePresenter internal constructor(
 
     init {
         observeSectionRowsInteractor(section.toSectionKind())
-        loadRow(SectionRowKey.All)
-        coroutineScope.launch {
-            loadFirstGenre()
-            loadGenres()
+        if (hasGenreRows) {
+            loadRow(SectionRowKey.All)
+            coroutineScope.launch {
+                loadFirstGenre()
+                loadGenres()
+            }
+        } else {
+            coroutineScope.launch { latestRows().take(FIRST_ROWS).forEach { loadRowOnce(it.key) } }
         }
         loadVisibleRows()
     }
@@ -122,7 +140,12 @@ public class SectionBrowsePresenter internal constructor(
         val shownRows = rows.withoutEmptyLoadedRows(loads)
         initialState.copy(
             headerImageUrl = shownRows.firstOrNull()?.shows?.firstOrNull()?.backdropPath,
-            rows = shownRows.toRowModels(loads = loads, allTitle = localizer.getString(StringResourceKey.LabelSectionAll)),
+            rows = shownRows.toRowModels(
+                loads = loads,
+                allTitle = localizer.getString(StringResourceKey.LabelSectionAll),
+                formatMonth = { formatterUtil.formatMonth(it, today = dateTimeProvider.todayAsIsoDate(), languageTag = languageTag()) },
+                formatDay = { formatterUtil.formatDay(it, languageTag = languageTag()) },
+            ),
             isLoadingRows = !hasGenres && genres == SectionRowLoad.Loading,
             loadError = (genres as? SectionRowLoad.Failed)?.message?.takeIf { !hasGenres },
             isRefreshing = isRefreshing,
@@ -161,6 +184,7 @@ public class SectionBrowsePresenter internal constructor(
             is SectionRowKey.Genre -> navigator.navigateTo(
                 GenreShowsRoute(GenreShowsParam(slug = key.slug, name = key.name, category = section.toGenreShowsListType())),
             )
+            is SectionRowKey.Month -> navigator.navigateTo(UpcomingMonthRoute(key.isoMonth))
         }
     }
 
@@ -171,7 +195,7 @@ public class SectionBrowsePresenter internal constructor(
     private fun loadVisibleRows() {
         coroutineScope.launch {
             visibleRows.debounce(VISIBLE_ROWS_WAIT).collect { ids ->
-                val shownRows = latestRows().withoutEmptyLoadedRows(rowLoads.value)
+                val shownRows = storedRows.filterNotNull().first().withoutEmptyLoadedRows(rowLoads.value)
                 val lastVisible = shownRows.indexOfLast { it.key.id in ids }
                 shownRows
                     .filterIndexed { index, row -> row.key.id in ids || (lastVisible >= 0 && index == lastVisible + 1) }
@@ -181,13 +205,14 @@ public class SectionBrowsePresenter internal constructor(
     }
 
     private fun retryPage() {
-        if (genresLoad.value != SectionRowLoad.Loading) loadGenres()
+        if (hasGenreRows && genresLoad.value != SectionRowLoad.Loading) loadGenres()
         coroutineScope.launch {
             latestRows().filter { rowLoads.value[it.key.id] is SectionRowLoad.Failed }.forEach { loadRow(it.key) }
         }
     }
 
     private suspend fun refreshRows() {
+        refreshes.update { it + 1 }
         val loadedIds = rowLoads.value.filterValues { it != SectionRowLoad.Loading }.keys
         if (genresLoad.value is SectionRowLoad.Failed) loadGenres()
         latestRows().filter { it.key.id in loadedIds }.forEach { loadRow(it.key, forceRefresh = true) }
@@ -252,16 +277,19 @@ public class SectionBrowsePresenter internal constructor(
 
     private fun withRow(id: String, block: (SectionRowKey) -> Unit) {
         coroutineScope.launch {
-            latestRows().firstOrNull { it.key.id == id }?.let { block(it.key) }
+            storedRows.filterNotNull().first().firstOrNull { it.key.id == id }?.let { block(it.key) }
         }
     }
 
     private suspend fun latestRows(): List<SectionRow> = observeSectionRowsInteractor.flow.first()
 
+    private fun languageTag(): String = localizer.getString(StringResourceKey.LanguageTag)
+
     private fun BrowseSection.titleKey(): StringResourceKey = when (this) {
         BrowseSection.TRENDING -> StringResourceKey.LabelDiscoverTrendingToday
         BrowseSection.POPULAR -> StringResourceKey.LabelDiscoverPopular
         BrowseSection.TOP_RATED -> StringResourceKey.LabelDiscoverTopRated
+        BrowseSection.COMING_SOON -> StringResourceKey.LabelDiscoverUpcoming
     }
 
     @AssistedFactory
@@ -271,6 +299,7 @@ public class SectionBrowsePresenter internal constructor(
 
     private companion object {
         private const val SOURCE_ID = "Section"
+        private const val FIRST_ROWS = 2
         private val VISIBLE_ROWS_WAIT = 250.milliseconds
         private val STORED_ROWS_WAIT = 1.seconds
     }

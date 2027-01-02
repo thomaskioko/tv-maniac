@@ -502,6 +502,7 @@
 
     <string name="label_section_all">All</string>
     <string name="label_section_by_genre">By genre</string>
+    <string name="label_section_by_month">By month</string>
     <string name="label_genre_category_popular">Popular</string>
     <string name="label_genre_category_trending">Trending</string>
     <string name="label_genre_category_top_rated">Top Rated</string>

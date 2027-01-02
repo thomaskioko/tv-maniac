@@ -7,4 +7,5 @@ public enum class BrowseSection {
     TRENDING,
     POPULAR,
     TOP_RATED,
+    COMING_SOON,
 }

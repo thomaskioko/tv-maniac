@@ -9,7 +9,7 @@ Use the task names to find a route from Discover, Progress, My Shows or Profile,
 | Feature | User flow |
 |---|---|
 | Browse featured shows | In Discover, swipe the featured carousel and tap a title to open its details. Back returns to Discover. |
-| Explore a collection | In Discover, tap See All beside Trending Today, Popular or Top Rated to open a page with one row for each genre. Tap a genre chip to go to its row, and See All beside a row to open its full list. See All beside Coming Soon opens the full list. Tap a poster to open that show. |
+| Explore a collection | In Discover, tap See All beside Trending Today, Popular or Top Rated to open a page with one row for each genre. Tap a genre chip to go to its row, and See All beside a row to open its full list. See All beside Coming Soon opens a page with one row for this month and each of the next four, with the same chips, and See All beside a month opens its full list. Tap a poster to open that show. |
 | Browse Up Next or Start Watching | In Discover, tap See All beside Up Next or Start Watching to open that list. Select a card to see the episode or show. These rows depend on tracking data. |
 | Search by title | Tap Search in Discover, enter a title and select a result to open the show. Return to Search to reuse or clear recent searches. |
 | Browse a genre | In Discover, open Search and choose a genre to see its shows. Under Category, choose Popular, Trending, Top Rated or Most Watched to change the list, then tap a poster to open details. |
