@@ -23,6 +23,7 @@ dependencies {
     api(libs.kotlinx.collections)
     implementation(libs.androidx.paging.common)
     implementation(libs.coroutines.core)
+    testImplementation(projects.core.theme.api)
     testImplementation(libs.androidx.activity.base)
     testImplementation(libs.kotest.assertions)
 }
