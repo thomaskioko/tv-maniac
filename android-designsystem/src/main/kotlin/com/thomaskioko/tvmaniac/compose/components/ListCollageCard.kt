@@ -93,14 +93,14 @@ public fun ListCollageCard(
                     text = name,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = TvManiacTheme.colorScheme.onScrim,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = itemCountLabel,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = TvManiacTheme.colorScheme.onScrim.copy(alpha = 0.85f),
                     maxLines = 1,
                 )
             }

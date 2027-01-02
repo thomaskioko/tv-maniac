@@ -9,6 +9,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.design.tokens.ColorTokens
 
 public val LocalBlurUnwatchedEnabled: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf {
     false
@@ -23,6 +24,6 @@ public fun Modifier.blurEffect(enabled: Boolean): Modifier = when {
         blur(BLUR_EFFECT_RADIUS, BlurredEdgeTreatment.Rectangle)
     else -> drawWithContent {
         drawContent()
-        drawRect(Color.Black.copy(alpha = BLUR_EFFECT_SCRIM_ALPHA))
+        drawRect(Color(ColorTokens.SCRIM).copy(alpha = BLUR_EFFECT_SCRIM_ALPHA))
     }
 }

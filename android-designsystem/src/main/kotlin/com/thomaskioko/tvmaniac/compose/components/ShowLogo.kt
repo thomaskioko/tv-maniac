@@ -39,6 +39,7 @@ import coil.compose.rememberAsyncImagePainter
 import coil.decode.DataSource
 import coil.request.ImageRequest
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import com.thomaskioko.tvmaniac.design.tokens.ColorTokens
 
 @Composable
 public fun ShowLogo(
@@ -51,7 +52,7 @@ public fun ShowLogo(
 ) {
     val context = LocalContext.current
     val reduceMotion = rememberReduceMotionEnabled()
-    val shadowColor = Color.Black.copy(alpha = GlassHeaderDefaults.ShadowAlpha)
+    val shadowColor = Color(ColorTokens.BLACK).copy(alpha = GlassHeaderDefaults.ShadowAlpha)
     val shadowRadius = with(LocalDensity.current) { GlassHeaderDefaults.ShadowRadius.toPx() }
 
     BoxWithConstraints(
@@ -98,7 +99,7 @@ public fun ShowLogo(
                     .clearAndSetSemantics {},
                 style = textStyle.copy(
                     shadow = Shadow(
-                        color = Color.Black.copy(alpha = GlassHeaderDefaults.TitleShadowAlpha),
+                        color = Color(ColorTokens.BLACK).copy(alpha = GlassHeaderDefaults.TitleShadowAlpha),
                         offset = Offset.Zero,
                         blurRadius = shadowRadius,
                     ),

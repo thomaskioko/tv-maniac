@@ -21,10 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalAutoAdvanceEnabled
 
 @Composable
@@ -70,7 +70,7 @@ internal fun CircularIndicator(
                             .width(25.dp)
                             .height(8.dp)
                             .clip(MaterialTheme.shapes.small)
-                            .background(Color.Gray.copy(alpha = 0.5f)),
+                            .background(TvManiacTheme.colorScheme.placeholder.copy(alpha = 0.5f)),
                     ) {
                         Box(
                             modifier = Modifier
@@ -86,7 +86,7 @@ internal fun CircularIndicator(
                             .padding(TvManiacSpacing.xxxSmall)
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(Color.Gray.copy(alpha = 0.5f)),
+                            .background(TvManiacTheme.colorScheme.placeholder.copy(alpha = 0.5f)),
                     )
                 }
             }
@@ -109,7 +109,7 @@ internal fun CircularIndicator(
                             .padding(TvManiacSpacing.xxxSmall)
                             .size(4.dp)
                             .clip(CircleShape)
-                            .background(Color.Gray.copy(alpha = 0.3f)),
+                            .background(TvManiacTheme.colorScheme.placeholder.copy(alpha = 0.3f)),
                     )
                 } else if (isActive) {
                     Box(
@@ -118,7 +118,7 @@ internal fun CircularIndicator(
                             .width(25.dp)
                             .height(8.dp)
                             .clip(MaterialTheme.shapes.small)
-                            .background(Color.Gray.copy(alpha = 0.5f)),
+                            .background(TvManiacTheme.colorScheme.placeholder.copy(alpha = 0.5f)),
                     ) {
                         Box(
                             modifier = Modifier
@@ -135,7 +135,7 @@ internal fun CircularIndicator(
                             .padding(TvManiacSpacing.xxxSmall)
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(Color.Gray.copy(alpha = 0.5f)),
+                            .background(TvManiacTheme.colorScheme.placeholder.copy(alpha = 0.5f)),
                     )
                 }
             }

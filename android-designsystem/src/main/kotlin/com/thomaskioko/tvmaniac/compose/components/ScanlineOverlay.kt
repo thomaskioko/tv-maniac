@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
+import com.thomaskioko.tvmaniac.design.tokens.ColorTokens
 
 public data class ScanlineConfiguration(
     val enabled: Boolean,
@@ -23,25 +24,25 @@ public data class ScanlineConfiguration(
 
         internal fun terminal(): ScanlineConfiguration = ScanlineConfiguration(
             enabled = true,
-            color = Color(0xFF20C020),
+            color = Color(ColorTokens.SCANLINE_TERMINAL),
             opacity = 0.12f,
         )
 
         internal fun amber(): ScanlineConfiguration = ScanlineConfiguration(
             enabled = true,
-            color = Color(0xFFFF8C00),
+            color = Color(ColorTokens.SCANLINE_AMBER),
             opacity = 0.12f,
         )
 
         internal fun snow(): ScanlineConfiguration = ScanlineConfiguration(
             enabled = true,
-            color = Color(0xFFFFFFFF),
+            color = Color(ColorTokens.SCANLINE_SNOW),
             opacity = 0.08f,
         )
 
         internal fun crimson(): ScanlineConfiguration = ScanlineConfiguration(
             enabled = true,
-            color = Color(0xFFFF4D6A),
+            color = Color(ColorTokens.SCANLINE_CRIMSON),
             opacity = 0.12f,
         )
     }

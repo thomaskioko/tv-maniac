@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.compose.theme
 
 import androidx.compose.ui.graphics.Color
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
+import com.thomaskioko.tvmaniac.design.tokens.ColorTokens
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import org.junit.Test
@@ -42,10 +43,10 @@ internal class TvManiacColorSchemeTest {
     @Test
     fun `should share the same success, onSuccess, syncing, grey, scrim and onScrim across every theme`() {
         allThemes.forEach { scheme ->
-            scheme.success shouldBe green
+            scheme.success shouldBe Color(ColorTokens.SUCCESS)
             scheme.onSuccess shouldBe Color.White
-            scheme.syncing shouldBe syncing
-            scheme.grey shouldBe grey
+            scheme.syncing shouldBe Color(ColorTokens.SYNCING)
+            scheme.grey shouldBe Color(ColorTokens.GREY)
             scheme.scrim shouldBe Color.Black
             scheme.onScrim shouldBe Color.White
         }
