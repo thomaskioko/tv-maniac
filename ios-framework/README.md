@@ -1392,6 +1392,7 @@ graph TB
   :features:more-shows:presenter --> :domain:start-watching
   :features:more-shows:presenter --> :features:more-shows:nav
   :features:more-shows:presenter -.-> :features:show-details:nav
+  :features:more-shows:presenter --> :i18n:api
   :features:more-shows:presenter --> :navigation:api
   :features:my-shows:nav --> :navigation:api
   :features:my-shows:presenter --> :core:base

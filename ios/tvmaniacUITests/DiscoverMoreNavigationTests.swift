@@ -65,11 +65,12 @@ final class DiscoverMoreNavigationTests: XCTestCase {
         app.tapMore(of: DiscoverTestTags.shared.ROW_KEY_START_WATCHING)
 
         app.awaitScreen(MoreShowsTestTags.shared.GRID_TEST_TAG)
+        let card = app.element(MoreShowsTestTags.shared.showCard(traktId: FixtureData.unstartedShowId))
         XCTAssertTrue(
-            app.element(MoreShowsTestTags.shared.showCard(traktId: FixtureData.unstartedShowId))
-                .waitToAppear(timeout: UITestTimeouts.screen),
+            card.waitToAppear(timeout: UITestTimeouts.screen),
             "The Start Watching list never showed the show that the account saved and did not start."
         )
+        XCTAssertEqual(card.label, "Test Unstarted Show, 2020, In your library")
     }
 
     func test_Discover_TrendingMoreOpensTheSectionPageAndItsChipsShowTheirRow() {

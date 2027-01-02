@@ -81,6 +81,7 @@ internal class DefaultTraktGenreDaoTest : BaseDatabaseTest() {
         ) as LoadResult.Page<Int, ShowEntity>
 
         result.data.map { it.tmdbId } shouldBe listOf(1L, 2L, 3L)
+        result.data.map { it.year } shouldBe listOf("2024", "2024", "2024")
     }
 
     @Test

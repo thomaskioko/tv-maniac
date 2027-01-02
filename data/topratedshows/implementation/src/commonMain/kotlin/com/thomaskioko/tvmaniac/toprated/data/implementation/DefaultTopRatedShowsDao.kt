@@ -70,7 +70,7 @@ public class DefaultTopRatedShowsDao(
                 topRatedShowsQueries.pagedTopRatedShows(
                     limit = limit,
                     offset = offset,
-                ) { showId, tmdbId, page, title, imageUrl, inLib ->
+                ) { showId, tmdbId, page, title, imageUrl, inLib, year ->
                     ShowEntity(
                         showId = showId.id,
                         tmdbId = tmdbId.id,
@@ -78,6 +78,7 @@ public class DefaultTopRatedShowsDao(
                         title = title,
                         posterPath = imageUrl,
                         inLibrary = inLib == 1L,
+                        year = year,
                     )
                 }
             },

@@ -1773,6 +1773,7 @@ graph TB
   :features:more-shows:presenter --> :domain:start-watching
   :features:more-shows:presenter --> :features:more-shows:nav
   :features:more-shows:presenter -.-> :features:show-details:nav
+  :features:more-shows:presenter --> :i18n:api
   :features:more-shows:presenter --> :navigation:api
   :features:more-shows:ui -.-> :android-designsystem
   :features:more-shows:ui --> :core:base

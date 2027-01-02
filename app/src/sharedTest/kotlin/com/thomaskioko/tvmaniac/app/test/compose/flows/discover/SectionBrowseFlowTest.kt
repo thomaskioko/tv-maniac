@@ -21,6 +21,7 @@ internal class SectionBrowseFlowTest : BaseAppFlowTest() {
             .clickSeeAll("genre:drama")
             .assertGenreShowsScreenDisplayed()
             .assertTitleDisplayed("Drama")
+            .assertShowDisplayed(showId = breakingBadTmdbId, text = "Breaking Bad, 2008")
             .pressBack()
 
         sectionBrowseRobot

@@ -23,4 +23,5 @@ public data class GenreShow(
     val title: String,
     val posterImageUrl: String?,
     val inLibrary: Boolean,
+    val year: String?,
 )

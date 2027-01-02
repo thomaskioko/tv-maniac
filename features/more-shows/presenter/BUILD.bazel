@@ -16,6 +16,7 @@ kmp_module(
         "//domain/start-watching",
         "//features/more-shows/nav",
         "//features/show-details/nav",
+        "//i18n/api",
         "//navigation/api",
     ],
     maven_deps = [

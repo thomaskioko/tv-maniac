@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.data.popularshows.implementation
 
+import androidx.paging.PagingSource
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.data.popularshows.api.PopularShowsDao
@@ -9,7 +10,9 @@ import com.thomaskioko.tvmaniac.db.PageId
 import com.thomaskioko.tvmaniac.db.Popular_shows
 import com.thomaskioko.tvmaniac.db.ShowId
 import com.thomaskioko.tvmaniac.db.TmdbId
+import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -366,6 +369,15 @@ internal class DefaultPopularShowsDaoTest : BaseDatabaseTest() {
             show.backdropPath shouldBe "/backdrop1.jpg"
             cancelAndConsumeRemainingEvents()
         }
+    }
+
+    @Test
+    fun `should read the year of each show given a page of the full list`() = runTest(testDispatcher) {
+        val page = dao.getPagedPopularShows()
+            .load(PagingSource.LoadParams.Refresh(key = null, loadSize = 20, placeholdersEnabled = false))
+            .shouldBeInstanceOf<PagingSource.LoadResult.Page<Int, ShowEntity>>()
+
+        page.data.associate { it.showId to it.year } shouldBe mapOf(1L to "2023-01-01", 2L to "2023-02-01")
     }
 
     private fun addShow(showId: Long, name: String, posterPath: String): Id<ShowId> {

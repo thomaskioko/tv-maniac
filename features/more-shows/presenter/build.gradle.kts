@@ -20,6 +20,7 @@ kotlin {
                 api(projects.data.upcomingshows.api)
                 api(projects.domain.startWatching)
                 api(projects.features.moreShows.nav)
+                api(projects.i18n.api)
 
                 api(libs.kotlinx.collections)
 
@@ -39,6 +40,7 @@ kotlin {
                 implementation(projects.data.trendingshows.testing)
                 implementation(projects.data.upcomingshows.testing)
                 implementation(projects.data.watchproviders.testing)
+                implementation(projects.i18n.testing)
             }
         }
     }

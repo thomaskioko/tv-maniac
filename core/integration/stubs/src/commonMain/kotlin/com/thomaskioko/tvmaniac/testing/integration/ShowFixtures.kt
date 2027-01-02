@@ -270,7 +270,8 @@ private fun rewriteRootId(template: String, id: Long): String {
 
 private fun rewriteTmdbShowDetails(template: String, show: ShowFixture): String {
     val obj = Json.parseToJsonElement(rewriteTmdbSeasonIdsFor(template, show.tmdbId)).jsonObject
-    return Json.encodeToString(JsonObject.serializer(), JsonObject(obj + ("name" to JsonPrimitive(show.title))))
+    val details = mapOf("name" to JsonPrimitive(show.title), "first_air_date" to JsonPrimitive("${show.year}-01-01"))
+    return Json.encodeToString(JsonObject.serializer(), JsonObject(obj + details))
 }
 
 private fun rewriteTmdbSeasonDetailIds(template: String, show: ShowFixture): String {

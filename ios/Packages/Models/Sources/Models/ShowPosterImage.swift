@@ -9,16 +9,19 @@ public struct ShowPosterImage: Identifiable, Equatable {
     public let title: String
     public let posterUrl: String?
     public let inLibrary: Bool
+    public let year: String?
 
     public init(
         showId: Int64,
         title: String,
         posterUrl: String?,
-        inLibrary: Bool = false
+        inLibrary: Bool = false,
+        year: String? = nil
     ) {
         self.showId = showId
         self.title = title
         self.posterUrl = posterUrl
         self.inLibrary = inLibrary
+        self.year = year
     }
 }

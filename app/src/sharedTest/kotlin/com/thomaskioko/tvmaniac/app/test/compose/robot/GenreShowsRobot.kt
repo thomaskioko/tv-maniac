@@ -5,6 +5,9 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
 import com.thomaskioko.tvmaniac.testtags.genreshows.GenreShowsTestTags
 
@@ -27,6 +30,12 @@ internal class GenreShowsRobot(composeUi: ComposeUiTest) : BaseRobot<GenreShowsR
 
     fun assertAnyShowCardDisplayed() = apply {
         awaitMatcherAtLeastOne(matcher = showCardPrefixMatcher())
+    }
+
+    fun assertShowDisplayed(showId: Long, text: String) = apply {
+        val card = hasTestTag(GenreShowsTestTags.showCard(showId)) and hasContentDescription(text)
+        awaitMatcherAtLeastOne(card)
+        composeUi.onNode(card).assertIsDisplayed()
     }
 
     fun clickFirstShowCard(): ShowDetailsRobot {

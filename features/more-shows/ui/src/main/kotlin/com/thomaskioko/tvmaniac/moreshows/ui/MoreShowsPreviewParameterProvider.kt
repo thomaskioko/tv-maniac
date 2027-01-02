@@ -8,10 +8,12 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.flowOf
 
-public val showList: PersistentList<TvShow> = List(6) {
+public val showList: PersistentList<TvShow> = List(6) { index ->
     TvShow(
+        showId = index + 1L,
         title = "Loki",
         posterImageUrl = "/kEl2t3OhXc3Zb9FBh1AuYzRTgZp.jpg",
+        year = "202$index".takeIf { index > 0 },
     )
 }
     .toPersistentList()

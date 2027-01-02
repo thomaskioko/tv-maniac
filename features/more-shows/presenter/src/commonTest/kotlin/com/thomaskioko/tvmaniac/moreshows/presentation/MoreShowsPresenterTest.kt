@@ -26,10 +26,17 @@ import com.thomaskioko.tvmaniac.domain.showdetails.SyncShowMetadataInteractor
 import com.thomaskioko.tvmaniac.domain.startwatching.SyncStartWatchingInteractor
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
+import com.thomaskioko.tvmaniac.i18n.StringResourceKey
+import com.thomaskioko.tvmaniac.i18n.api.Localizer
+import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
+import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
 import com.thomaskioko.tvmaniac.navigation.testing.NoOpNavigator
 import com.thomaskioko.tvmaniac.seasondetails.testing.FakeSeasonDetailsRepository
 import com.thomaskioko.tvmaniac.shows.api.model.Category.POPULAR
 import com.thomaskioko.tvmaniac.shows.api.model.Category.START_WATCHING
+import com.thomaskioko.tvmaniac.shows.api.model.Category.TOP_RATED
+import com.thomaskioko.tvmaniac.shows.api.model.Category.TRENDING_TODAY
+import com.thomaskioko.tvmaniac.shows.api.model.Category.UPCOMING
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingShow
 import com.thomaskioko.tvmaniac.startwatching.testing.FakeStartWatchingRepository
@@ -49,7 +56,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-class MoreShowsPresenterTest {
+class MoreShowsPresenterTest : BaseLocalizerTest() {
 
     private val testDispatcher = StandardTestDispatcher()
     private val dispatchers = AppCoroutineDispatchers(
@@ -65,6 +72,7 @@ class MoreShowsPresenterTest {
     private val topRatedShowsRepository = FakeTopRatedShowsRepository()
     private val startWatchingRepository = FakeStartWatchingRepository()
     private val logger = FakeLogger()
+    private val localizer = FakeLocalizer()
 
     @BeforeTest
     fun before() {
@@ -112,11 +120,41 @@ class MoreShowsPresenterTest {
             testDispatcher.scheduler.advanceUntilIdle()
             val state = expectMostRecentItem()
 
-            state.categoryTitle shouldBe "Start Watching"
+            state.categoryTitle shouldBe localizer.getString(StringResourceKey.LabelStartWatching)
             state.items.map { it.title } shouldBe listOf("Show 1", "Show 2")
             state.items.map { it.showId } shouldBe listOf(1L, 2L)
+            state.items.map { it.year } shouldBe listOf("2024", "2024")
             state.hasNextPage shouldBe false
         }
+    }
+
+    @Test
+    fun `should show the title that Discover uses given each category`() = runTest {
+        val expectedTitles = mapOf(
+            POPULAR to StringResourceKey.LabelDiscoverPopular,
+            UPCOMING to StringResourceKey.LabelDiscoverUpcoming,
+            TRENDING_TODAY to StringResourceKey.LabelDiscoverTrendingToday,
+            TOP_RATED to StringResourceKey.LabelDiscoverTopRated,
+            START_WATCHING to StringResourceKey.LabelStartWatching,
+        )
+        val presenters = expectedTitles.mapValues { (category, _) -> buildPresenter(categoryId = category.id, localizer = KeyLocalizer) }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        fun titles() = presenters.mapValues { (_, presenter) -> presenter.state.value.categoryTitle }
+        titles() shouldBe expectedTitles.mapValues { (_, key) -> KeyLocalizer.getString(key) }
+
+        presenters.values.forEach { it.dispatch(RefreshMoreShows) }
+        testDispatcher.scheduler.advanceUntilIdle()
+        titles() shouldBe expectedTitles.mapValues { (_, key) -> KeyLocalizer.getString(key) }
+    }
+
+    @Test
+    fun `should show the year of a show given it is a number`() = runTest {
+        popularShowsRepository.setPagedShows(PagingData.from(storedYears.map { show(id = 1).copy(year = it) }))
+        val presenter = buildPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.items.map { it.year } shouldBe listOf("2024", null, null, null)
     }
 
     @Test
@@ -287,6 +325,8 @@ class MoreShowsPresenterTest {
         presenter.state.value.items.map { it.showId } shouldBe listOf(1L)
     }
 
+    private val storedYears = listOf("2024", null, "--", "TBA")
+
     private fun show(id: Long) = ShowEntity(
         showId = id,
         tmdbId = id,
@@ -430,6 +470,7 @@ class MoreShowsPresenterTest {
     private fun buildPresenter(
         categoryId: Long = POPULAR.id,
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
+        localizer: Localizer = this.localizer,
     ): MoreShowsPresenter = MoreShowsPresenter(
         componentContext = DefaultComponentContext(lifecycle = lifecycle),
         categoryId = categoryId,
@@ -453,8 +494,13 @@ class MoreShowsPresenterTest {
             logger = logger,
         ),
         errorToStringMapper = ErrorToStringMapper { throwable, _ -> "mapped:${throwable.message}" },
+        localizer = localizer,
         logger = logger,
     ).also { lifecycle.resume() }
+
+    private object KeyLocalizer : Localizer by FakeLocalizer() {
+        override fun getString(key: StringResourceKey): String = "key:$key"
+    }
 
     private class OffsetSource(private val shows: List<ShowEntity>) : PagingSource<Int, ShowEntity>() {
         override fun getRefreshKey(state: PagingState<Int, ShowEntity>): Int? = null

@@ -365,6 +365,15 @@ internal class DefaultTrendingShowsDaoTest : BaseDatabaseTest() {
         }
     }
 
+    @Test
+    fun `should read the year of each show given a page of the full list`() = runTest(testDispatcher) {
+        val page = dao.getPagedTrendingShows()
+            .load(PagingSource.LoadParams.Refresh(key = null, loadSize = 20, placeholdersEnabled = false))
+            .shouldBeInstanceOf<PagingSource.LoadResult.Page<Int, ShowEntity>>()
+
+        page.data.associate { it.showId to it.year } shouldBe mapOf(1L to "2023-01-01", 2L to "2023-02-01")
+    }
+
     private fun addShow(showId: Long, name: String, posterPath: String, ratings: Double = 9.0, votes: Long = 300): Id<ShowId> {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(showId),

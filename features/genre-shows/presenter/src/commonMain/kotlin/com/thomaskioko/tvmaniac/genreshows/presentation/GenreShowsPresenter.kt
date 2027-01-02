@@ -180,6 +180,7 @@ public class GenreShowsPresenter internal constructor(
                 title = show.title,
                 posterImageUrl = show.posterPath,
                 inLibrary = show.inLibrary,
+                year = show.year?.takeIf { it.toIntOrNull() != null },
             )
         }
     }

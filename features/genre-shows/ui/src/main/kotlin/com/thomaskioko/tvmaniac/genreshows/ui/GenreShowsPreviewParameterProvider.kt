@@ -17,6 +17,7 @@ public val genreShowList: List<GenreShow> = List(6) { index ->
         title = "Loki",
         posterImageUrl = "/kEl2t3OhXc3Zb9FBh1AuYzRTgZp.jpg",
         inLibrary = index % 2 == 0,
+        year = "202$index".takeIf { index > 0 },
     )
 }
 
