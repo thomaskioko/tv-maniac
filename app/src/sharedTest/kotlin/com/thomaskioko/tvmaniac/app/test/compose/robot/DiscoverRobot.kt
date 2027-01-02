@@ -1,5 +1,7 @@
 package com.thomaskioko.tvmaniac.app.test.compose.robot
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -50,7 +52,10 @@ internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot<DiscoverRobot
 
     fun assertUpcomingShowStartDateDisplayed(showId: Long) = apply {
         val card = hasTestTag(DiscoverTestTags.showCard(DiscoverTestTags.ROW_KEY_UPCOMING, showId))
-        awaitMatcherAtLeastOne(card and hasContentDescription("Starts ", substring = true))
+        val startDate = SemanticsMatcher("speaks a start date") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { START_DATE in it }
+        }
+        awaitMatcherAtLeastOne(card and startDate)
     }
 
     fun assertUpNextCardDisplayed(traktId: Long) = apply {
@@ -192,5 +197,9 @@ internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot<DiscoverRobot
     private fun upNextRowHasCard(cardTag: String): Boolean {
         if (fetchNodesSafely(matcher = upNextRow, useUnmergedTree = false).isNullOrEmpty()) return false
         return runCatching { composeUi.onNode(upNextRow).performScrollToNode(hasTestTag(cardTag)) }.isSuccess
+    }
+
+    private companion object {
+        private val START_DATE = Regex("Starts [A-Z][a-z]{2} \\d{1,2}(,|$)")
     }
 }

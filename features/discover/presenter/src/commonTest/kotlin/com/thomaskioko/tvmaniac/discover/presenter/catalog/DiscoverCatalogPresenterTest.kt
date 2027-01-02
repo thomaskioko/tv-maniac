@@ -236,6 +236,22 @@ class DiscoverCatalogPresenterTest : BaseLocalizerTest() {
         }
     }
 
+    @Test
+    fun `should show no start date given a date that does not exist`() = runTest {
+        upcomingShowsRepository.setUpcomingShows(listOf(showList().first().copy(firstAirDate = "2027-02-30")))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            var state = awaitItem()
+            while (state.upcomingShows.isEmpty()) {
+                state = awaitItem()
+            }
+
+            state.upcomingShows.map { it.date } shouldBe listOf(null)
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
     private fun buildPresenter(
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
         navigator: Navigator = NoOpNavigator(),

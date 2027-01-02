@@ -14,5 +14,6 @@ internal class AppStartFlowTest : BaseAppFlowTest() {
     fun givenShowThatStartsToday_whenAppStarts_thenUpcomingRowShowsIt() = runAppFlowTest {
         discoverRobot.assertUpcomingShowDisplayed(showId = 60059L)
             .assertUpcomingShowStartDateDisplayed(showId = 60059L)
+            .assertTextDisplayed("Coming Soon")
     }
 }

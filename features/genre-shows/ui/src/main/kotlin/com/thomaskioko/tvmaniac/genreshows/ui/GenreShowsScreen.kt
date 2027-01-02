@@ -166,7 +166,7 @@ internal fun GridContent(
                             .animateItem()
                             .fillMaxWidth()
                             .testTag(GenreShowsTestTags.showCard(show.showId)),
-                        date = show.year,
+                        year = show.year,
                         imageWidth = Dp.Unspecified,
                         isInLibrary = show.inLibrary,
                     )

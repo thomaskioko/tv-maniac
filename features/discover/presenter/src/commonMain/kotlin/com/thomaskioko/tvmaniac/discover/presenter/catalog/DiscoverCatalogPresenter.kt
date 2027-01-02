@@ -151,11 +151,13 @@ public class DiscoverCatalogPresenter internal constructor(
         latestLoadMessages.value.clearMessagesLike(id, shown)
     }
 
-    private fun formatStartDate(isoDate: String): String = formatterUtil.formatLocalizedDate(
-        epochMillis = LocalDate.parse(isoDate).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
-        skeleton = START_DATE_SKELETON,
-        languageTag = localizer.getString(StringResourceKey.LanguageTag),
-    )
+    private fun formatStartDate(isoDate: String): String? = LocalDate.Formats.ISO.parseOrNull(isoDate)?.let { date ->
+        formatterUtil.formatLocalizedDate(
+            epochMillis = date.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+            skeleton = START_DATE_SKELETON,
+            languageTag = localizer.getString(StringResourceKey.LanguageTag),
+        )
+    }
 
     private fun observeAuthState() {
         coroutineScope.launch {

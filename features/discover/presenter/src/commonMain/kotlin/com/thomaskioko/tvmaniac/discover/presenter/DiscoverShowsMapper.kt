@@ -13,7 +13,7 @@ internal fun List<ShowEntity>?.toShowList(): ImmutableList<DiscoverShow> =
         ?.toImmutableList()
         ?: persistentListOf()
 
-internal fun List<ShowEntity>?.toUpcomingShowList(formatStartDate: (String) -> String): ImmutableList<DiscoverShow> =
+internal fun List<ShowEntity>?.toUpcomingShowList(formatStartDate: (String) -> String?): ImmutableList<DiscoverShow> =
     this?.map { it.toDiscoverShow(date = it.firstAirDate?.let(formatStartDate)) }
         ?.toImmutableList()
         ?: persistentListOf()
