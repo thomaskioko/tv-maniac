@@ -15,7 +15,7 @@ dependencies {
 
     implementation(libs.androidx.compose.material.icons)
     implementation(libs.androidx.compose.material.icons.core)
+    implementation(libs.coroutines.core)
     implementation(libs.moko.resources)
-    testImplementation(projects.core.theme.api)
     testImplementation(libs.androidx.activity.base)
 }

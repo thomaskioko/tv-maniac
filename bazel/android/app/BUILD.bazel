@@ -11014,6 +11014,7 @@ kmp_ksp(
         "@android_app_maven//:dev_zacsweers_metro_runtime_jvm",
         "@android_app_maven//:io_github_thomaskioko_gradle_plugins_codegen_annotations_jvm",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_collections_immutable_jvm",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
         "@rules_kmp//kotlin/toolchains:compiler_stdlib",
     ],
     visibility = ["//visibility:private"],
@@ -11074,6 +11075,7 @@ kmp_library(
         "@android_app_maven//:io_github_thomaskioko_gradle_plugins_codegen_annotations_jvm",
         "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_collections_immutable_jvm",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
     ]},
 )
 

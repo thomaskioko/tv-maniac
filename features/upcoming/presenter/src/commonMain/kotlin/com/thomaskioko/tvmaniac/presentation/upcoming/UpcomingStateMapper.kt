@@ -25,7 +25,7 @@ internal class UpcomingStateMapper(
     private val languageTag: String
         get() = localizer.getString(StringResourceKey.LanguageTag)
 
-    fun toGroups(groups: List<NextAiringGroup>): ImmutableList<UpcomingGroup> = groups.map { group ->
+    internal fun toGroups(groups: List<NextAiringGroup>): ImmutableList<UpcomingGroup> = groups.map { group ->
         UpcomingGroup(
             title = group.period.title(),
             shows = group.shows.map { it.toUiModel() }.toImmutableList(),

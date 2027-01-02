@@ -36,11 +36,19 @@ class UpcomingScreenshotTest {
     fun upcomingScreenEmpty() = capture("UpcomingScreenEmpty", UpcomingState(isLoading = false))
 
     @Test
-    fun upcomingScreenGermanLargeText() = capture("UpcomingScreenGermanLargeText", germanState, fontScale = 1.5f)
+    fun upcomingScreenLoading() = capture("UpcomingScreenLoading", UpcomingState())
 
-    private fun capture(name: String, state: UpcomingState, fontScale: Float = 1f) {
+    @Test
+    fun upcomingScreenGermanLargeTextSmallPhone() = capture(
+        name = "UpcomingScreenGermanLargeTextSmallPhone",
+        state = germanState,
+        densityScale = SMALL_PHONE_DENSITY_SCALE,
+        fontScale = 1.5f,
+    )
+
+    private fun capture(name: String, state: UpcomingState, densityScale: Float = 1f, fontScale: Float = 1f) {
         composeTestRule.captureMultiDevice(name) {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+            CompositionLocalProvider(LocalDensity provides Density(density = LocalDensity.current.density * densityScale, fontScale = fontScale)) {
                 TvManiacBackground {
                     UpcomingScreen(state = state, onAction = {})
                 }
@@ -54,26 +62,41 @@ class UpcomingScreenshotTest {
             UpcomingGroup(
                 title = "This Week",
                 shows = persistentListOf(
-                    show(1, "Severance", "S03E01 · Sat, Jan 2 · 21:00", null, "Today"),
-                    show(2, "The Last of Us", "S03E02 · Sun, Jan 3", null, "Tomorrow"),
+                    show(showId = 1, showName = "Severance", episodeText = "S03E01 · Sat, Jan 2 · 21:00", daysNumber = null, daysText = "Today"),
+                    show(showId = 2, showName = "The Last of Us", episodeText = "S03E02 · Sun, Jan 3", daysNumber = null, daysText = "Tomorrow"),
                 ),
             ),
             UpcomingGroup(
                 title = "January",
                 shows = persistentListOf(
-                    show(3, "3 Body Problem", "S02E01 - E06 · Thu, Jan 14 · 09:00", "12", "days"),
-                    show(4, "The Lord of the Rings: The Rings of Power", "S03E01 · Fri, Jan 22", "20", "days"),
+                    show(showId = 3, showName = "3 Body Problem", episodeText = "S02E01 - E06 · Thu, Jan 14 · 09:00", daysNumber = "12", daysText = "days"),
+                    show(showId = 4, showName = "The Lord of the Rings: The Rings of Power", episodeText = "S03E01 · Fri, Jan 22", daysNumber = "20", daysText = "days"),
                 ),
             ),
-            UpcomingGroup(title = "January 2028", shows = persistentListOf(show(5, "Andor", "S03E01 · Mon, Jan 3", "366", "days"))),
+            UpcomingGroup(
+                title = "January 2028",
+                shows = persistentListOf(
+                    show(showId = 5, showName = "Andor", episodeText = "S03E01 · Mon, Jan 3", daysNumber = "366", daysText = "days"),
+                ),
+            ),
         ),
     )
 
     private val germanState = UpcomingState(
         isLoading = false,
         groups = persistentListOf(
-            UpcomingGroup(title = "Diese Woche", shows = persistentListOf(show(1, "Severance", "S03E01 · So., 3. Jan. · 21:00", null, "Morgen"))),
-            UpcomingGroup(title = "Januar", shows = persistentListOf(show(2, "3 Body Problem", "S02E01 - E06 · Do., 14. Jan. · 09:00", "12", "Tage"))),
+            UpcomingGroup(
+                title = "Diese Woche",
+                shows = persistentListOf(
+                    show(showId = 1, showName = "Severance", episodeText = "S03E01 · So., 3. Jan. · 21:00", daysNumber = null, daysText = "Morgen"),
+                ),
+            ),
+            UpcomingGroup(
+                title = "Januar",
+                shows = persistentListOf(
+                    show(showId = 2, showName = "3 Body Problem", episodeText = "S02E01 - E06 · Do., 14. Jan. · 09:00", daysNumber = "12", daysText = "Tage"),
+                ),
+            ),
         ),
     )
 
@@ -86,4 +109,8 @@ class UpcomingScreenshotTest {
         daysText = daysText,
         contentDescription = showName,
     )
+
+    private companion object {
+        private const val SMALL_PHONE_DENSITY_SCALE = 1.28f
+    }
 }

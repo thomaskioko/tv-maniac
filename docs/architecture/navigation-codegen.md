@@ -154,16 +154,18 @@ public class DefaultUpNextPageFactory internal constructor(
 public class ProgressPresenter(
     componentContext: ComponentContext,
     upNextPageFactory: UpNextPageFactory,
+    upcomingPageFactory: UpcomingPageFactory,
     calendarPageFactory: CalendarPageFactory,
 ) : ComponentContext by componentContext {
     public val upNext: ProgressPage = upNextPageFactory.create(childContext(key = "UpNext"))
+    public val upcoming: ProgressPage = upcomingPageFactory.create(childContext(key = "Upcoming"))
     public val calendar: ProgressPage = calendarPageFactory.create(childContext(key = "Calendar"))
 }
 ```
 
-The parent does not see the child presenter types. The page contract (`ProgressPage`) and the page factories (`UpNextPageFactory`, `CalendarPageFactory`) live in the parent's `nav` module, each child presenter implements the contract, and each child module binds its factory to its generated child graph. The parent presenter therefore uses no presenter module of another feature.
+The parent does not see the child presenter types. The page contract (`ProgressPage`) and the page factories (`UpNextPageFactory`, `UpcomingPageFactory`, `CalendarPageFactory`) live in the parent's `nav` module, each child presenter implements the contract, and each child module binds its factory to its generated child graph. The parent presenter therefore uses no presenter module of another feature.
 
-The factory function name embeds the base name (`createUpNextGraph`, `createCalendarGraph`) so two child graphs contributing to the same `parentScope` do not collide.
+The factory function name embeds the base name (`createUpNextGraph`, `createUpcomingGraph`, `createCalendarGraph`) so child graphs contributing to the same `parentScope` do not collide.
 
 A presenter can carry `@ChildPresenter` and `@NavDestination` together. The real `UpNextPresenter` does: the Up Next tab embeds it as a child, and `UpNextRoute` opens it as a stack screen from Discover. Code generation then emits `UpNextChildGraph` and `UpNextScreenGraph`.
 

@@ -173,7 +173,7 @@ private fun UpcomingShowRow(
                     .aspectRatio(ImageType.Poster.aspect)
                     .clip(RoundedCornerShape(LocalPosterCornerRadius.current)),
             ) {
-                PosterPlaceholder(imageSize = 20.dp, title = show.showName, titleStyle = MaterialTheme.typography.labelSmall)
+                PosterPlaceholder(imageSize = 20.dp)
                 AsyncImageComposable(
                     model = show.posterUrl,
                     contentDescription = null,
@@ -247,13 +247,29 @@ private class UpcomingStatePreviewParameterProvider : PreviewParameterProvider<U
                 UpcomingGroup(
                     title = "This Week",
                     shows = persistentListOf(
-                        UpcomingShowUiModel(1, "Severance", null, "S03E01 · Fri, Jan 15 · 03:00", null, "Tomorrow", "Severance"),
+                        UpcomingShowUiModel(
+                            showId = 1,
+                            showName = "Severance",
+                            posterUrl = null,
+                            episodeText = "S03E01 · Fri, Jan 15 · 03:00",
+                            daysNumber = null,
+                            daysText = "Tomorrow",
+                            contentDescription = "Severance",
+                        ),
                     ),
                 ),
                 UpcomingGroup(
                     title = "February",
                     shows = persistentListOf(
-                        UpcomingShowUiModel(2, "3 Body Problem", null, "S02E01 - E06 · Thu, Feb 4", "21", "days", "3 Body Problem"),
+                        UpcomingShowUiModel(
+                            showId = 2,
+                            showName = "3 Body Problem",
+                            posterUrl = null,
+                            episodeText = "S02E01 - E06 · Thu, Feb 4",
+                            daysNumber = "21",
+                            daysText = "days",
+                            contentDescription = "3 Body Problem",
+                        ),
                     ),
                 ),
             ),
