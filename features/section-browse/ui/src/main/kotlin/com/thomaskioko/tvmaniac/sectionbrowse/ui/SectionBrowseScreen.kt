@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.sectionbrowse.ui
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.MutatorMutex
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -377,8 +378,10 @@ private class ChipSelection(
         tappedId = null
     }
 
-    fun clearRemoved() {
-        if (tappedId?.let(::indexOf) == -1) clear()
+    suspend fun clearRemoved() {
+        if (tappedId?.let(::indexOf) != -1) return
+        clear()
+        if (isScrolling) listState.stopScroll()
     }
 
     suspend fun select(id: String) {

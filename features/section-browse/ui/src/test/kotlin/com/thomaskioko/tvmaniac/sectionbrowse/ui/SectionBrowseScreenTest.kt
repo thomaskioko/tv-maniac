@@ -143,6 +143,23 @@ class SectionBrowseScreenTest {
     }
 
     @Test
+    fun `should stop the scroll given the tapped row is removed during it`() {
+        val state = mutableStateOf(manyRows)
+        showScreen(state)
+        scrollToChip("genre:8")
+        composeTestRule.mainClock.autoAdvance = false
+
+        chip("genre:8").performClick()
+        repeat(FRAMES) { composeTestRule.mainClock.advanceTimeByFrame() }
+        state.value = manyRows.without("genre:8")
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        row("genre:9").assertDoesNotExist()
+        row("genre:7").assertDoesNotExist()
+    }
+
+    @Test
     fun `should select the chip of the top row given the tapped row is removed`() {
         val state = mutableStateOf(manyRows)
         showScreen(state)
@@ -223,16 +240,16 @@ class SectionBrowseScreenTest {
     fun `should read a card as one button and open its show given a tap`() {
         showScreen(sectionBrowseContentState)
 
-        composeTestRule.onNodeWithTag(SectionBrowseTestTags.showCard("all", 1L))
-            .assertContentDescriptionEquals("Loki, Score 8.2")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .performClick()
-        composeTestRule.onNodeWithTag(SectionBrowseTestTags.showCard("all", 2L))
-            .assertContentDescriptionEquals("Star Wars: Maul - Shadow Lord, Score 7.5, In your library")
-            .onChildren()
-            .assertCountEquals(0)
+        val cards = mapOf(1L to "Loki, Score 8.2", 2L to "Star Wars: Maul - Shadow Lord, Score 7.5, In your library")
+        cards.forEach { (showId, text) ->
+            val card = composeTestRule.onNodeWithTag(SectionBrowseTestTags.showCard("all", showId))
+            card.assertContentDescriptionEquals(text)
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                .performClick()
+            card.onChildren().assertCountEquals(0)
+        }
 
-        actions shouldContain SectionShowClicked(1L)
+        actions.filterIsInstance<SectionShowClicked>() shouldBe listOf(SectionShowClicked(1L), SectionShowClicked(2L))
     }
 
     @Test
