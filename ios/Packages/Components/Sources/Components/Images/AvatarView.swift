@@ -52,7 +52,7 @@ public struct AvatarView: View {
         AvatarView(
             avatarUrl: nil,
             size: 64,
-            borderColor: .accentColor,
+            borderColor: TvManiacColorScheme.light.accent,
             borderWidth: 3
         )
     }

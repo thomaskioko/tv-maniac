@@ -1,8 +1,6 @@
 import DesignSystem
 import SwiftUI
 
-/// Visual variant for ``TvManiacBanner``. Owns its own color palette so it can evolve
-/// independently from toast / snackbar styling.
 public enum BannerStyle {
     case error
     case warning
