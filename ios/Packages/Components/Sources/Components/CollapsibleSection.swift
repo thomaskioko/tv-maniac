@@ -38,7 +38,7 @@ public struct CollapsibleSection<Content: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(.easeInOut(duration: 0.2), value: collapsed)
+        .animation(.easeInOut(duration: TvManiacMotion.medium), value: collapsed)
     }
 
     private var header: some View {
@@ -72,7 +72,7 @@ public struct CollapsibleSection<Content: View>: View {
                 .frame(width: DimensionConstants.toggleSize, height: DimensionConstants.toggleSize)
                 .overlay(
                     Circle()
-                        .stroke(theme.colors.onSurfaceVariant.opacity(0.5), lineWidth: 1)
+                        .stroke(theme.colors.onSurfaceVariant.opacity(TvManiacOpacity.half), lineWidth: TvManiacBorder.regular)
                 )
                 .contentShape(Circle())
                 .onTapGesture { collapsed.toggle() }
@@ -82,7 +82,7 @@ public struct CollapsibleSection<Content: View>: View {
 }
 
 private enum DimensionConstants {
-    static let toggleSize: CGFloat = 24
+    static let toggleSize: CGFloat = TvManiacIconSize.large
 }
 
 #Preview {

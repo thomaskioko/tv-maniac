@@ -51,7 +51,7 @@ public struct StatsCardItem<Content: View>: View {
             .scaledToFit()
             .frame(width: 15, height: 15)
             .foregroundStyle(.appAccent)
-            .frame(width: 36, height: 36)
+            .frame(width: TvManiacControlSize.medium, height: TvManiacControlSize.medium)
             .background(theme.colors.accent.opacity(0.15))
             .clipShape(Circle())
     }

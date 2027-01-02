@@ -40,7 +40,7 @@ public struct BackdropPosterCard: View {
         .overlay(alignment: .bottom) {
             ZStack(alignment: .bottomLeading) {
                 LinearGradient(
-                    colors: [.clear, theme.colors.surface.opacity(0.7)],
+                    colors: [.clear, theme.colors.surface.opacity(TvManiacOpacity.muted)],
                     startPoint: .top,
                     endPoint: .bottom
                 )

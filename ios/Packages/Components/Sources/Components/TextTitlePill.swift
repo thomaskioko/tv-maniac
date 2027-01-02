@@ -38,7 +38,7 @@ public struct TextTitlePill: View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: theme.shapes.large)
-                    .stroke(.appOnSurface, lineWidth: 1)
+                    .stroke(.appOnSurface, lineWidth: TvManiacBorder.regular)
             )
         }
         .buttonStyle(.plain)

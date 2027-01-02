@@ -35,15 +35,15 @@ public struct ThemePreviewSwatch: View {
                 ZStack(alignment: .bottomTrailing) {
                     if isSystemTheme {
                         SystemThemeSwatch(isSelected: isSelected)
-                            .frame(width: 56, height: 56)
+                            .frame(width: TvManiacControlSize.large, height: TvManiacControlSize.large)
                     } else {
                         Circle()
                             .fill(backgroundColor)
-                            .frame(width: 56, height: 56)
+                            .frame(width: TvManiacControlSize.large, height: TvManiacControlSize.large)
                             .overlay(
                                 Circle()
                                     .fill(accentColor)
-                                    .frame(width: 24, height: 24)
+                                    .frame(width: TvManiacIconSize.large, height: TvManiacIconSize.large)
                             )
                             .overlay(
                                 Circle()
@@ -57,7 +57,7 @@ public struct ThemePreviewSwatch: View {
                     if isSelected {
                         Circle()
                             .fill(isSystemTheme ? theme.colors.accent : accentColor)
-                            .frame(width: 20, height: 20)
+                            .frame(width: TvManiacIconSize.medium, height: TvManiacIconSize.medium)
                             .overlay(
                                 Image(systemName: "checkmark")
                                     .textStyle(theme.typography.labelMedium)

@@ -99,7 +99,7 @@ public struct YoutubeItemView: View {
                     alignment: .center
                 )
                 .symbolRenderingMode(.palette)
-                .foregroundStyle(.appOnScrim, .appScrim.opacity(0.5))
+                .foregroundStyle(.appOnScrim, .appScrim.opacity(TvManiacOpacity.half))
                 .scaledToFit()
                 .imageScale(.medium)
                 .padding(theme.spacing.medium)

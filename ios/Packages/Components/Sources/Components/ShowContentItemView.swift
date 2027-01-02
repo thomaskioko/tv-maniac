@@ -40,13 +40,13 @@ public struct ShowContentItemView: View {
         )
         .overlay(nameOverlay)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius ?? theme.shapes.small, style: .continuous))
-        .appShadow(shadowToken ?? theme.shadows.small, color: theme.colors.surfaceVariant.opacity(0.3))
+        .appShadow(shadowToken ?? theme.shadows.small, color: theme.colors.surfaceVariant.opacity(TvManiacOpacity.light))
     }
 
     private var nameOverlay: some View {
         ZStack(alignment: .bottom) {
             LinearGradient(
-                colors: [.clear, theme.colors.scrim.opacity(0.7)],
+                colors: [.clear, theme.colors.scrim.opacity(TvManiacOpacity.muted)],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -82,7 +82,7 @@ private struct MetallicTitleView: View {
                         .foregroundStyle(
                             .linearGradient(
                                 colors: [
-                                    theme.colors.onScrim.opacity(0.7),
+                                    theme.colors.onScrim.opacity(TvManiacOpacity.muted),
                                     .clear,
                                 ],
                                 startPoint: .topLeading,

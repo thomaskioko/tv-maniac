@@ -28,7 +28,7 @@ public struct SegmentedProgressBar: View {
                         progress: progress,
                         height: height,
                         accentColor: theme.colors.secondary,
-                        trackColor: theme.colors.secondary.opacity(0.3)
+                        trackColor: theme.colors.secondary.opacity(TvManiacOpacity.light)
                     )
                 }
             }

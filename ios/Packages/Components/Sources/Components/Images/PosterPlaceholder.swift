@@ -34,13 +34,13 @@ public struct PosterPlaceholder: View {
                 Image(systemName: icon)
                     .textStyle(theme.typography.titleLarge)
                     .fontWidth(.expanded)
-                    .foregroundStyle(.appOnSurfaceVariant.opacity(0.8))
+                    .foregroundStyle(.appOnSurfaceVariant.opacity(TvManiacOpacity.strong))
                     .padding(theme.spacing.medium)
 
                 if let title {
                     Text(title)
                         .textStyle(theme.typography.bodyMedium)
-                        .foregroundStyle(.appOnSurfaceVariant.opacity(0.8))
+                        .foregroundStyle(.appOnSurfaceVariant.opacity(TvManiacOpacity.strong))
                         .lineLimit(2)
                         .multilineTextAlignment(.center)
                         .padding(.bottom, theme.spacing.medium)
