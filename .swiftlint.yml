@@ -134,7 +134,7 @@ custom_rules:
     no_uikit_system_color:
         name: "UIKit system color in view code"
         regex: 'Color\(UIColor\.|Color\(uiColor:|Color\(\.system'
-        message: "Use theme.colors.* or .app*() style modifiers instead of UIKit system colors."
+        message: "Use theme.colors.* or .app*() style modifiers instead of UIKit system colors. Add a new color to design-tokens/tokens.json."
         severity: error
 
     no_hex_color_in_views:
@@ -145,8 +145,15 @@ custom_rules:
 
     no_named_color:
         name: "Named system color"
-        included: '.*/Sources/.*'
-        regex: '(\b(Color|UIColor)|[\s(\[,:?])\.(white|black|gray|red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown)\b'
+        included: '.*/(Sources|ios/ios|TvManiacWidget)/.*'
+        regex: '(\b(Color|UIColor)|(?<!ontWeight\()(?<!weight: )(?<!weight:)(?<=[\s(\[,:?]))\.(accentColor|white|black|gray|red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown)\b'
         match_kinds: identifier
         message: "Use theme.colors.* or a color of DesignSystem. Add a new color to design-tokens/tokens.json."
+        severity: error
+
+    no_fixed_color_value:
+        name: "Fixed color value"
+        included: '.*/(Sources|ios/ios|TvManiacWidget)/.*'
+        regex: '\b(Color|UIColor)\(\s*(\.\w+,\s*)?(red|white|hue|argb):\s*-?[0-9]'
+        message: "Add the color to design-tokens/tokens.json, and read it from theme.colors."
         severity: error
