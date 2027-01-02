@@ -1,8 +1,6 @@
 package com.thomaskioko.tvmaniac.moreshows.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,15 +14,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.PullRefreshState
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -32,10 +27,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
@@ -43,14 +36,14 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.thomaskioko.tvmaniac.compose.components.LoadingIndicator
-import com.thomaskioko.tvmaniac.compose.components.PosterCard
+import com.thomaskioko.tvmaniac.compose.components.PosterCaptionCard
 import com.thomaskioko.tvmaniac.compose.components.SnackBarStyle
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
+import com.thomaskioko.tvmaniac.compose.components.TvManiacLargeTopBar
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.components.TvManiacSnackBarHost
-import com.thomaskioko.tvmaniac.compose.components.TvManiacTopBar
-import com.thomaskioko.tvmaniac.compose.theme.ImageDimens
 import com.thomaskioko.tvmaniac.compose.theme.Layout
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.moreshows.presentation.DismissErrorMessage
 import com.thomaskioko.tvmaniac.moreshows.presentation.MoreBackClicked
@@ -84,7 +77,7 @@ internal fun MoreShowsScreen(
     onAction: (MoreShowsActions) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val pagedList = state.pagingDataFlow.collectAsLazyPagingItems()
 
     val refreshState = rememberPullRefreshState(
@@ -95,35 +88,10 @@ internal fun MoreShowsScreen(
     Scaffold(
         modifier = modifier.statusBarsPadding(),
         topBar = {
-            TvManiacTopBar(
-                title = {
-                    Text(
-                        text = state.categoryTitle ?: "",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp),
-                    )
-                },
-                navigationIcon = {
-                    Image(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = null,
-                        colorFilter = ColorFilter.tint(color = MaterialTheme.colorScheme.onSurface),
-                        modifier = Modifier
-                            .clickable(onClick = { onAction(MoreBackClicked) })
-                            .padding(16.dp),
-                    )
-                },
+            TvManiacLargeTopBar(
+                title = state.categoryTitle.orEmpty(),
+                onBackClicked = { onAction(MoreBackClicked) },
                 scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
-                ),
             )
         },
     ) { contentPadding ->
@@ -166,13 +134,13 @@ internal fun GridContent(
     ) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(Layout.posterColumns),
-            verticalArrangement = Arrangement.spacedBy(ImageDimens.GridItemSpacing),
-            horizontalArrangement = Arrangement.spacedBy(ImageDimens.GridItemSpacing),
+            verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
+            contentPadding = PaddingValues(horizontal = Layout.bodyMargin),
             state = listState,
             modifier = modifier
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .padding(contentPadding)
-                .padding(horizontal = ImageDimens.GridItemSpacing)
                 .fillMaxHeight()
                 .testTag(MoreShowsTestTags.GRID_TEST_TAG),
         ) {
@@ -183,14 +151,15 @@ internal fun GridContent(
             ) { index ->
                 val show = lazyPagingItems[index]
                 show?.let {
-                    PosterCard(
+                    PosterCaptionCard(
                         imageUrl = show.posterImageUrl,
+                        title = show.title,
                         onClick = { onAction(MoreShowClicked(show.showId)) },
                         modifier = Modifier
                             .animateItem()
                             .fillMaxWidth()
                             .testTag(MoreShowsTestTags.showCard(show.showId)),
-                        title = show.title,
+                        date = show.year,
                         isInLibrary = show.inLibrary,
                     )
                 }

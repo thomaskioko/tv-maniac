@@ -1,20 +1,24 @@
 package com.thomaskioko.tvmaniac.moreshows.roborrazi
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.moreshows.presentation.MoreShowsState
 import com.thomaskioko.tvmaniac.moreshows.presentation.TvShow
 import com.thomaskioko.tvmaniac.moreshows.ui.MoreShowsScreen
 import com.thomaskioko.tvmaniac.moreshows.ui.showList
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
-import com.thomaskioko.tvmaniac.testtags.component.DesignComponentTestTags
 import com.thomaskioko.tvmaniac.testtags.moreshows.MoreShowsTestTags
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Ignore
 import org.junit.Rule
@@ -76,7 +80,7 @@ class MoreShowsScreenTest {
                         pagingDataFlow = flowOf(
                             PagingData.from(
                                 listOf(
-                                    TvShow(showId = 1, title = "Loki", inLibrary = true),
+                                    TvShow(showId = 1, title = "Loki", inLibrary = true, year = "2021"),
                                     TvShow(showId = 2, title = "Arcane"),
                                 ),
                             ),
@@ -87,9 +91,82 @@ class MoreShowsScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithTag(MoreShowsTestTags.showCard(1), useUnmergedTree = true)
-            .assert(hasAnyDescendant(hasTestTag(DesignComponentTestTags.POSTER_LIBRARY_MARK_TEST_TAG)))
-        composeTestRule.onNodeWithTag(MoreShowsTestTags.showCard(2), useUnmergedTree = true)
-            .assert(hasAnyDescendant(hasTestTag(DesignComponentTestTags.POSTER_LIBRARY_MARK_TEST_TAG)).not())
+        composeTestRule.onNodeWithTag(MoreShowsTestTags.showCard(1)).assertContentDescriptionEquals("Loki, 2021, In your library")
+        composeTestRule.onNodeWithTag(MoreShowsTestTags.showCard(2)).assertContentDescriptionEquals("Arcane")
     }
+
+    @Test
+    fun moreShowsEmptyState() {
+        composeTestRule.captureMultiDevice("MoreShowsEmptyState") {
+            TvManiacBackground {
+                MoreShowsScreen(
+                    state = MoreShowsState(
+                        categoryTitle = "Upcoming",
+                        pagingDataFlow = flowOf(PagingData.empty()),
+                    ),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun moreShowsErrorState() {
+        composeTestRule.captureMultiDevice("MoreShowsErrorState") {
+            TvManiacBackground {
+                MoreShowsScreen(
+                    state = MoreShowsState(
+                        categoryTitle = "Upcoming",
+                        errorMessage = "Couldn't load shows. Can't reach TMDB. Check your connection and try again.",
+                    ),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun moreShowsScrolledState() {
+        composeTestRule.captureMultiDevice(
+            name = "MoreShowsScrolledState",
+            beforeCapture = {
+                composeTestRule.onNodeWithTag(MoreShowsTestTags.GRID_TEST_TAG).performTouchInput { swipeUp() }
+                composeTestRule.waitForIdle()
+            },
+        ) {
+            TvManiacBackground {
+                MoreShowsScreen(
+                    state = longListState,
+                    onAction = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag(MoreShowsTestTags.GRID_TEST_TAG).assertTopPositionInRootIsEqualTo(64.dp)
+    }
+
+    @Test
+    fun moreShowsShowsThreeColumnsOnAPhone() {
+        composeTestRule.setContent {
+            TvManiacTheme {
+                MoreShowsScreen(
+                    state = longListState,
+                    onAction = {},
+                )
+            }
+        }
+
+        val tops = (1L..4L).map { showId ->
+            composeTestRule.onNodeWithTag(MoreShowsTestTags.showCard(showId)).getBoundsInRoot().top
+        }
+        tops.take(3).distinct().size shouldBe 1
+        (tops.last() > tops.first()) shouldBe true
+    }
+
+    private val longListState = MoreShowsState(
+        categoryTitle = "Upcoming",
+        pagingDataFlow = flowOf(
+            PagingData.from((1L..30L).map { TvShow(showId = it, title = "Show $it", year = "2024") }),
+        ),
+    )
 }
