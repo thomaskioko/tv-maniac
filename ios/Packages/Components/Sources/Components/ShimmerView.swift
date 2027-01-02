@@ -16,7 +16,7 @@ public struct ShimmerView: View {
     }
 
     public var body: some View {
-        let base = theme.colors.onSurface.opacity(0.08)
+        let base = theme.colors.onSurface.opacity(TvManiacOpacity.faint)
         let highlight = theme.colors.onSurface.opacity(0.20)
 
         RoundedRectangle(cornerRadius: cornerRadius)

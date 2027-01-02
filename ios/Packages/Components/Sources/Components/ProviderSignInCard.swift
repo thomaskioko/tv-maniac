@@ -34,7 +34,7 @@ public struct ProviderSignInCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: theme.shapes.large))
                 .overlay(
                     RoundedRectangle(cornerRadius: theme.shapes.large)
-                        .stroke(theme.colors.outline.opacity(0.2), lineWidth: 0.5)
+                        .stroke(theme.colors.outline.opacity(0.2), lineWidth: TvManiacBorder.thin)
                 )
         } else {
             content

@@ -28,7 +28,7 @@ struct WatchedRowOverlay: ViewModifier {
     private static let settleSeconds: TimeInterval = 0.5
 
     static func fade(reduceMotion: Bool) -> Animation? {
-        reduceMotion ? nil : .easeInOut(duration: 0.3)
+        reduceMotion ? nil : .easeInOut(duration: TvManiacMotion.slow)
     }
 
     func body(content: Content) -> some View {

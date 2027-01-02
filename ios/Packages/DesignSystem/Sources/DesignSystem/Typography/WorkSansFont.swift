@@ -12,6 +12,18 @@ public enum WorkSans: String, CaseIterable {
     case bold = "WorkSans-Bold"
     case extrabold = "WorkSans-ExtraBold"
 
+    init(weight: Int) {
+        self = switch weight {
+        case ..<200: .thin
+        case ..<400: .light
+        case ..<500: .regular
+        case ..<600: .medium
+        case ..<700: .semibold
+        case ..<800: .bold
+        default: .extrabold
+        }
+    }
+
     public var postScriptName: String {
         rawValue
     }

@@ -73,6 +73,7 @@ develocity {
 }
 
 include(
+    ":android-catalog",
     ":android-designsystem",
     ":design-tokens",
     ":features:calendar:ui",

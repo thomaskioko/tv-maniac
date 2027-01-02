@@ -5,12 +5,26 @@ public struct TvManiacTextStyle {
     public let tracking: CGFloat
     public let lineSpacing: CGFloat
     public let capHeight: CGFloat
+    public let size: CGFloat
+    public let lineHeight: CGFloat
+    public let weight: Int
 
-    public init(font: Font, tracking: CGFloat, lineSpacing: CGFloat, capHeight: CGFloat) {
+    public init(
+        font: Font,
+        tracking: CGFloat,
+        lineSpacing: CGFloat,
+        capHeight: CGFloat,
+        size: CGFloat,
+        lineHeight: CGFloat,
+        weight: Int
+    ) {
         self.font = font
         self.tracking = tracking
         self.lineSpacing = lineSpacing
         self.capHeight = capHeight
+        self.size = size
+        self.lineHeight = lineHeight
+        self.weight = weight
     }
 }
 
@@ -52,21 +66,21 @@ public struct TvManiacTypographyScheme {
 
     private static func scaledWorkSans(scale: CGFloat) -> TvManiacTypographyScheme {
         TvManiacTypographyScheme(
-            displayLarge: workSansStyle(.medium, size: 57 * scale, relativeTo: .largeTitle, tracking: -0.25, lineHeight: 64 * scale),
-            displayMedium: workSansStyle(.medium, size: 45 * scale, relativeTo: .largeTitle, tracking: 0, lineHeight: 52 * scale),
-            displaySmall: workSansStyle(.extrabold, size: 36 * scale, relativeTo: .largeTitle, tracking: 0, lineHeight: 44 * scale),
-            headlineLarge: workSansStyle(.bold, size: 32 * scale, relativeTo: .title, tracking: 0, lineHeight: 40 * scale),
-            headlineMedium: workSansStyle(.bold, size: 28 * scale, relativeTo: .title, tracking: 0, lineHeight: 36 * scale),
-            headlineSmall: workSansStyle(.bold, size: 24 * scale, relativeTo: .title2, tracking: 0, lineHeight: 32 * scale),
-            titleLarge: workSansStyle(.bold, size: 22 * scale, relativeTo: .title2, tracking: 0, lineHeight: 28 * scale),
-            titleMedium: workSansStyle(.bold, size: 16 * scale, relativeTo: .subheadline, tracking: 0.15, lineHeight: 24 * scale),
-            titleSmall: workSansStyle(.extrabold, size: 14 * scale, relativeTo: .subheadline, tracking: 0.1, lineHeight: 20 * scale),
-            bodyLarge: workSansStyle(.medium, size: 16 * scale, relativeTo: .body, tracking: 0.15, lineHeight: 24 * scale),
-            bodyMedium: workSansStyle(.medium, size: 14 * scale, relativeTo: .subheadline, tracking: 0.25, lineHeight: 20 * scale),
-            bodySmall: workSansStyle(.medium, size: 12 * scale, relativeTo: .caption, tracking: 0.4, lineHeight: 16 * scale),
-            labelLarge: workSansStyle(.semibold, size: 14 * scale, relativeTo: .footnote, tracking: 0.1, lineHeight: 20 * scale),
-            labelMedium: workSansStyle(.semibold, size: 12 * scale, relativeTo: .caption, tracking: 0.5, lineHeight: 16 * scale),
-            labelSmall: workSansStyle(.semibold, size: 11 * scale, relativeTo: .caption2, tracking: 0.5, lineHeight: 16 * scale)
+            displayLarge: workSansStyle(TypographyTokens.displayLarge, scale: scale, relativeTo: .largeTitle),
+            displayMedium: workSansStyle(TypographyTokens.displayMedium, scale: scale, relativeTo: .largeTitle),
+            displaySmall: workSansStyle(TypographyTokens.displaySmall, scale: scale, relativeTo: .largeTitle),
+            headlineLarge: workSansStyle(TypographyTokens.headlineLarge, scale: scale, relativeTo: .title),
+            headlineMedium: workSansStyle(TypographyTokens.headlineMedium, scale: scale, relativeTo: .title),
+            headlineSmall: workSansStyle(TypographyTokens.headlineSmall, scale: scale, relativeTo: .title2),
+            titleLarge: workSansStyle(TypographyTokens.titleLarge, scale: scale, relativeTo: .title2),
+            titleMedium: workSansStyle(TypographyTokens.titleMedium, scale: scale, relativeTo: .subheadline),
+            titleSmall: workSansStyle(TypographyTokens.titleSmall, scale: scale, relativeTo: .subheadline),
+            bodyLarge: workSansStyle(TypographyTokens.bodyLarge, scale: scale, relativeTo: .body),
+            bodyMedium: workSansStyle(TypographyTokens.bodyMedium, scale: scale, relativeTo: .subheadline),
+            bodySmall: workSansStyle(TypographyTokens.bodySmall, scale: scale, relativeTo: .caption),
+            labelLarge: workSansStyle(TypographyTokens.labelLarge, scale: scale, relativeTo: .footnote),
+            labelMedium: workSansStyle(TypographyTokens.labelMedium, scale: scale, relativeTo: .caption),
+            labelSmall: workSansStyle(TypographyTokens.labelSmall, scale: scale, relativeTo: .caption2)
         )
     }
 
@@ -121,17 +135,19 @@ public struct TvManiacTypographyScheme {
     }
 
     private static func workSansStyle(
-        _ weight: WorkSans,
-        size: CGFloat,
-        relativeTo textStyle: Font.TextStyle,
-        tracking: CGFloat,
-        lineHeight: CGFloat
+        _ token: TypographyToken,
+        scale: CGFloat,
+        relativeTo textStyle: Font.TextStyle
     ) -> TvManiacTextStyle {
-        TvManiacTextStyle(
-            font: .workSans(weight, size: size, relativeTo: textStyle),
-            tracking: tracking,
-            lineSpacing: max(0, lineHeight - size * 1.2),
-            capHeight: size * 0.66
+        let size = token.fontSize * scale
+        return TvManiacTextStyle(
+            font: .workSans(WorkSans(weight: token.fontWeight), size: size, relativeTo: textStyle),
+            tracking: token.letterSpacing,
+            lineSpacing: max(0, token.lineHeight * scale - size * 1.2),
+            capHeight: size * 0.66,
+            size: size,
+            lineHeight: token.lineHeight * scale,
+            weight: token.fontWeight
         )
     }
 }

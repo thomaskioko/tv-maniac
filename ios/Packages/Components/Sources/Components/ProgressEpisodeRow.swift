@@ -266,10 +266,10 @@ public struct ProgressEpisodeRow: View {
 private enum ProgressEpisodeRowConstants {
     static let posterWidth: CGFloat = 60
     static let badgeMinWidth: CGFloat = 24
-    static let badgeBorder: CGFloat = 2
+    static let badgeBorder: CGFloat = TvManiacBorder.thick
     static let progressHeight: CGFloat = 4
     static let progressMinWidth: CGFloat = 40
-    static let checkmarkSize: CGFloat = 36
+    static let checkmarkSize: CGFloat = TvManiacControlSize.medium
     static let tapTargetWidth: CGFloat = 48
     static let tapTargetHeight: CGFloat = 106
 }

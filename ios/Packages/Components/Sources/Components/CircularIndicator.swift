@@ -138,7 +138,7 @@ public struct CircularIndicator: View {
 
         if isEdgeIndicator {
             Circle()
-                .fill(theme.colors.pageIndicator.opacity(0.3))
+                .fill(theme.colors.pageIndicator.opacity(TvManiacOpacity.light))
                 .frame(width: 4, height: 4)
         } else {
             indicatorDot(for: actualIndex, isActive: isActive)
@@ -151,7 +151,7 @@ public struct CircularIndicator: View {
             ProgressIndicatorBar(progress: indicatorProgress, activeColor: theme.colors.onSurface)
         } else {
             Circle()
-                .fill(theme.colors.pageIndicator.opacity(0.5))
+                .fill(theme.colors.pageIndicator.opacity(TvManiacOpacity.half))
                 .frame(width: 6, height: 6)
         }
     }
@@ -203,7 +203,7 @@ struct ProgressIndicatorBar: View {
             let backgroundRect = CGRect(x: 0, y: 0, width: 25, height: 8)
             context.fill(
                 RoundedRectangle(cornerRadius: 4).path(in: backgroundRect),
-                with: .color(theme.colors.pageIndicator.opacity(0.5))
+                with: .color(theme.colors.pageIndicator.opacity(TvManiacOpacity.half))
             )
 
             let progressWidth = 25 * progress

@@ -59,6 +59,7 @@ for file in \
   features/home/ui/src/main/java/Home.kt \
   features/home/ui/src/test/kotlin/HomeScreenTest.kt \
   features/home/ui/src/test/screenshots/home.png \
+  android-catalog/src/main/kotlin/CatalogPage.kt \
   android-designsystem/src/main/kotlin/Poster.kt \
   design-tokens/src/main/kotlin/Themes.kt \
   android-designsystem/src/main/res/font/title.ttf \

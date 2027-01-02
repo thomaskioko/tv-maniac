@@ -126,7 +126,7 @@ public struct BadgeEpisodeRow: View {
 
             Text(episodeTitle)
                 .textStyle(theme.typography.bodySmall)
-                .foregroundStyle(.appOnSurface.opacity(0.7))
+                .foregroundStyle(.appOnSurface.opacity(TvManiacOpacity.muted))
                 .lineLimit(2)
                 .padding(.top, theme.spacing.xxSmall)
 

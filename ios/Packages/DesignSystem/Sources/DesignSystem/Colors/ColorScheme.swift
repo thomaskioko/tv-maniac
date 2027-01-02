@@ -100,27 +100,7 @@ public extension TvManiacColorScheme {
         Color(token: ColorTokens.pageIndicator)
     }
 
-    func backgroundGradient() -> [Color] {
-        [
-            background,
-            background.opacity(0.9),
-            background.opacity(0.8),
-            background.opacity(0.7),
-            Color.clear,
-        ]
-    }
-
     func imageGradient() -> LinearGradient {
-        LinearGradient(
-            colors: [
-                scrim.opacity(0),
-                scrim.opacity(0.383),
-                scrim.opacity(0.707),
-                scrim.opacity(0.924),
-                scrim,
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+        TvManiacGradient.image(scrim)
     }
 }

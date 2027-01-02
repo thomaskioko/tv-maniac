@@ -93,7 +93,7 @@ public struct TopBar: View {
                     rotation = .degrees(360)
                 }
             } else {
-                withAnimation(.linear(duration: 0.2)) {
+                withAnimation(.linear(duration: TvManiacMotion.medium)) {
                     rotation = .degrees(0)
                 }
             }

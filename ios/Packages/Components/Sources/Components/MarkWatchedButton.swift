@@ -101,7 +101,7 @@ public struct MarkWatchedButton: View {
     private var ring: some View {
         if isOutlined, !isWatched {
             Circle()
-                .strokeBorder(.appOnScrim, lineWidth: 2)
+                .strokeBorder(.appOnScrim, lineWidth: TvManiacBorder.thick)
         } else {
             Circle()
                 .fill(isWatched ? .appSuccess : .appGrey)

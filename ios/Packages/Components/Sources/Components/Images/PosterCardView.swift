@@ -38,7 +38,7 @@ public struct PosterCardView: View {
         )
         .overlay {
             ZStack {
-                Rectangle().fill(theme.colors.background.opacity(0.5))
+                Rectangle().fill(theme.colors.background.opacity(TvManiacOpacity.half))
                 VStack {
                     Spacer()
                     HStack {

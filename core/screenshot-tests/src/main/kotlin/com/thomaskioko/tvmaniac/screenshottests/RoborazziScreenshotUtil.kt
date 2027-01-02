@@ -57,7 +57,7 @@ private fun defaultThemes(shouldCompareDarkMode: Boolean): List<Theme> =
     if (shouldCompareDarkMode) listOf(Theme.DARK_THEME, Theme.LIGHT_THEME) else listOf(Theme.LIGHT_THEME)
 
 /** Takes one screenshot for each theme, light and dark by default. */
-internal fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.captureMultiTheme(
+public fun <A : ComponentActivity> AndroidComposeTestRule<ActivityScenarioRule<A>, A>.captureMultiTheme(
     name: String,
     deviceSpec: String,
     overrideFileName: String? = null,

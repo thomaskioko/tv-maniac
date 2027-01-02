@@ -127,10 +127,10 @@ public struct NotificationRationaleSheet: View {
                         .textStyle(theme.typography.labelSmall)
                         .foregroundStyle(.appOnSurface)
                 }
-                .frame(width: 56, height: 56)
+                .frame(width: TvManiacControlSize.large, height: TvManiacControlSize.large)
                 .overlay(
                     RoundedRectangle(cornerRadius: theme.shapes.medium)
-                        .strokeBorder(.appSecondary, lineWidth: 2)
+                        .strokeBorder(.appSecondary, lineWidth: TvManiacBorder.thick)
                 )
 
                 ForEach([16, 17, 18], id: \.self) { day in
@@ -150,7 +150,7 @@ public struct NotificationRationaleSheet: View {
         Rectangle()
             .fill(
                 LinearGradient(
-                    colors: [.clear, theme.colors.onSurfaceVariant.opacity(0.3), .clear],
+                    colors: [.clear, theme.colors.onSurfaceVariant.opacity(TvManiacOpacity.light), .clear],
                     startPoint: .leading,
                     endPoint: .trailing
                 )
