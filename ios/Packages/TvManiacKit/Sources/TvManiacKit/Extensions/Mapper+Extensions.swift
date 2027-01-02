@@ -67,7 +67,8 @@ public extension TvManiac.TvShow {
             showId: showId,
             title: title,
             posterUrl: posterImageUrl,
-            inLibrary: inLibrary
+            inLibrary: inLibrary,
+            year: year
         )
     }
 }
@@ -78,7 +79,8 @@ public extension TvManiac.GenreShow {
             showId: showId,
             title: title,
             posterUrl: posterImageUrl,
-            inLibrary: inLibrary
+            inLibrary: inLibrary,
+            year: year
         )
     }
 }

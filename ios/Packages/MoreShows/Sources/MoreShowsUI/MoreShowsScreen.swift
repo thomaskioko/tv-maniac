@@ -11,6 +11,7 @@ public struct MoreShowsScreen: View {
         public let hasNextPage: Bool
         public let loadError: String?
         public let retryLabel: String
+        public let inLibraryLabel: String
 
         public init(
             title: String,
@@ -18,7 +19,8 @@ public struct MoreShowsScreen: View {
             isLoadingMore: Bool,
             hasNextPage: Bool,
             loadError: String?,
-            retryLabel: String
+            retryLabel: String,
+            inLibraryLabel: String
         ) {
             self.title = title
             self.items = items
@@ -26,6 +28,7 @@ public struct MoreShowsScreen: View {
             self.hasNextPage = hasNextPage
             self.loadError = loadError
             self.retryLabel = retryLabel
+            self.inLibraryLabel = inLibraryLabel
         }
     }
 
@@ -64,27 +67,36 @@ public struct MoreShowsScreen: View {
     }
 
     @SwiftUI.State private var scrollPosition: Int64?
+    @SwiftUI.State private var gridWidth: CGFloat = 0
     @Environment(\.widthSizeClass) private var widthSizeClass
+
+    private var posterWidth: CGFloat {
+        let columns = CGFloat(ImageDimens.posterColumns(widthSizeClass))
+        let gaps = ImageDimens.bodyMargin(widthSizeClass) * 2 + theme.spacing.small * (columns - 1)
+        return max(0, (gridWidth - gaps) / columns)
+    }
 
     public var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
             LazyVGrid(
-                columns: ImageDimens.posterGridColumns(widthSizeClass, spacing: ImageDimens.gridItemSpacing),
-                spacing: ImageDimens.gridItemSpacing
+                columns: ImageDimens.posterGridColumns(widthSizeClass, spacing: theme.spacing.small),
+                spacing: theme.spacing.small
             ) {
                 ForEach(state.items) { item in
-                    PosterItemView(
-                        title: item.title,
-                        posterUrl: item.posterUrl,
-                        isInLibrary: item.inLibrary,
-                        posterWidth: 130,
-                        posterHeight: 200
-                    )
-                    .aspectRatio(contentMode: .fill)
-                    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-                    .clipped()
-                    .onTapGesture { onAction(item.showId) }
-                    .accessibilityElement(children: .combine)
+                    Button {
+                        onAction(item.showId)
+                    } label: {
+                        PosterCaptionView(
+                            title: item.title,
+                            posterUrl: item.posterUrl,
+                            date: item.year,
+                            isInLibrary: item.inLibrary,
+                            posterWidth: posterWidth
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(spokenText(for: item))
                     .testTag(cardTag?(item.showId))
                     .onAppear {
                         if let index = state.items.firstIndex(of: item) {
@@ -97,7 +109,9 @@ public struct MoreShowsScreen: View {
                 }
             }
             .scrollTargetLayout()
-            .padding(.all, theme.spacing.xSmall)
+            .padding(.horizontal, ImageDimens.bodyMargin(widthSizeClass))
+            .padding(.vertical, theme.spacing.xSmall)
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { gridWidth = $0 }
             .screenTag(gridTag)
 
             if !state.items.isEmpty, state.hasNextPage {
@@ -141,7 +155,7 @@ public struct MoreShowsScreen: View {
                 onLoadMore()
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .navigationBarBackButtonHidden(true)
         .swipeBackGesture(onSwipe: onBack)
         .appScreen()
@@ -156,6 +170,12 @@ public struct MoreShowsScreen: View {
         }
         .toastView(toast: $toast)
     }
+
+    private func spokenText(for item: ShowPosterImage) -> String {
+        [item.title, item.year, item.inLibrary ? state.inLibraryLabel : nil]
+            .compactMap(\.self)
+            .joined(separator: ", ")
+    }
 }
 
 #Preview("More Shows") {
@@ -163,17 +183,18 @@ public struct MoreShowsScreen: View {
         state: MoreShowsScreen.State(
             title: "Popular",
             items: [
-                .init(showId: 1, title: "Arcane", posterUrl: nil),
-                .init(showId: 2, title: "Loki", posterUrl: nil),
-                .init(showId: 3, title: "The Bear", posterUrl: nil),
-                .init(showId: 4, title: "Severance", posterUrl: nil),
-                .init(showId: 5, title: "Shogun", posterUrl: nil),
+                .init(showId: 1, title: "Arcane", posterUrl: nil, year: "2021"),
+                .init(showId: 2, title: "Loki", posterUrl: nil, year: "2021"),
+                .init(showId: 3, title: "The Bear", posterUrl: nil, year: "2022"),
+                .init(showId: 4, title: "Severance", posterUrl: nil, year: "2022"),
+                .init(showId: 5, title: "Shogun", posterUrl: nil, year: "2024"),
                 .init(showId: 6, title: "Fallout", posterUrl: nil),
             ],
             isLoadingMore: false,
             hasNextPage: false,
             loadError: nil,
-            retryLabel: "Retry"
+            retryLabel: "Retry",
+            inLibraryLabel: "In your library"
         ),
         toast: .constant(nil),
         onItemAppear: { _ in },
@@ -191,14 +212,15 @@ public struct MoreShowsScreen: View {
         state: MoreShowsScreen.State(
             title: "Trending",
             items: [
-                .init(showId: 1, title: "Arcane", posterUrl: nil),
-                .init(showId: 2, title: "Loki", posterUrl: nil),
-                .init(showId: 3, title: "The Bear", posterUrl: nil),
+                .init(showId: 1, title: "Arcane", posterUrl: nil, year: "2021"),
+                .init(showId: 2, title: "Loki", posterUrl: nil, year: "2021"),
+                .init(showId: 3, title: "The Bear", posterUrl: nil, year: "2022"),
             ],
             isLoadingMore: true,
             hasNextPage: true,
             loadError: nil,
-            retryLabel: "Retry"
+            retryLabel: "Retry",
+            inLibraryLabel: "In your library"
         ),
         toast: .constant(nil),
         onItemAppear: { _ in },
