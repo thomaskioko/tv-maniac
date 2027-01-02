@@ -1,10 +1,9 @@
 package com.thomaskioko.tvmaniac.genre
 
-import androidx.paging.Pager
 import androidx.paging.PagingData
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.paging.FetchResult
-import com.thomaskioko.tvmaniac.core.paging.PaginatedRemoteMediator
+import com.thomaskioko.tvmaniac.core.paging.remotePagingFlow
 import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.genre.model.GenreShowsStoreKey
@@ -118,13 +117,13 @@ public class DefaultGenreRepository(
         slug: String,
         category: GenreShowCategory,
         forceRefresh: Boolean,
-    ): Flow<PagingData<ShowEntity>> = Pager(
+    ): Flow<PagingData<ShowEntity>> = remotePagingFlow(
         config = GENRE_PAGING_CONFIG,
-        remoteMediator = PaginatedRemoteMediator(logger = logger, source = "GenreShows") { page ->
-            fetchGenrePage(slug = slug, category = category, page = page, forceRefresh = forceRefresh)
-        },
+        logger = logger,
+        source = "GenreShows",
         pagingSourceFactory = { traktGenreDao.getPagedShowsByGenreSlugAndCategory(slug, category.name) },
-    ).flow
+        fetch = { page -> fetchGenrePage(slug = slug, category = category, page = page, forceRefresh = forceRefresh) },
+    )
 
     internal suspend fun fetchGenrePage(slug: String, category: GenreShowCategory, page: Long, forceRefresh: Boolean): FetchResult {
         return if (shouldFetchGenrePage(slug, category, page, forceRefresh)) {

@@ -1,11 +1,10 @@
 package com.thomaskioko.tvmaniac.toprated.data.implementation
 
-import androidx.paging.Pager
 import androidx.paging.PagingData
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.paging.CommonPagingConfig.pagingConfig
 import com.thomaskioko.tvmaniac.core.paging.FetchResult
-import com.thomaskioko.tvmaniac.core.paging.PaginatedRemoteMediator
+import com.thomaskioko.tvmaniac.core.paging.remotePagingFlow
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestManagerRepository
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestTypeConfig.TOP_RATED_SHOWS
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
@@ -38,12 +37,13 @@ public class DefaultTopRatedShowsRepository(
     override fun observeTopRatedShows(page: Long): Flow<List<ShowEntity>> = dao.observeTopRatedShows(page)
 
     override fun getPagedTopRatedShows(forceRefresh: Boolean): Flow<PagingData<ShowEntity>> {
-        return Pager(
+        return remotePagingFlow(
             config = pagingConfig,
-            remoteMediator = PaginatedRemoteMediator(logger = logger, source = "TopRatedShows") { page -> fetchPage(page, forceRefresh) },
+            logger = logger,
+            source = "TopRatedShows",
             pagingSourceFactory = dao::getPagedTopRatedShows,
+            fetch = { page -> fetchPage(page, forceRefresh) },
         )
-            .flow
     }
 
     private suspend fun fetchPage(page: Long, forceRefresh: Boolean): FetchResult {

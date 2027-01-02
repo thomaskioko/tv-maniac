@@ -21,6 +21,7 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.bundles.unittest)
             implementation(projects.core.logger.testing)
+            implementation(projects.data.shows.api)
         }
     }
 }

@@ -1,12 +1,10 @@
 package com.thomaskioko.tvmaniac.discover.implementation
 
-import androidx.paging.ExperimentalPagingApi
-import androidx.paging.Pager
 import androidx.paging.PagingData
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.paging.CommonPagingConfig
 import com.thomaskioko.tvmaniac.core.paging.FetchResult
-import com.thomaskioko.tvmaniac.core.paging.PaginatedRemoteMediator
+import com.thomaskioko.tvmaniac.core.paging.remotePagingFlow
 import com.thomaskioko.tvmaniac.discover.api.TrendingShowsDao
 import com.thomaskioko.tvmaniac.discover.api.TrendingShowsParams
 import com.thomaskioko.tvmaniac.discover.api.TrendingShowsRepository
@@ -41,14 +39,14 @@ public class DefaultTrendingShowsRepository(
         }
     }
 
-    @OptIn(ExperimentalPagingApi::class)
     override fun getPagedTrendingShows(forceRefresh: Boolean): Flow<PagingData<ShowEntity>> {
-        return Pager(
+        return remotePagingFlow(
             config = CommonPagingConfig.pagingConfig,
-            remoteMediator = PaginatedRemoteMediator(logger = logger, source = "TrendingShows") { page -> fetchPage(page, forceRefresh) },
+            logger = logger,
+            source = "TrendingShows",
             pagingSourceFactory = dao::getPagedTrendingShows,
+            fetch = { page -> fetchPage(page, forceRefresh) },
         )
-            .flow
     }
 
     private suspend fun fetchPage(page: Long, forceRefresh: Boolean): FetchResult {

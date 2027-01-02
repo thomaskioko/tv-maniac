@@ -1,11 +1,10 @@
 package com.thomaskioko.tvmaniac.data.popularshows.implementation
 
-import androidx.paging.Pager
 import androidx.paging.PagingData
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.paging.CommonPagingConfig.pagingConfig
 import com.thomaskioko.tvmaniac.core.paging.FetchResult
-import com.thomaskioko.tvmaniac.core.paging.PaginatedRemoteMediator
+import com.thomaskioko.tvmaniac.core.paging.remotePagingFlow
 import com.thomaskioko.tvmaniac.data.popularshows.api.PopularShowsDao
 import com.thomaskioko.tvmaniac.data.popularshows.api.PopularShowsRepository
 import com.thomaskioko.tvmaniac.resourcemanager.api.RequestManagerRepository
@@ -38,12 +37,13 @@ public class DefaultPopularShowsRepository(
     override fun observePopularShows(page: Long): Flow<List<ShowEntity>> = popularShowsDao.observePopularShows(page)
 
     override fun getPagedPopularShows(forceRefresh: Boolean): Flow<PagingData<ShowEntity>> {
-        return Pager(
+        return remotePagingFlow(
             config = pagingConfig,
-            remoteMediator = PaginatedRemoteMediator(logger = logger, source = "PopularShows") { page -> fetchPage(page, forceRefresh) },
+            logger = logger,
+            source = "PopularShows",
             pagingSourceFactory = popularShowsDao::getPagedPopularShows,
+            fetch = { page -> fetchPage(page, forceRefresh) },
         )
-            .flow
     }
 
     private suspend fun fetchPage(page: Long, forceRefresh: Boolean): FetchResult {
