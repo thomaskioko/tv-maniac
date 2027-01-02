@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import com.thomaskioko.tvmaniac.design.tokens.ColorTokens
 
 public object GlassHeaderDefaults {
     public val BlurRadius: Dp = 28.dp
@@ -114,7 +115,7 @@ private fun Modifier.fadeOut(fade: ClosedFloatingPointRange<Float>): Modifier = 
         val stops = Array(FADE_STEPS + 1) { step ->
             val progress = step / FADE_STEPS.toFloat()
             val position = fade.start + progress * (fade.endInclusive - fade.start)
-            position to Color.Black.copy(alpha = 1f - progress * progress * (3f - 2f * progress))
+            position to Color(ColorTokens.BLACK).copy(alpha = 1f - progress * progress * (3f - 2f * progress))
         }
         val mask = Brush.verticalGradient(*stops, startY = 0f, endY = size.height)
         onDrawWithContent {

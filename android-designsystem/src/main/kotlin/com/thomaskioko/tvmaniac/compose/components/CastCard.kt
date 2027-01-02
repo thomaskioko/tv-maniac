@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.ImageType
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 
 @Composable
 public fun CastCard(
@@ -80,8 +81,8 @@ public fun CastPlaceholder(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color.Gray.copy(alpha = 0.8f),
-                            Color.Gray,
+                            TvManiacTheme.colorScheme.placeholder.copy(alpha = 0.8f),
+                            TvManiacTheme.colorScheme.placeholder,
                         ),
                     ),
                 ),
@@ -91,7 +92,7 @@ public fun CastPlaceholder(
                 modifier = Modifier.size(52.dp),
                 imageVector = Icons.Outlined.Person,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.8f),
+                tint = TvManiacTheme.colorScheme.onScrim.copy(alpha = 0.8f),
             )
         }
     }

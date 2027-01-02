@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
@@ -28,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.AnimatedCountText
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacElevation
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 
 @Composable
 internal fun StatTile(
@@ -80,7 +80,7 @@ internal fun StatValueText(
         style = style.copy(
             fontWeight = FontWeight.ExtraBold,
             shadow = Shadow(
-                color = Color.Black.copy(alpha = 0.3f),
+                color = TvManiacTheme.colorScheme.shadow.copy(alpha = 0.3f),
                 offset = Offset(0f, 2f),
                 blurRadius = 4f,
             ),
@@ -101,7 +101,7 @@ internal fun StatValueLabel(
         style = style.copy(
             fontWeight = FontWeight.ExtraBold,
             shadow = Shadow(
-                color = Color.Black.copy(alpha = 0.3f),
+                color = TvManiacTheme.colorScheme.shadow.copy(alpha = 0.3f),
                 offset = Offset(0f, 2f),
                 blurRadius = 4f,
             ),

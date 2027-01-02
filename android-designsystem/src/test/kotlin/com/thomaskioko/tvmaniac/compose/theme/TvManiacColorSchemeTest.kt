@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.compose.theme
 
 import androidx.compose.ui.graphics.Color
+import com.thomaskioko.tvmaniac.compose.components.toScanlineConfiguration
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -40,12 +41,15 @@ internal class TvManiacColorSchemeTest {
     }
 
     @Test
-    fun `should share the same success, onSuccess, syncing, grey, scrim and onScrim across every theme`() {
+    fun `should share the same fixed colors across every theme`() {
         allThemes.forEach { scheme ->
-            scheme.success shouldBe green
+            scheme.success shouldBe Color(0xFF00B300)
             scheme.onSuccess shouldBe Color.White
-            scheme.syncing shouldBe syncing
-            scheme.grey shouldBe grey
+            scheme.syncing shouldBe Color(0xFFCC5500)
+            scheme.grey shouldBe Color(0xFF808080)
+            scheme.placeholder shouldBe Color(0xFF888888)
+            scheme.pageIndicator shouldBe Color(0xFF888888)
+            scheme.shadow shouldBe Color.Black
             scheme.scrim shouldBe Color.Black
             scheme.onScrim shouldBe Color.White
         }
@@ -84,5 +88,29 @@ internal class TvManiacColorSchemeTest {
         Theme.CRIMSON_THEME.toTvManiacColorScheme(isSystemInDarkTheme = false) shouldBe CrimsonTvManiacColorScheme
         Theme.SYSTEM_THEME.toTvManiacColorScheme(isSystemInDarkTheme = true) shouldBe DarkTvManiacColorScheme
         Theme.SYSTEM_THEME.toTvManiacColorScheme(isSystemInDarkTheme = false) shouldBe LightTvManiacColorScheme
+    }
+
+    @Test
+    fun `should keep the label colors given a light and a dark background`() {
+        LightTvManiacColorScheme.greenLabel shouldBe LabelColors(container = Color(0xFFD7F2DF), content = Color(0xFF0B6B2E))
+        DarkTvManiacColorScheme.greenLabel shouldBe LabelColors(container = Color(0xFF1E4A2C), content = Color(0xFF8BE3A4))
+        LightTvManiacColorScheme.blueLabel shouldBe LabelColors(container = Color(0xFFDCE8FF), content = Color(0xFF1747B5))
+        DarkTvManiacColorScheme.blueLabel shouldBe LabelColors(container = Color(0xFF233F70), content = Color(0xFFA9C7FF))
+        LightTvManiacColorScheme.orangeLabel shouldBe LabelColors(container = Color(0xFFFFE6D1), content = Color(0xFF8F3D00))
+        DarkTvManiacColorScheme.orangeLabel shouldBe LabelColors(container = Color(0xFF5A3413), content = Color(0xFFFFC08A))
+    }
+
+    @Test
+    fun `should keep the scanline color given a theme with scanlines`() {
+        Theme.TERMINAL_THEME.toScanlineConfiguration().color shouldBe Color(0xFF20C020)
+        Theme.AMBER_THEME.toScanlineConfiguration().color shouldBe Color(0xFFFF8C00)
+        Theme.SNOW_THEME.toScanlineConfiguration().color shouldBe Color.White
+        Theme.CRIMSON_THEME.toScanlineConfiguration().color shouldBe Color(0xFFFF4D6A)
+    }
+
+    @Test
+    fun `should keep the navigation bar scrims of AndroidX given a light and a dark theme`() {
+        Color(navigationBarScrimOnLight) shouldBe Color(0xE6FFFFFF)
+        Color(navigationBarScrimOnDark) shouldBe Color(0x801B1B1B)
     }
 }

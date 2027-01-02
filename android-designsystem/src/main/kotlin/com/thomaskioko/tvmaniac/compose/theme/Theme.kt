@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.ScanlineOverlay
 import com.thomaskioko.tvmaniac.compose.components.toScanlineConfiguration
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
+import com.thomaskioko.tvmaniac.design.tokens.ColorTokens
 import com.thomaskioko.tvmaniac.design.tokens.ThemeColors
 import com.thomaskioko.tvmaniac.design.tokens.Themes
 
@@ -80,6 +81,9 @@ public data class TvManiacColorScheme(
     public val onSuccess: Color,
     public val syncing: Color,
     public val grey: Color,
+    public val placeholder: Color,
+    public val pageIndicator: Color,
+    public val shadow: Color,
     public val scrim: Color,
     public val onScrim: Color,
     public val onError: Color,
@@ -108,12 +112,15 @@ private fun ThemeColors.toTvManiacColorScheme(material: ColorScheme): TvManiacCo
     onAccent = Color(onAccent),
     buttonBackground = Color(buttonBackground),
     onButtonBackground = Color(onButtonBackground),
-    success = green,
-    onSuccess = Color.White,
-    syncing = syncing,
-    grey = grey,
-    scrim = Color.Black,
-    onScrim = Color.White,
+    success = Color(ColorTokens.SUCCESS),
+    onSuccess = Color(ColorTokens.ON_SUCCESS),
+    syncing = Color(ColorTokens.SYNCING),
+    grey = Color(ColorTokens.GREY),
+    placeholder = Color(ColorTokens.PLACEHOLDER),
+    pageIndicator = Color(ColorTokens.PAGE_INDICATOR),
+    shadow = Color(ColorTokens.SHADOW),
+    scrim = Color(ColorTokens.SCRIM),
+    onScrim = Color(ColorTokens.ON_SCRIM),
     onError = Color(onError),
 )
 

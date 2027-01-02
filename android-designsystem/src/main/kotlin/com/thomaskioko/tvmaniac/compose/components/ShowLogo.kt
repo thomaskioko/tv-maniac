@@ -51,7 +51,7 @@ public fun ShowLogo(
 ) {
     val context = LocalContext.current
     val reduceMotion = rememberReduceMotionEnabled()
-    val shadowColor = Color.Black.copy(alpha = GlassHeaderDefaults.ShadowAlpha)
+    val shadowColor = TvManiacTheme.colorScheme.shadow.copy(alpha = GlassHeaderDefaults.ShadowAlpha)
     val shadowRadius = with(LocalDensity.current) { GlassHeaderDefaults.ShadowRadius.toPx() }
 
     BoxWithConstraints(
@@ -98,7 +98,7 @@ public fun ShowLogo(
                     .clearAndSetSemantics {},
                 style = textStyle.copy(
                     shadow = Shadow(
-                        color = Color.Black.copy(alpha = GlassHeaderDefaults.TitleShadowAlpha),
+                        color = TvManiacTheme.colorScheme.shadow.copy(alpha = GlassHeaderDefaults.TitleShadowAlpha),
                         offset = Offset.Zero,
                         blurRadius = shadowRadius,
                     ),

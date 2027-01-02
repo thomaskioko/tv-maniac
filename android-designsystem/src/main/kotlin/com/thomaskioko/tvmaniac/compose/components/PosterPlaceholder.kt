@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -26,6 +25,7 @@ import androidx.constraintlayout.compose.Dimension
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 
 @Composable
 public fun PosterPlaceholder(
@@ -33,11 +33,12 @@ public fun PosterPlaceholder(
     imageSize: Dp = 52.dp,
     title: String? = null,
 ) {
-    val brush = remember {
+    val placeholderColor = TvManiacTheme.colorScheme.placeholder
+    val brush = remember(placeholderColor) {
         Brush.verticalGradient(
             colors = listOf(
-                Color.Gray.copy(alpha = 0.8f),
-                Color.Gray,
+                placeholderColor.copy(alpha = 0.8f),
+                placeholderColor,
             ),
         )
     }
@@ -56,7 +57,7 @@ public fun PosterPlaceholder(
                 },
             imageVector = Icons.Outlined.Movie,
             contentDescription = title,
-            tint = Color.White.copy(alpha = 0.8f),
+            tint = TvManiacTheme.colorScheme.onScrim.copy(alpha = 0.8f),
         )
 
         title?.let {
@@ -71,7 +72,7 @@ public fun PosterPlaceholder(
                         width = Dimension.fillToConstraints
                     },
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.8f),
+                color = TvManiacTheme.colorScheme.onScrim.copy(alpha = 0.8f),
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

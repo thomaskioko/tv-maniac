@@ -38,6 +38,7 @@ import com.thomaskioko.tvmaniac.compose.theme.ImageType
 import com.thomaskioko.tvmaniac.compose.theme.LocalPosterCornerRadius
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.util.LocalAutoAdvanceEnabled
+import com.thomaskioko.tvmaniac.design.tokens.ColorTokens
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -155,10 +156,10 @@ private fun Modifier.fadeEdges(): Modifier = this
         drawContent()
         drawRect(
             brush = Brush.verticalGradient(
-                0f to Color.Black.copy(alpha = 0.4f),
-                0.2f to Color.Black.copy(alpha = 0.9f),
-                0.55f to Color.Black.copy(alpha = 0.8f),
-                0.8f to Color.Black.copy(alpha = 0.12f),
+                0f to Color(ColorTokens.BLACK).copy(alpha = 0.4f),
+                0.2f to Color(ColorTokens.BLACK).copy(alpha = 0.9f),
+                0.55f to Color(ColorTokens.BLACK).copy(alpha = 0.8f),
+                0.8f to Color(ColorTokens.BLACK).copy(alpha = 0.12f),
                 1f to Color.Transparent,
             ),
             blendMode = BlendMode.DstIn,

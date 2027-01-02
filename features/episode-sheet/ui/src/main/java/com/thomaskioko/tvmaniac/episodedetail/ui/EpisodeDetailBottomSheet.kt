@@ -29,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -37,6 +36,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.AsyncImageComposable
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.rating_votes_count
@@ -113,11 +113,12 @@ private fun EpisodeDetailHeader(
             .fillMaxWidth()
             .height(280.dp),
     ) {
-        val brush = remember {
+        val placeholderColor = TvManiacTheme.colorScheme.placeholder
+        val brush = remember(placeholderColor) {
             Brush.verticalGradient(
                 colors = listOf(
-                    Color.Gray.copy(alpha = 0.8f),
-                    Color.Gray,
+                    placeholderColor.copy(alpha = 0.8f),
+                    placeholderColor,
                 ),
             )
         }
@@ -131,7 +132,7 @@ private fun EpisodeDetailHeader(
                 imageVector = Icons.Outlined.Movie,
                 contentDescription = null,
                 modifier = Modifier.size(52.dp),
-                tint = Color.White.copy(alpha = 0.8f),
+                tint = TvManiacTheme.colorScheme.onScrim.copy(alpha = 0.8f),
             )
         }
 

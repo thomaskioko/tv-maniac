@@ -36,6 +36,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.design.tokens.ColorTokens
 
 @Stable
 public enum class BannerStyle {
@@ -58,16 +59,16 @@ private fun BannerStyle.colors(): BannerColors = when (this) {
         content = MaterialTheme.colorScheme.onErrorContainer,
     )
     BannerStyle.Warning -> BannerColors(
-        container = Color(0xFFFB8C00),
-        content = Color.White,
+        container = Color(ColorTokens.STATUS_WARNING),
+        content = Color(ColorTokens.STATUS_CONTENT),
     )
     BannerStyle.Success -> BannerColors(
-        container = Color(0xFF43A047),
-        content = Color.White,
+        container = Color(ColorTokens.STATUS_SUCCESS),
+        content = Color(ColorTokens.STATUS_CONTENT),
     )
     BannerStyle.Info -> BannerColors(
-        container = Color(0xFF1E88E5),
-        content = Color.White,
+        container = Color(ColorTokens.STATUS_INFO),
+        content = Color(ColorTokens.STATUS_CONTENT),
     )
 }
 

@@ -104,9 +104,9 @@ A single Kotlin Multiplatform module under `domain/{name}/` containing interacto
 
 ### Design tokens module
 
-`design-tokens` holds the theme colors of both apps and the Android splash screen colors in `tokens.json`. The [design tokens plugin](https://thomaskioko.github.io/app-gradle-plugins/plugins/design-tokens/) writes the files that use them:
+`design-tokens` holds the colors of both apps in `tokens.json`: the themes, the colors that are the same in every theme, and the Android splash screen. The [design tokens plugin](https://thomaskioko.github.io/app-gradle-plugins/plugins/design-tokens/) writes the files that use them:
 
-- **Theme colors**: Kotlin in this module, and Swift in the `Generated` folder of `ios/Packages/DesignSystem`. `android-designsystem` and `DesignSystem` turn the plain values into Compose and SwiftUI colors, so a feature never reads them directly.
+- **Theme and shared colors**: Kotlin in this module, and Swift in the `Generated` folder of `ios/Packages/DesignSystem`. `android-designsystem` and `DesignSystem` turn the plain values into Compose and SwiftUI colors, so a feature never reads them directly. A lint rule fails a fixed Compose color, such as `Color(0xFF0049C7)` or `Color.White`, in the main source folders.
 - **Splash screen colors**: Android resources in this module, which the themes of `:app` read.
 
 To change a color, edit `tokens.json`, run the task, and commit the JSON file with the generated files. CI fails when they do not match.

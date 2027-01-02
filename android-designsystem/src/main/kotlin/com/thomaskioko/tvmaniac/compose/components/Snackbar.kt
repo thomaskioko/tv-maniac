@@ -52,6 +52,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.design.tokens.ColorTokens
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_dismiss
 import kotlinx.coroutines.delay
@@ -66,23 +67,23 @@ public enum class SnackBarStyle(
     public val icon: ImageVector,
 ) {
     Error(
-        backgroundColor = Color(0xFFE53935),
+        backgroundColor = Color(ColorTokens.STATUS_ERROR),
         icon = Icons.Default.Cancel,
     ),
     Warning(
-        backgroundColor = Color(0xFFFB8C00),
+        backgroundColor = Color(ColorTokens.STATUS_WARNING),
         icon = Icons.Default.Warning,
     ),
     Success(
-        backgroundColor = Color(0xFF43A047),
+        backgroundColor = Color(ColorTokens.STATUS_SUCCESS),
         icon = Icons.Default.CheckCircle,
     ),
     Info(
-        backgroundColor = Color(0xFF1E88E5),
+        backgroundColor = Color(ColorTokens.STATUS_INFO),
         icon = Icons.Default.Info,
     ),
     Syncing(
-        backgroundColor = Color(0xFFCC5500),
+        backgroundColor = Color(ColorTokens.STATUS_SYNCING),
         icon = Icons.Default.Sync,
     ),
 }
@@ -215,14 +216,14 @@ internal fun TvManiacSnackBar(
         if (loading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
-                color = Color.White,
+                color = Color(ColorTokens.STATUS_CONTENT),
                 strokeWidth = 2.dp,
             )
         } else {
             Icon(
                 imageVector = style.icon,
                 contentDescription = stringResource(MR.strings.cd_dismiss.resourceId),
-                tint = Color.White,
+                tint = Color(ColorTokens.STATUS_CONTENT),
                 modifier = Modifier
                     .clip(CircleShape)
                     .clickable(onClick = onDismiss),
@@ -232,7 +233,7 @@ internal fun TvManiacSnackBar(
         Text(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
-            color = Color.White,
+            color = Color(ColorTokens.STATUS_CONTENT),
             maxLines = if (LocalDensity.current.fontScale >= LARGE_FONT_SCALE) Int.MAX_VALUE else 3,
         )
     }

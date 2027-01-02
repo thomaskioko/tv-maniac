@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -28,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 
 private val LOCKED_BLUR_RADIUS = 16.dp
 private val LOCKED_LINE_SPACING = TvManiacSpacing.small
@@ -126,7 +126,7 @@ public fun PremiumOverlay(
                         Text(
                             text = it,
                             style = MaterialTheme.typography.titleMedium,
-                            color = Color.White,
+                            color = TvManiacTheme.colorScheme.onScrim,
                             textAlign = TextAlign.Center,
                         )
                     }
@@ -135,7 +135,7 @@ public fun PremiumOverlay(
                         Text(
                             text = it,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.85f),
+                            color = TvManiacTheme.colorScheme.onScrim.copy(alpha = 0.85f),
                             textAlign = TextAlign.Center,
                         )
                     }
