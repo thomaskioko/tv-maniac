@@ -269,6 +269,7 @@ public enum StringKey: String {
     case label_library_status_returning
     case label_mark_show_watched
     case label_mark_show_watched_confirm_title
+    case label_new_season
     case label_next_season
     case label_ok
     case label_onboarding_continue_without_account
@@ -416,6 +417,7 @@ public enum StringKey: String {
     case label_tbd
     case label_themes_locked_message
     case label_themes_locked_title
+    case label_time_left
     case label_up_to_date
     case label_upgrade_to_premium
     case label_upnext_empty

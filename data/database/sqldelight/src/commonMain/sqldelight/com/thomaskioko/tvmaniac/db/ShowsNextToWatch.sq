@@ -123,14 +123,35 @@ watched_counts AS (
     GROUP BY watched_episodes.show_id
 ),
 total_counts AS (
-    SELECT episode.show_id, COUNT(*) AS total_count
-    FROM episode
-    INNER JOIN season ON episode.season_id = season.id
-    INNER JOIN members ON members.show_id = episode.show_id
-    WHERE season.season_number > 0
-      AND episode.first_aired IS NOT NULL
-      AND episode.first_aired <= :nowMillis
-    GROUP BY episode.show_id
+    SELECT
+        aired.show_id,
+        COUNT(*) AS total_count,
+        CAST(SUM(aired.is_remaining) AS INTEGER) AS remaining_count,
+        CAST(SUM(aired.is_remaining * aired.runtime) AS INTEGER) AS remaining_runtime
+    FROM (
+        SELECT
+            episode.show_id,
+            episode.runtime,
+            NOT EXISTS (
+                SELECT 1 FROM watched_episodes
+                WHERE watched_episodes.show_id = episode.show_id
+                  AND watched_episodes.episode_id = episode.id
+                  AND watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE'))
+            AND NOT EXISTS (
+                SELECT 1 FROM watched_episodes
+                WHERE watched_episodes.show_id = episode.show_id
+                  AND watched_episodes.episode_id IS NULL
+                  AND watched_episodes.season_number = season.season_number
+                  AND watched_episodes.episode_number = episode.episode_number
+                  AND watched_episodes.pending_action NOT IN ('DELETE', 'SYNCED_DELETE')) AS is_remaining
+        FROM episode
+        INNER JOIN season ON episode.season_id = season.id
+        INNER JOIN members ON members.show_id = episode.show_id
+        WHERE season.season_number > 0
+          AND episode.first_aired IS NOT NULL
+          AND episode.first_aired <= :nowMillis
+    ) AS aired
+    GROUP BY aired.show_id
 )
 SELECT
     tvshow.tmdb_id AS show_id,
@@ -153,6 +174,8 @@ SELECT
     COALESCE(show_metadata.episode_count, 0) AS episode_count,
     COALESCE(watched_counts.watched_count, 0) AS watched_count,
     COALESCE(total_counts.total_count, 0) AS total_count,
+    COALESCE(total_counts.remaining_count, 0) AS remaining_count,
+    COALESCE(total_counts.remaining_runtime, 0) AS remaining_runtime,
     next_episode.ratings,
     next_episode.vote_count,
     CASE WHEN watched_show.show_id IS NOT NULL OR watched_counts.watched_count > 0 THEN 1 ELSE 0 END AS is_started

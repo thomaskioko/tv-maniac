@@ -679,6 +679,45 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should count only aired regular episodes with no watched record as remaining`() = runTest {
+        insertShow(id = 14L, name = "Counted Show")
+        insertSeason(seasonId = 140L, showId = 14L, seasonNumber = 0L, title = "Specials", episodeCount = 1L)
+        insertEpisode(episodeId = 1400L, seasonId = 140L, showId = 14L, episodeNumber = 1L, title = "Special")
+        insertSeason(seasonId = 141L, showId = 14L, seasonNumber = 1L, episodeCount = 6L)
+        (1L..5L).forEach { number ->
+            insertEpisode(
+                episodeId = 1400L + number,
+                seasonId = 141L,
+                showId = 14L,
+                episodeNumber = number,
+                title = "Episode $number",
+                runtime = number * 10,
+            )
+        }
+        insertEpisode(
+            episodeId = 1406L,
+            seasonId = 141L,
+            showId = 14L,
+            episodeNumber = 6L,
+            title = "Tomorrow",
+            firstAired = now + DAY_MILLIS,
+        )
+        followShow(showId = 14L, followedAt = watchDate)
+        markEpisodeWatched(showId = 14L, episodeId = 1400L, seasonNumber = 0L, episodeNumber = 1L)
+        markEpisodeWatched(showId = 14L, episodeId = 1401L, seasonNumber = 1L, episodeNumber = 1L)
+        addTraktSyncedWatch(showId = 14L, seasonNumber = 1L, episodeNumber = 2L, traktId = 9101L)
+        addTraktSyncedWatch(showId = 14L, seasonNumber = 1L, episodeNumber = 99L, traktId = 9102L)
+        markEpisodeWatched(showId = 14L, episodeId = 1403L, seasonNumber = 1L, episodeNumber = 3L, pendingAction = "DELETE")
+
+        nextEpisodeDao.observeNextEpisodesForWatchlist(includeSpecials = false).test {
+            val episode = awaitItem().single { it.showId == 14L }
+            episode.totalCount shouldBe 5L
+            episode.remainingCount shouldBe 3L
+            episode.remainingRuntime shouldBe 120L
+        }
+    }
+
+    @Test
     fun `should show the episode after the last watched one given the user tracks a started show again`() = runTest {
         followShowOnly(showId = 1L, followedAt = watchDate + 5_000)
         markEpisodeWatched(showId = 1L, episodeId = 101L, seasonNumber = 1L, episodeNumber = 1L, watchedAt = watchDate)
@@ -1049,6 +1088,7 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
         seasonNumber: Long,
         episodeNumber: Long,
         watchedAt: Long = watchDate,
+        pendingAction: String = "NOTHING",
     ) {
         database.watchedEpisodesQueries.upsert(
             show_id = showIdByTraktId.getValue(showId),
@@ -1056,7 +1096,7 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
             season_number = seasonNumber,
             episode_number = episodeNumber,
             watched_at = watchedAt,
-            pending_action = "NOTHING",
+            pending_action = pendingAction,
         )
     }
 
@@ -1127,6 +1167,7 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
         episodeNumber: Long,
         title: String,
         firstAired: Long? = LocalDate(2023, 1, 1).toEpochMillis(),
+        runtime: Long = 45L,
     ) {
         database.episodesQueries.upsert(
             id = Id(episodeId),
@@ -1135,7 +1176,7 @@ internal class DefaultNextEpisodeDaoTest : BaseDatabaseTest() {
             title = title,
             overview = "Overview for $title",
             episode_number = episodeNumber,
-            runtime = 45L,
+            runtime = runtime,
             image_url = "/ep$episodeId.jpg",
             ratings = 8.0,
             vote_count = 100L,
