@@ -47,7 +47,7 @@ internal class DefaultTraktGenreDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should return the library state and the backdrop of a show in a genre row`() = runTest(testDispatcher) {
+    fun `should return the library state and the backdrop given a genre row has a show of the library`() = runTest(testDispatcher) {
         addShow(tmdbId = 1L, name = "Show 1")
         addShow(tmdbId = 2L, name = "Show 2")
         val _ = database.followedShowsQueries.upsert(

@@ -12,6 +12,9 @@ public class FakeTrendingShowsRepository : TrendingShowsRepository {
     private val shows = MutableStateFlow<List<ShowEntity>>(emptyList())
     private val pagedShows = MutableStateFlow<PagingData<ShowEntity>>(PagingData.empty())
     private var fetchError: Throwable? = null
+    private val fetches = mutableListOf<Boolean>()
+
+    public fun fetches(): List<Boolean> = fetches.toList()
 
     public fun setTrendingShows(result: List<ShowEntity>) {
         shows.value = result
@@ -26,6 +29,7 @@ public class FakeTrendingShowsRepository : TrendingShowsRepository {
     }
 
     override suspend fun fetchTrendingShows(forceRefresh: Boolean, page: Long) {
+        fetches.add(forceRefresh)
         fetchError?.let { throw it }
     }
 

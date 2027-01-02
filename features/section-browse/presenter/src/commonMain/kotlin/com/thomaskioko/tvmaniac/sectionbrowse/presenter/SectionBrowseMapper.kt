@@ -37,24 +37,24 @@ internal fun BrowseSection.toGenreShowsListType(): GenreShowsListType = when (th
     BrowseSection.TOP_RATED -> GenreShowsListType.TOP_RATED
 }
 
+internal fun List<SectionRow>.withoutEmptyLoadedRows(loads: Map<String, SectionRowLoad>): List<SectionRow> =
+    filterNot { it.shows.isEmpty() && loads[it.key.id] == SectionRowLoad.Loaded }
+
 internal fun List<SectionRow>.toRowModels(
     loads: Map<String, SectionRowLoad>,
     allTitle: String,
-): ImmutableList<SectionRowModel> = mapNotNull { row ->
+): ImmutableList<SectionRowModel> = map { row ->
     val load = loads[row.key.id]
-    when {
-        row.shows.isEmpty() && load == SectionRowLoad.Loaded(isEmpty = true) -> null
-        else -> SectionRowModel(
-            id = row.key.id,
-            title = when (val key = row.key) {
-                SectionRowKey.All -> allTitle
-                is SectionRowKey.Genre -> key.name
-            },
-            shows = row.shows.map { it.toSectionShow() }.toImmutableList(),
-            isLoading = row.shows.isEmpty() && load !is SectionRowLoad.Failed,
-            error = (load as? SectionRowLoad.Failed)?.message?.takeIf { row.shows.isEmpty() },
-        )
-    }
+    SectionRowModel(
+        id = row.key.id,
+        title = when (val key = row.key) {
+            SectionRowKey.All -> allTitle
+            is SectionRowKey.Genre -> key.name
+        },
+        shows = row.shows.map { it.toSectionShow() }.toImmutableList(),
+        isLoading = row.shows.isEmpty() && load !is SectionRowLoad.Failed,
+        error = (load as? SectionRowLoad.Failed)?.message?.takeIf { row.shows.isEmpty() },
+    )
 }.toImmutableList()
 
 private fun ShowEntity.toSectionShow(): SectionShowModel = SectionShowModel(

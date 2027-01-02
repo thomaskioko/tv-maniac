@@ -31,7 +31,7 @@ internal class ObserveSectionRowsInteractorTest {
     )
 
     @Test
-    fun `should put All first and then the chosen genres in alphabetical order`() = runTest {
+    fun `should put All first and then the chosen genres in alphabetical order given the names are stored in another order`() = runTest {
         trendingRepository.setTrendingShows(listOf(show(1L)))
         genreRepository.setGenres(
             listOf(

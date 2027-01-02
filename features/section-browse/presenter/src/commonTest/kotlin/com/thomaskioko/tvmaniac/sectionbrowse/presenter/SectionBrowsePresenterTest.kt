@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.sectionbrowse.presenter
 
+import app.cash.turbine.Event
 import app.cash.turbine.test
 import com.arkivanov.decompose.DefaultComponentContext
 import com.arkivanov.essenty.lifecycle.LifecycleRegistry
@@ -33,6 +34,7 @@ import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.shows.api.model.Category
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -57,6 +59,8 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
     )
     private val genreRepository = FakeGenreRepository()
     private val trendingRepository = FakeTrendingShowsRepository()
+    private val popularRepository = FakePopularShowsRepository()
+    private val topRatedRepository = FakeTopRatedShowsRepository()
 
     @BeforeTest
     fun before() {
@@ -86,12 +90,65 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
             state.isLoadingRows shouldBe false
             state.rows.map { it.title } shouldBe listOf("All", "Action", "Comedy", "Drama", "Fantasy")
             state.rows.map { it.isLoading } shouldBe listOf(false, false, true, true, true)
+            trendingRepository.fetches() shouldBe listOf(false)
             genreRepository.fetchedGenreSlugs() shouldBe listOf("action")
         }
     }
 
     @Test
-    fun `should round the score of a show and leave out a score of zero`() = runTest(testDispatcher) {
+    fun `should load the first genre in alphabetical order given no names are stored`() = runTest(testDispatcher) {
+        genreRepository.setGenres(emptyList())
+        genreRepository.setGenresOnFetch(GENRES.reversed())
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            expectMostRecentItem().rows.size shouldBe 5
+            genreRepository.fetchedGenreSlugs() shouldBe listOf("action")
+        }
+    }
+
+    @Test
+    fun `should use the title and the list and the full lists of the section given another section opens`() = runTest(testDispatcher) {
+        val cases = listOf(
+            Triple(BrowseSection.POPULAR, "Popular", Category.POPULAR),
+            Triple(BrowseSection.TOP_RATED, "Top Rated", Category.TOP_RATED),
+        )
+        cases.forEach { (section, title, category) ->
+            val navigator = TestNavigator()
+            val presenter = buildPresenter(navigator = navigator, section = section)
+
+            presenter.state.value.title shouldBe title
+            navigator.test {
+                presenter.dispatch(RowSeeAllClicked("all"))
+                awaitNavigateTo(MoreShowsRoute(category.id))
+                presenter.dispatch(RowSeeAllClicked("genre:drama"))
+                awaitNavigateTo(
+                    GenreShowsRoute(GenreShowsParam(slug = "drama", name = "Drama", category = GenreShowsListType.valueOf(section.name))),
+                )
+            }
+            advanceUntilIdle()
+            popularRepository.fetches().size shouldBe 1
+            topRatedRepository.fetches().size shouldBe if (section == BrowseSection.TOP_RATED) 1 else 0
+        }
+        trendingRepository.fetches() shouldBe emptyList()
+    }
+
+    @Test
+    fun `should use the backdrop of the first show of the first shown row given All is empty`() = runTest(testDispatcher) {
+        trendingRepository.setTrendingShows(emptyList())
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            val state = expectMostRecentItem()
+            state.rows.first().id shouldBe "genre:action"
+            state.headerImageUrl shouldBe "/backdrop-2.jpg"
+        }
+    }
+
+    @Test
+    fun `should round the score and leave it out given a score of zero`() = runTest(testDispatcher) {
         trendingRepository.setTrendingShows(listOf(show(id = 1L, voteAverage = 7.46), show(id = 2L, voteAverage = 0.0)))
         val presenter = buildPresenter()
 
@@ -146,13 +203,60 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
             presenter.dispatch(VisibleRowsChanged(listOf("all")))
             advanceUntilIdle()
 
+            trendingRepository.fetches() shouldBe listOf(false)
             genreRepository.fetchedGenreSlugs() shouldBe listOf("action")
             cancelAndConsumeRemainingEvents()
         }
     }
 
     @Test
-    fun `should remove an empty row after its load and keep the empty rows that did not load`() = runTest(testDispatcher) {
+    fun `should keep a row until its load ends and then remove it given it has no shows`() = runTest(testDispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        genreRepository.setGenreShowsFetchGate("action", gate)
+        genreRepository.setGenreShowsOnFetch("action", GenreShowCategory.TRENDING, emptyList())
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            runCurrent()
+            val loading = expectMostRecentItem().rows[1]
+            loading.id shouldBe "genre:action"
+            loading.isLoading shouldBe true
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+            expectMostRecentItem().rows.map { it.id } shouldBe listOf("all", "genre:comedy", "genre:drama", "genre:fantasy")
+        }
+    }
+
+    @Test
+    fun `should never show a loaded row as empty given its shows arrive`() = runTest(testDispatcher) {
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            val rowCounts = cancelAndConsumeRemainingEvents()
+                .filterIsInstance<Event.Item<SectionBrowseState>>()
+                .map { it.value.rows.size }
+            rowCounts.filter { it != 0 }.toSet() shouldBe setOf(5)
+        }
+    }
+
+    @Test
+    fun `should remove a loaded row given its stored shows are deleted`() = runTest(testDispatcher) {
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            expectMostRecentItem().rows.size shouldBe 5
+
+            genreRepository.setGenreShows("action", GenreShowCategory.TRENDING, emptyList())
+            advanceUntilIdle()
+            expectMostRecentItem().rows.map { it.id } shouldBe listOf("all", "genre:comedy", "genre:drama", "genre:fantasy")
+        }
+    }
+
+    @Test
+    fun `should keep the other empty rows given only one empty row loaded`() = runTest(testDispatcher) {
         genreRepository.setGenreShowsOnFetch("action", GenreShowCategory.TRENDING, emptyList())
         val presenter = buildPresenter()
 
@@ -203,16 +307,58 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should load only the loaded rows from the network given a refresh`() = runTest(testDispatcher) {
+    fun `should load only the rows that loaded or failed from the network given a refresh`() = runTest(testDispatcher) {
+        genreRepository.setGenreShowsFetchError("comedy", IllegalStateException("boom"))
         val presenter = buildPresenter()
 
         presenter.state.test {
             advanceUntilIdle()
+            presenter.dispatch(VisibleRowsChanged(listOf("genre:action")))
+            advanceUntilIdle()
+            expectMostRecentItem().rows[2].error shouldBe "mapped:boom"
+
+            val gate = CompletableDeferred<Unit>()
+            genreRepository.setGenreShowsFetchGate("action", gate)
             presenter.dispatch(RefreshSection)
+            runCurrent()
+            expectMostRecentItem().isRefreshing shouldBe true
+
+            presenter.dispatch(RefreshSection)
+            runCurrent()
+            gate.complete(Unit)
             advanceUntilIdle()
 
-            genreRepository.refreshedGenreSlugs() shouldBe listOf("action")
             expectMostRecentItem().isRefreshing shouldBe false
+            genreRepository.refreshedGenreSlugs().count { it == "action" } shouldBe 1
+            genreRepository.refreshedGenreSlugs().toSet() shouldBe setOf("action", "comedy")
+            trendingRepository.fetches().contains(true) shouldBe true
+        }
+    }
+
+    @Test
+    fun `should not load a failed row again given it is visible`() = runTest(testDispatcher) {
+        genreRepository.setGenreShowsFetchError("action", IllegalStateException("boom"))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            presenter.dispatch(VisibleRowsChanged(listOf("genre:action")))
+            advanceUntilIdle()
+
+            genreRepository.fetchedGenreSlugs() shouldBe listOf("action", "comedy")
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should show the error of All given its load fails with nothing stored`() = runTest(testDispatcher) {
+        trendingRepository.setTrendingShows(emptyList())
+        trendingRepository.setFetchError(IllegalStateException("boom"))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            expectMostRecentItem().rows.first().error shouldBe "mapped:boom"
         }
     }
 
@@ -259,12 +405,13 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
         }
     }
 
-    private fun buildPresenter(navigator: Navigator = NoOpNavigator()): SectionBrowsePresenter {
-        val popularRepository = FakePopularShowsRepository()
-        val topRatedRepository = FakeTopRatedShowsRepository()
+    private fun buildPresenter(
+        navigator: Navigator = NoOpNavigator(),
+        section: BrowseSection = BrowseSection.TRENDING,
+    ): SectionBrowsePresenter {
         return SectionBrowsePresenter(
             componentContext = DefaultComponentContext(lifecycle = LifecycleRegistry().apply { resume() }),
-            section = BrowseSection.TRENDING,
+            section = section,
             navigator = navigator,
             observeSectionRowsInteractor = ObserveSectionRowsInteractor(
                 trendingShowsRepository = trendingRepository,

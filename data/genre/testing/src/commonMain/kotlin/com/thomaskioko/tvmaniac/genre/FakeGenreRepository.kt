@@ -5,6 +5,7 @@ import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.genre.model.GenreWithShowsEntity
 import com.thomaskioko.tvmaniac.genre.model.TraktGenreEntity
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +24,7 @@ public class FakeGenreRepository : GenreRepository {
     private val genreShowsResult = MutableStateFlow<Map<GenreShowsKey, List<ShowEntity>>>(emptyMap())
     private val genreShowsOnFetch = mutableMapOf<GenreShowsKey, List<ShowEntity>>()
     private val genreShowsFetchErrors = mutableMapOf<String, Throwable>()
+    private val genreShowsFetchGates = mutableMapOf<String, CompletableDeferred<Unit>>()
     private val fetchedGenreSlugs = mutableListOf<String>()
     private val refreshedGenreSlugs = mutableListOf<String>()
     private val fetchedGenreShowCategories = mutableListOf<GenreShowCategory>()
@@ -67,6 +69,10 @@ public class FakeGenreRepository : GenreRepository {
 
     public fun setGenreShowsFetchError(slug: String, error: Throwable?) {
         if (error == null) genreShowsFetchErrors.remove(slug) else genreShowsFetchErrors[slug] = error
+    }
+
+    public fun setGenreShowsFetchGate(slug: String, gate: CompletableDeferred<Unit>) {
+        genreShowsFetchGates[slug] = gate
     }
 
     public fun fetchedGenreSlugs(): List<String> = fetchedGenreSlugs.toList()
@@ -122,6 +128,7 @@ public class FakeGenreRepository : GenreRepository {
         fetchedGenreShowCategories.add(category)
         fetchedGenreSlugs.add(slug)
         if (forceRefresh) refreshedGenreSlugs.add(slug)
+        genreShowsFetchGates[slug]?.await()
         genreShowsFetchErrors[slug]?.let { throw it }
         genreShowsOnFetch[GenreShowsKey(slug, category)]?.let { setGenreShows(slug, category, it) }
     }

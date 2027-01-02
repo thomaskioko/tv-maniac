@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -75,6 +76,7 @@ public class SectionBrowsePresenter internal constructor(
     private val refreshCounter = ObservableLoadingCounter()
     private val rowLoads = MutableStateFlow<Map<String, SectionRowLoad>>(emptyMap())
     private val genresLoad = MutableStateFlow<SectionRowLoad>(SectionRowLoad.Loading)
+    private val rowsInFlight = mutableSetOf<String>()
     private val visibleRows = MutableSharedFlow<List<String>>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     private val initialState = SectionBrowseState(
@@ -87,6 +89,12 @@ public class SectionBrowsePresenter internal constructor(
         ),
     )
 
+    private val storedRows: StateFlow<List<SectionRow>?> = observeSectionRowsInteractor.flow.stateIn(
+        scope = coroutineScope,
+        started = SharingStarted.WhileSubscribed(),
+        initialValue = null,
+    )
+
     init {
         observeSectionRowsInteractor(section.toSectionKind())
         loadRow(SectionRowKey.All)
@@ -96,17 +104,18 @@ public class SectionBrowsePresenter internal constructor(
     }
 
     public val state: StateFlow<SectionBrowseState> = combine(
-        observeSectionRowsInteractor.flow,
+        storedRows.filterNotNull(),
         rowLoads,
         genresLoad,
         refreshCounter.observable,
         messages.message,
     ) { rows, loads, genres, isRefreshing, message ->
         val hasGenres = rows.any { it.key is SectionRowKey.Genre }
+        val shownRows = rows.withoutEmptyLoadedRows(loads)
         initialState.copy(
-            headerImageUrl = rows.firstOrNull()?.shows?.firstNotNullOfOrNull { it.backdropPath },
-            rows = rows.toRowModels(loads = loads, allTitle = localizer.getString(StringResourceKey.LabelSectionAll)),
-            isLoadingRows = !hasGenres && genres !is SectionRowLoad.Failed && genres != SectionRowLoad.Loaded(isEmpty = true),
+            headerImageUrl = shownRows.firstOrNull()?.shows?.firstOrNull()?.backdropPath,
+            rows = shownRows.toRowModels(loads = loads, allTitle = localizer.getString(StringResourceKey.LabelSectionAll)),
+            isLoadingRows = !hasGenres && genres == SectionRowLoad.Loading,
             loadError = (genres as? SectionRowLoad.Failed)?.message?.takeIf { !hasGenres },
             isRefreshing = isRefreshing,
             message = message,
@@ -122,7 +131,7 @@ public class SectionBrowsePresenter internal constructor(
     public fun dispatch(action: SectionBrowseAction) {
         when (action) {
             is VisibleRowsChanged -> visibleRows.tryEmit(action.ids)
-            is RowRetryClicked -> withRow(action.id) { retryRow(it) }
+            is RowRetryClicked -> withRow(action.id) { loadRow(it) }
             is RowSeeAllClicked -> withRow(action.id) { openFullList(it) }
             is SectionShowClicked -> navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
             SectionBackClicked -> navigator.navigateBack()
@@ -143,15 +152,14 @@ public class SectionBrowsePresenter internal constructor(
 
     private fun loadFirstGenre() {
         coroutineScope.launch {
-            val rows = observeSectionRowsInteractor.flow.first { rows -> rows.any { it.key is SectionRowKey.Genre } }
-            loadRowOnce(rows.first { it.key is SectionRowKey.Genre }.key)
+            latestRows().firstOrNull { it.key is SectionRowKey.Genre }?.let { loadRowOnce(it.key) }
         }
     }
 
     private fun loadVisibleRows() {
         coroutineScope.launch {
             visibleRows.debounce(VISIBLE_ROWS_WAIT).collect { ids ->
-                val shownRows = storedRows().filterNot { it.shows.isEmpty() && rowLoads.value[it.key.id] == SectionRowLoad.Loaded(isEmpty = true) }
+                val shownRows = latestRows().withoutEmptyLoadedRows(rowLoads.value)
                 val lastVisible = shownRows.indexOfLast { it.key.id in ids }
                 shownRows
                     .filterIndexed { index, row -> row.key.id in ids || (lastVisible >= 0 && index == lastVisible + 1) }
@@ -164,7 +172,7 @@ public class SectionBrowsePresenter internal constructor(
         coroutineScope.launch {
             val loadedIds = rowLoads.value.filterValues { it != SectionRowLoad.Loading }.keys
             if (genresLoad.value is SectionRowLoad.Failed) loadGenres()
-            storedRows().filter { it.key.id in loadedIds }.forEach { loadRow(it.key, forceRefresh = true) }
+            latestRows().filter { it.key.id in loadedIds }.forEach { loadRow(it.key, forceRefresh = true) }
         }
     }
 
@@ -172,11 +180,8 @@ public class SectionBrowsePresenter internal constructor(
         if (key.id !in rowLoads.value) loadRow(key)
     }
 
-    private fun retryRow(key: SectionRowKey) {
-        if (rowLoads.value[key.id] != SectionRowLoad.Loading) loadRow(key)
-    }
-
     private fun loadRow(key: SectionRowKey, forceRefresh: Boolean = false) {
+        if (!rowsInFlight.add(key.id)) return
         if (!forceRefresh) setRowLoad(key, SectionRowLoad.Loading)
         coroutineScope.launch {
             fetchSectionRowInteractor(FetchSectionRowInteractor.Params(section.toSectionKind(), key, forceRefresh))
@@ -185,6 +190,7 @@ public class SectionBrowsePresenter internal constructor(
                     isEmpty = { rows -> rows.none { it.key == key && it.shows.isNotEmpty() } },
                     onLoad = { setRowLoad(key, it) },
                 )
+            rowsInFlight.remove(key.id)
         }
     }
 
@@ -196,6 +202,7 @@ public class SectionBrowsePresenter internal constructor(
                 isEmpty = { rows -> rows.none { it.key is SectionRowKey.Genre } },
                 onLoad = { genresLoad.value = it },
             )
+            loadFirstGenre()
         }
     }
 
@@ -207,10 +214,13 @@ public class SectionBrowsePresenter internal constructor(
         onEachStatus(counter = counter, logger = logger, sourceId = SOURCE_ID).collect { status ->
             when (status) {
                 InvokeStarted -> Unit
-                InvokeSuccess -> onLoad(SectionRowLoad.Loaded(isEmpty = isEmpty(storedRows())))
+                InvokeSuccess -> {
+                    if (!isEmpty(latestRows())) storedRows.filterNotNull().first { !isEmpty(it) }
+                    onLoad(SectionRowLoad.Loaded)
+                }
                 is InvokeError -> {
                     val message = errorToStringMapper.mapError(status.throwable, ErrorAction.LoadShows)
-                    if (!isEmpty(storedRows())) messages.emitMessageIfAbsent(UiMessage(message = message, sourceId = SOURCE_ID))
+                    if (!isEmpty(latestRows())) messages.emitMessageIfAbsent(UiMessage(message = message, sourceId = SOURCE_ID))
                     onLoad(SectionRowLoad.Failed(message))
                 }
             }
@@ -223,11 +233,11 @@ public class SectionBrowsePresenter internal constructor(
 
     private fun withRow(id: String, block: (SectionRowKey) -> Unit) {
         coroutineScope.launch {
-            storedRows().firstOrNull { it.key.id == id }?.let { block(it.key) }
+            latestRows().firstOrNull { it.key.id == id }?.let { block(it.key) }
         }
     }
 
-    private suspend fun storedRows(): List<SectionRow> = observeSectionRowsInteractor.flow.first()
+    private suspend fun latestRows(): List<SectionRow> = observeSectionRowsInteractor.flow.first()
 
     private fun BrowseSection.titleKey(): StringResourceKey = when (this) {
         BrowseSection.TRENDING -> StringResourceKey.LabelDiscoverTrendingToday
