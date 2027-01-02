@@ -58,7 +58,11 @@ public fun EpisodeRowMenu(
     if (items.isNotEmpty()) menuItems = items
     val openMenu: (() -> Unit)? = onLongClick ?: if (items.isEmpty()) null else ({ isExpanded = true })
     val targetScale = if (isExpanded) OPEN_ROW_SCALE else 1f
-    val animatedScale = animateFloatAsState(targetValue = targetScale, animationSpec = tween(TvManiacMotion.mediumMillis), label = "EpisodeRowScale")
+    val animatedScale = animateFloatAsState(
+        targetValue = targetScale,
+        animationSpec = tween(TvManiacMotion.mediumMillis),
+        label = "EpisodeRowScale",
+    )
     val isReduceMotion = rememberReduceMotionEnabled()
 
     Box(

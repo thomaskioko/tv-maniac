@@ -84,7 +84,11 @@ public fun ThemePreviewSwatch(
                                 if (isSelected) {
                                     Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
                                 } else {
-                                    Modifier.border(TvManiacBorder.regular, MaterialTheme.colorScheme.outline.copy(alpha = TvManiacOpacity.light), CircleShape)
+                                    Modifier.border(
+                                        width = TvManiacBorder.regular,
+                                        color = MaterialTheme.colorScheme.outline.copy(alpha = TvManiacOpacity.light),
+                                        shape = CircleShape,
+                                    )
                                 },
                             ),
                         contentAlignment = Alignment.Center,
