@@ -73,7 +73,7 @@ class ProgressPresenterTest {
     }
 
     @Test
-    fun `should hide loading given neither tab is loading`() = runTest {
+    fun `should hide loading given no tab is loading`() = runTest {
         presenter.state.test {
             advanceUntilIdle()
             expectMostRecentItem().isLoading shouldBe false
@@ -81,8 +81,9 @@ class ProgressPresenterTest {
     }
 
     @Test
-    fun `should hide loading given both tabs finish loading`() = runTest {
+    fun `should hide loading given every tab finished loading`() = runTest {
         upNext.setShowLoadingIndicator(true)
+        upcoming.setShowLoadingIndicator(true)
         calendar.setShowLoadingIndicator(true)
 
         presenter.state.test {
@@ -91,6 +92,10 @@ class ProgressPresenterTest {
 
             upNext.setShowLoadingIndicator(false)
             calendar.setShowLoadingIndicator(false)
+            advanceUntilIdle()
+            expectNoEvents()
+
+            upcoming.setShowLoadingIndicator(false)
             advanceUntilIdle()
 
             expectMostRecentItem().isLoading shouldBe false
