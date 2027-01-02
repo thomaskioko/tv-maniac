@@ -2423,5 +2423,15 @@
       "apk": 19411884,
       "aab": 19314968
     }
+  },
+  {
+    "date": "2027-01-02T13:55:41Z",
+    "commit": "fab2deaf059ed1108cc4dbbeaade942f5c29870c",
+    "event": "push",
+    "values": {
+      "download": 9824988,
+      "apk": 19411884,
+      "aab": 19313658
+    }
   }
 ]
