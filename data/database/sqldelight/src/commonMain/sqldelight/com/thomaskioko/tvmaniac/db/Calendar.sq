@@ -85,7 +85,10 @@ LEFT JOIN episode ON episode.id = (
       AND stored_episode.episode_number = ce.episode_number
     LIMIT 1
 )
-WHERE ce.air_date >= :startDate AND ce.air_date < :endDate
+WHERE (
+    (ce.has_air_time = 1 AND ce.air_date >= :startDate AND ce.air_date < :endDate)
+    OR (ce.has_air_time = 0 AND ce.air_date >= :startDay AND ce.air_date < :endDay)
+  )
   AND (
     EXISTS (
       SELECT 1 FROM followed_shows
@@ -109,7 +112,8 @@ WHERE air_date >= :startDate AND air_date < :endDate;
 
 deleteEntriesInRange:
 DELETE FROM calendar_entry
-WHERE air_date >= :startDate AND air_date < :endDate;
+WHERE (has_air_time = 1 AND air_date >= :startDate AND air_date < :endDate)
+  OR (has_air_time = 0 AND air_date >= :startDay AND air_date < :endDay);
 
 deleteOldEntries:
 DELETE FROM calendar_entry

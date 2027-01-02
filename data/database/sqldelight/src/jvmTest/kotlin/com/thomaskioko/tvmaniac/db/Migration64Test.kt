@@ -27,7 +27,7 @@ class Migration64Test {
     }
 
     @Test
-    fun `should fetch the calendar again given migrating from 64 to 65`() {
+    fun `should clear only the calendar requests given migrating from 64 to 65`() {
         openSnapshot(version = 64).use { driver ->
             driver.run(
                 "INSERT INTO last_requests (entity_id, request_type, timestamp) VALUES (9, 'CALENDAR_SHOWS', 1), (9, 'TRENDING_SHOWS', 1)",

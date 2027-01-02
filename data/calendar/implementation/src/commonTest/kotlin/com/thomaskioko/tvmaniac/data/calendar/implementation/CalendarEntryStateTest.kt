@@ -13,9 +13,12 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -51,19 +54,42 @@ internal class CalendarEntryStateTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should list an episode on its day in each time zone given only the day is known`() = runTest(testDispatcher) {
+    fun `should list a saved episode on its day in each time zone given only the day is known`() = runTest(testDispatcher) {
         followShow()
+        insertEntry(airDate = "2026-12-22T05:00:00Z", dayWithoutAirTime = AIR_DAY)
 
-        listOf("America/Los_Angeles", "America/New_York", "Europe/Berlin", "Pacific/Auckland").forEach { zoneId ->
+        listOf("America/Los_Angeles", "America/New_York", "Europe/Berlin", "Pacific/Auckland", "America/Los_Angeles").forEach { zoneId ->
             val timeZone = TimeZone.of(zoneId)
             dateTimeProvider.setTimeZone(timeZone)
-            insertEntry(airDate = "2026-12-22T05:00:00Z", dayWithoutAirTime = LocalDate(2026, 12, 22))
 
-            val entry = calendarDao.observeEntriesBetweenDates(0, Long.MAX_VALUE).first().single()
-
-            Instant.fromEpochMilliseconds(entry.airDate).toLocalDateTime(timeZone).date shouldBe LocalDate(2026, 12, 22)
+            entriesOn(AIR_DAY.minus(1, DateTimeUnit.DAY)).shouldBeEmpty()
+            entriesOn(AIR_DAY.plus(1, DateTimeUnit.DAY)).shouldBeEmpty()
+            val entry = entriesOn(AIR_DAY).single()
+            entry.airDate shouldBe AIR_DAY.atStartOfDayIn(timeZone).toEpochMilliseconds()
             entry.hasAirTime shouldBe false
         }
+    }
+
+    @Test
+    fun `should delete an episode with its day given only the day is known`() = runTest(testDispatcher) {
+        followShow()
+        dateTimeProvider.setTimeZone(TimeZone.of("America/Los_Angeles"))
+        insertEntry(airDate = "2026-12-22T05:00:00Z", dayWithoutAirTime = AIR_DAY)
+
+        deleteEntriesOn(AIR_DAY.minus(1, DateTimeUnit.DAY))
+        entriesOn(AIR_DAY) shouldHaveSize 1
+
+        deleteEntriesOn(AIR_DAY)
+        entriesOn(AIR_DAY).shouldBeEmpty()
+    }
+
+    @Test
+    fun `should keep the air time given the time is known`() = runTest(testDispatcher) {
+        followShow()
+        insertEntry()
+
+        listedEntry().hasAirTime shouldBe true
+        listedEntry().airDate shouldBe Instant.parse(PAST).toEpochMilliseconds()
     }
 
     @Test
@@ -258,6 +284,22 @@ internal class CalendarEntryStateTest : BaseDatabaseTest() {
         )
     }
 
+    private suspend fun entriesOn(day: LocalDate): List<CalendarEntry> {
+        val (start, end) = epochRange(day)
+        return calendarDao.observeEntriesBetweenDates(start, end).first()
+    }
+
+    private fun deleteEntriesOn(day: LocalDate) {
+        val (start, end) = epochRange(day)
+        calendarDao.deleteEntriesInRange(start, end)
+    }
+
+    private fun epochRange(day: LocalDate): Pair<Long, Long> {
+        val timeZone = dateTimeProvider.getTimeZone()
+        return day.atStartOfDayIn(timeZone).toEpochMilliseconds() to
+            day.plus(1, DateTimeUnit.DAY).atStartOfDayIn(timeZone).toEpochMilliseconds()
+    }
+
     private fun followShow(pendingAction: String = "NOTHING") {
         database.followedShowsQueries.upsert(
             showId = storedShowId(),
@@ -337,6 +379,7 @@ internal class CalendarEntryStateTest : BaseDatabaseTest() {
         private const val SHOW_ID = 1396L
         private const val SEASON_ID = 3572L
         private const val EPISODE_ID = 62085L
+        private val AIR_DAY = LocalDate(2026, 12, 22)
         private const val PAST = "2026-01-01T00:00:00Z"
         private const val NOW = "2026-06-01T00:00:00Z"
         private const val FUTURE = "2026-12-01T00:00:00Z"

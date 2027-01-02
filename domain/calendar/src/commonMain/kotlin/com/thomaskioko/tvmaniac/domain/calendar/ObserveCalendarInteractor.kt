@@ -81,7 +81,11 @@ public class ObserveCalendarInteractor(
                     rating = firstEntry.rating,
                     votes = firstEntry.votes,
                     runtime = firstEntry.runtime,
-                    formattedAirDate = calendarEpisodeFormatter.formatFullAirDate(firstEntry.airDate, firstEntry.hasAirTime, timeZone),
+                    formattedAirDate = calendarEpisodeFormatter.formatFullAirDate(
+                        epochMillis = firstEntry.airDate,
+                        hasAirTime = firstEntry.hasAirTime,
+                        timeZone = timeZone,
+                    ),
                     isWatched = firstEntry.isWatched,
                     hasAired = firstEntry.hasAired,
                     isShowFollowed = firstEntry.isShowFollowed,

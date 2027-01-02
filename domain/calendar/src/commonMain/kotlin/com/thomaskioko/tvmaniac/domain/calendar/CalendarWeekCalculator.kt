@@ -15,7 +15,8 @@ public class CalendarWeekCalculator(
     private val dateTimeProvider: DateTimeProvider,
 ) {
 
-    private val timeZone: TimeZone = dateTimeProvider.getTimeZone()
+    private val timeZone: TimeZone
+        get() = dateTimeProvider.getTimeZone()
 
     public fun getWeekRange(weekOffset: Int): Pair<LocalDate, LocalDate> {
         val today = dateTimeProvider.now().toLocalDateTime(timeZone).date
