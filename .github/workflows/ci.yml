@@ -551,7 +551,7 @@ jobs:
             -   name: Build the debug APK
                 if: github.event_name == 'pull_request'
                 run: |
-                    bash scripts/ci/gradle.sh :app:assembleDebug \
+                    bash scripts/ci/gradle.sh :app:assembleDebug :android-catalog:assembleDebug \
                       -Pandroidx.baselineprofile.skipgeneration=true \
                       -Pcompose.enableCompilerMetrics=true \
                       -Pcompose.enableCompilerReports=true \
