@@ -27,6 +27,7 @@ import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseEmptyState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseGenresErrorState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseGenresLoadingState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseMonthErrorState
+import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseMonthsEmptyState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseMonthsLoadingState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseMonthsState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowsePageErrorState
@@ -94,6 +95,9 @@ class SectionBrowseScreenshotTest {
 
     @Test
     fun sectionBrowseMonthErrorState() = capture("SectionBrowseMonthErrorState", sectionBrowseMonthErrorState)
+
+    @Test
+    fun sectionBrowseMonthsEmptyState() = capture("SectionBrowseMonthsEmptyState", sectionBrowseMonthsEmptyState)
 
     @Test
     fun sectionBrowseMessageState() = capture(

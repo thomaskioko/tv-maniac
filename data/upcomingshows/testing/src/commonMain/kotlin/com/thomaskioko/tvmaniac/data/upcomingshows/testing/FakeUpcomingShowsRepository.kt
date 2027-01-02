@@ -17,6 +17,7 @@ public class FakeUpcomingShowsRepository : UpcomingShowsRepository {
     private val showsOnFetch = mutableMapOf<UpcomingList, List<ShowEntity>>()
     private val fetchErrors = mutableMapOf<UpcomingList, Throwable>()
     private val fetchedLists = mutableListOf<UpcomingList>()
+    private val refreshedLists = mutableListOf<UpcomingList>()
 
     public fun setUpcomingShows(result: List<ShowEntity>, list: UpcomingList = UpcomingList.Next) {
         shows.update { it + (list to result) }
@@ -30,6 +31,8 @@ public class FakeUpcomingShowsRepository : UpcomingShowsRepository {
         fetchErrors[list] = error
     }
 
+    public fun refreshedLists(): List<UpcomingList> = refreshedLists.toList()
+
     public fun fetchedLists(): List<UpcomingList> = fetchedLists.toList()
 
     public fun setPagedShows(result: PagingData<ShowEntity>, list: UpcomingList) {
@@ -42,6 +45,7 @@ public class FakeUpcomingShowsRepository : UpcomingShowsRepository {
 
     override suspend fun fetchUpcomingShows(forceRefresh: Boolean, list: UpcomingList) {
         fetchedLists += list
+        if (forceRefresh) refreshedLists += list
         fetchErrors[list]?.let { throw it }
         showsOnFetch[list]?.let { setUpcomingShows(result = it, list = list) }
     }

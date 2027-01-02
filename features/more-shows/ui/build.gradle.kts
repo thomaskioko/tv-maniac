@@ -16,6 +16,8 @@ dependencies {
     api(projects.navigation.api)
     api(projects.navigation.ui)
 
+    implementation(projects.i18n.generator)
+
     api(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material)
     implementation(libs.androidx.paging.compose)

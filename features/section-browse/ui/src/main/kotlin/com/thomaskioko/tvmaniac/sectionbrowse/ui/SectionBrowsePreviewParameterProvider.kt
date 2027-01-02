@@ -57,7 +57,7 @@ internal val sectionBrowseGenresErrorState = sectionBrowseContentState.copy(
 
 internal val sectionBrowseEmptyState = sectionBrowseContentState.copy(rows = persistentListOf())
 
-private val comingSoonShows = listOf("Lanterns" to "Jan 15", "The Night Manager" to "Jan 18", "Andor" to "Jan 20", "Severance" to "Jan 31")
+private val comingSoonShows = listOf("Lanterns" to "Jan 15", "The Night Manager" to "Jan 18", "Andor" to "Jan 20", "Severance" to "Jan 28")
     .mapIndexed { index, (title, date) ->
         SectionShowModel(showId = index + 1L, title = title, posterUrl = null, inLibrary = index == 1, date = date)
     }
@@ -67,8 +67,11 @@ internal val sectionBrowseMonthsState = sectionBrowseContentState.copy(
     title = "Coming Soon",
     subtitle = "By month",
     icon = SectionIcon.MONTH,
-    rows = listOf("month:2026-12" to "December", "month:2027-01" to "January 2027", "month:2027-02" to "February 2027")
-        .map { (id, title) -> SectionRowModel(id = id, title = title, shows = comingSoonShows) }
+    rows = listOf("month:2027-01" to "January", "month:2027-02" to "February", "month:2027-03" to "March")
+        .map { (id, title) ->
+            val shows = comingSoonShows.map { it.copy(date = it.date?.replace("Jan", title.take(3))) }.toImmutableList()
+            SectionRowModel(id = id, title = title, shows = shows)
+        }
         .toImmutableList(),
 )
 
@@ -81,6 +84,8 @@ internal val sectionBrowseMonthErrorState = sectionBrowseMonthsState.copy(
         if (index == 0) row.copy(shows = persistentListOf(), error = ERROR) else row
     }.toImmutableList(),
 )
+
+internal val sectionBrowseMonthsEmptyState = sectionBrowseMonthsState.copy(rows = persistentListOf())
 
 internal class SectionBrowsePreviewParameterProvider : PreviewParameterProvider<SectionBrowseState> {
     override val values: Sequence<SectionBrowseState> = sequenceOf(

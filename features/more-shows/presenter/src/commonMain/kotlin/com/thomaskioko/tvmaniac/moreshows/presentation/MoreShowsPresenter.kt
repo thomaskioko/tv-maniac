@@ -1,6 +1,5 @@
 package com.thomaskioko.tvmaniac.moreshows.presentation
 
-import androidx.paging.PagingData
 import com.arkivanov.decompose.ComponentContext
 import com.arkivanov.decompose.value.Value
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
@@ -129,10 +128,9 @@ public class MoreShowsPresenter internal constructor(
     }
 
     private fun getStartWatching() {
-        pagedShows.update { it.copy(hasNextPage = false) }
-        pagedShows.show(
+        pagedShows.showAll(
             title = localizer.getString(StringResourceKey.LabelStartWatching),
-            pages = startWatchingRepository.observeStartWatching().map { shows -> PagingData.from(shows.map { it.toTvShow() }) },
+            shows = startWatchingRepository.observeStartWatching().map { shows -> shows.map { it.toTvShow() } },
         )
     }
 

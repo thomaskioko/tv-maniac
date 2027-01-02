@@ -177,7 +177,7 @@ class DiscoverCatalogPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should open the section page and the full list of Upcoming given See All is tapped`() = runTest {
+    fun `should open the page of the section given See All is tapped`() = runTest {
         val testNavigator = TestNavigator()
         val presenter = buildPresenter(navigator = testNavigator)
 

@@ -2,7 +2,9 @@ package com.thomaskioko.tvmaniac.app.test.compose.flows.discover
 
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
 import org.junit.Test
+import java.time.Instant
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -37,8 +39,9 @@ internal class SectionBrowseFlowTest : BaseAppFlowTest() {
 
     @Test
     fun givenComingSoon_whenMonthIsOpened_thenReturnsToDiscover() = runAppFlowTest {
-        val thisMonth = YearMonth.parse(graph.dateTimeProvider.todayAsIsoDate().substringBeforeLast('-'))
+        val thisMonth = YearMonth.from(Instant.ofEpochMilli(graph.dateTimeProvider.nowMillis()).atZone(ZoneId.systemDefault()))
         val nextMonth = thisMonth.plusMonths(1)
+        val shortMonth = nextMonth.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
         val rowId = "month:$nextMonth"
 
         discoverRobot
@@ -55,6 +58,7 @@ internal class SectionBrowseFlowTest : BaseAppFlowTest() {
             .assertMoreShowsScreenDisplayed()
             .assertTitleDisplayed(nextMonth.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH))
             .assertShowCardDisplayed(betterCallSaulTmdbId)
+            .assertShowCardSpeaks(betterCallSaulTmdbId, text = "Better Call Saul, Starts $shortMonth 1")
             .pressBack()
 
         sectionBrowseRobot

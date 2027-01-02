@@ -589,6 +589,41 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
         }
     }
 
+    @Test
+    fun `should load only the months that were loaded again given a pull to refresh`() = runTest(testDispatcher) {
+        val presenter = buildComingSoonPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            presenter.dispatch(RefreshSection)
+            advanceUntilIdle()
+
+            upcomingRepository.refreshedLists() shouldBe MONTHS.take(2).map { UpcomingList.Month(it) }
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should open the month on screen and then replace it given a refresh in the next month`() = runTest(testDispatcher) {
+        val navigator = TestNavigator()
+        val presenter = buildComingSoonPresenter(navigator)
+
+        presenter.state.test {
+            advanceUntilIdle()
+            dateTimeProvider.setFakeToday(year = 2027, month = 1, day = 1)
+            navigator.test {
+                presenter.dispatch(RowSeeAllClicked("month:2026-12"))
+                awaitNavigateTo(UpcomingMonthRoute("2026-12"))
+            }
+
+            presenter.dispatch(RefreshSection)
+            advanceUntilIdle()
+
+            expectMostRecentItem().rows.map { it.id } shouldBe (MONTHS.drop(1) + "2027-05").map { "month:$it" }
+            upcomingRepository.refreshedLists() shouldBe listOf(UpcomingList.Month("2027-01"))
+        }
+    }
+
     private fun buildComingSoonPresenter(navigator: Navigator = NoOpNavigator()): SectionBrowsePresenter {
         dateTimeProvider.setFakeToday(year = 2026, month = 12, day = 29)
         MONTHS.forEach { month ->

@@ -54,6 +54,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
@@ -107,7 +108,8 @@ public class SectionBrowsePresenter internal constructor(
         ),
     )
 
-    private val storedRows: StateFlow<List<SectionRow>?> = observeSectionRowsInteractor.flow.stateIn(
+    private val refreshes = MutableStateFlow(0)
+    private val storedRows: StateFlow<List<SectionRow>?> = refreshes.flatMapLatest { observeSectionRowsInteractor.flow }.stateIn(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(),
         initialValue = null,
@@ -210,6 +212,7 @@ public class SectionBrowsePresenter internal constructor(
     }
 
     private suspend fun refreshRows() {
+        refreshes.update { it + 1 }
         val loadedIds = rowLoads.value.filterValues { it != SectionRowLoad.Loading }.keys
         if (genresLoad.value is SectionRowLoad.Failed) loadGenres()
         latestRows().filter { it.key.id in loadedIds }.forEach { loadRow(it.key, forceRefresh = true) }
@@ -274,7 +277,7 @@ public class SectionBrowsePresenter internal constructor(
 
     private fun withRow(id: String, block: (SectionRowKey) -> Unit) {
         coroutineScope.launch {
-            latestRows().firstOrNull { it.key.id == id }?.let { block(it.key) }
+            storedRows.filterNotNull().first().firstOrNull { it.key.id == id }?.let { block(it.key) }
         }
     }
 

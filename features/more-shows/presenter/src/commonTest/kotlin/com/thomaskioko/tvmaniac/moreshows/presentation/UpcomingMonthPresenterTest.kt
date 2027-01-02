@@ -69,23 +69,40 @@ class UpcomingMonthPresenterTest : BaseLocalizerTest() {
     @Test
     fun `should show the shows of the next page given the end of the list is visible`() = runTest(testDispatcher) {
         val presenter = buildPresenter()
-        val pages = launch {
-            Pager(PagingConfig(pageSize = 3, prefetchDistance = 1, initialLoadSize = 3, enablePlaceholders = false)) { TwoPages() }
-                .flow
-                .collect { upcomingShowsRepository.setPagedShows(it, JANUARY) }
-        }
+        val pages = launch { pager(TwoPages()).flow.collect { upcomingShowsRepository.setPagedShows(it, JANUARY) } }
         advanceUntilIdle()
         presenter.state.value.items.map { it.showId } shouldBe listOf(1L, 2L, 3L)
+        presenter.state.value.hasNextPage shouldBe true
 
         presenter.loadMore()
         advanceUntilIdle()
 
         presenter.state.value.items.map { it.showId } shouldBe listOf(1L, 2L, 3L, 4L, 5L, 6L)
+        presenter.state.value.hasNextPage shouldBe false
         pages.cancel()
     }
 
     @Test
-    fun `should show the shows given a retry after an error`() = runTest(testDispatcher) {
+    fun `should show the next page given a retry after it failed`() = runTest(testDispatcher) {
+        val presenter = buildPresenter()
+        val source = TwoPages(nextPageErrors = 1)
+        val pages = launch { pager(source).flow.collect { upcomingShowsRepository.setPagedShows(it, JANUARY) } }
+        advanceUntilIdle()
+        presenter.loadMore()
+        advanceUntilIdle()
+        presenter.state.value.appendError shouldBe "mapped:boom"
+        presenter.state.value.items.map { it.showId } shouldBe listOf(1L, 2L, 3L)
+
+        presenter.dispatch(RetryLoadMore)
+        advanceUntilIdle()
+
+        presenter.state.value.appendError shouldBe null
+        presenter.state.value.items.map { it.showId } shouldBe listOf(1L, 2L, 3L, 4L, 5L, 6L)
+        pages.cancel()
+    }
+
+    @Test
+    fun `should show the shows given a refresh after an error`() = runTest(testDispatcher) {
         upcomingShowsRepository.setPagedShows(page(refresh = LoadState.Error(RuntimeException("boom"))), JANUARY)
         val presenter = buildPresenter()
         advanceUntilIdle()
@@ -147,6 +164,11 @@ class UpcomingMonthPresenterTest : BaseLocalizerTest() {
         errorToStringMapper = ErrorToStringMapper { throwable, _ -> "mapped:${throwable.message}" },
     )
 
+    private fun pager(source: TwoPages) = Pager(
+        config = PagingConfig(pageSize = 3, prefetchDistance = 1, initialLoadSize = 3, enablePlaceholders = false),
+        pagingSourceFactory = { source },
+    )
+
     private fun page(
         refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = false),
         shows: List<ShowEntity> = emptyList(),
@@ -162,13 +184,18 @@ class UpcomingMonthPresenterTest : BaseLocalizerTest() {
         append = LoadState.NotLoading(endOfPaginationReached = true),
     )
 
-    private class TwoPages : PagingSource<Int, ShowEntity>() {
+    private class TwoPages(private var nextPageErrors: Int = 0) : PagingSource<Int, ShowEntity>() {
         override fun getRefreshKey(state: PagingState<Int, ShowEntity>): Int? = null
 
         override suspend fun load(params: LoadParams<Int>): LoadResult<Int, ShowEntity> {
             val page = params.key ?: 1
+            if (page == 2 && nextPageErrors-- > 0) return LoadResult.Error(RuntimeException("boom"))
             val lastId = page * 3L
-            return LoadResult.Page(data = (lastId - 2..lastId).map { show(id = it) }, prevKey = null, nextKey = (page + 1).takeIf { it <= 2 })
+            return LoadResult.Page(
+                data = (lastId - 2..lastId).map { show(id = it) },
+                prevKey = null,
+                nextKey = (page + 1).takeIf { it <= 2 },
+            )
         }
     }
 

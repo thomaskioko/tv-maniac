@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.thomaskioko.tvmaniac.compose.components.InlineSectionError
 import com.thomaskioko.tvmaniac.compose.components.LoadingIndicator
 import com.thomaskioko.tvmaniac.compose.components.PosterCaptionCard
 import com.thomaskioko.tvmaniac.compose.components.SnackBarStyle
@@ -44,6 +46,9 @@ import com.thomaskioko.tvmaniac.compose.components.TvManiacSnackBarHost
 import com.thomaskioko.tvmaniac.compose.theme.Layout
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.core.base.ActivityScope
+import com.thomaskioko.tvmaniac.i18n.MR
+import com.thomaskioko.tvmaniac.i18n.generic_retry
+import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.moreshows.presentation.DismissErrorMessage
 import com.thomaskioko.tvmaniac.moreshows.presentation.MoreBackClicked
 import com.thomaskioko.tvmaniac.moreshows.presentation.MoreShowClicked
@@ -51,6 +56,7 @@ import com.thomaskioko.tvmaniac.moreshows.presentation.MoreShowsActions
 import com.thomaskioko.tvmaniac.moreshows.presentation.MoreShowsPresenter
 import com.thomaskioko.tvmaniac.moreshows.presentation.MoreShowsState
 import com.thomaskioko.tvmaniac.moreshows.presentation.RefreshMoreShows
+import com.thomaskioko.tvmaniac.moreshows.presentation.RetryLoadMore
 import com.thomaskioko.tvmaniac.moreshows.presentation.TvShow
 import com.thomaskioko.tvmaniac.moreshows.presentation.UpcomingMonthPresenter
 import com.thomaskioko.tvmaniac.testtags.moreshows.MoreShowsTestTags
@@ -116,6 +122,7 @@ internal fun MoreShowsScreen(
             scrollBehavior = scrollBehavior,
             refreshState = refreshState,
             refreshing = state.isRefreshLoading,
+            appendError = state.appendError,
             onAction = onAction,
         )
 
@@ -135,6 +142,7 @@ internal fun GridContent(
     scrollBehavior: TopAppBarScrollBehavior,
     contentPadding: PaddingValues,
     refreshing: Boolean,
+    appendError: String?,
     refreshState: PullRefreshState,
     onAction: (MoreShowsActions) -> Unit,
     modifier: Modifier = Modifier,
@@ -196,6 +204,17 @@ internal fun GridContent(
                                 .padding(TvManiacSpacing.large),
                         )
                     }
+                }
+            }
+
+            if (lazyPagingItems.loadState.append is LoadState.Error) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    InlineSectionError(
+                        message = appendError.orEmpty(),
+                        retryLabel = MR.strings.generic_retry.resolve(LocalContext.current),
+                        onRetry = { onAction(RetryLoadMore) },
+                        retryModifier = Modifier.testTag(MoreShowsTestTags.RETRY_TEST_TAG),
+                    )
                 }
             }
         }

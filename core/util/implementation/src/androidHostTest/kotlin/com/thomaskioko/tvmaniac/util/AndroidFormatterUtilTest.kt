@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.util
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.thomaskioko.tvmaniac.util.api.formatMonth
 import io.kotest.matchers.equals.shouldBeEqual
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDateTime
@@ -153,6 +154,15 @@ internal class AndroidFormatterUtilTest {
         localizedDates("en") shouldBe listOf("Jan 15", "January", "January 2027")
         localizedDates("de") shouldBe listOf("15. Jan.", "Januar", "Januar 2027")
         localizedDates("fr") shouldBe listOf("15 janv.", "janvier", "janvier 2027")
+    }
+
+    @Test
+    fun `should start the name of a month with a capital letter and show the year only for another year given a month`() {
+        formatterUtil.formatMonth(isoMonth = "2026-12", today = "2026-12-29", languageTag = "en") shouldBe "December"
+        formatterUtil.formatMonth(isoMonth = "2027-01", today = "2026-12-29", languageTag = "en") shouldBe "January 2027"
+        formatterUtil.formatMonth(isoMonth = "2027-01", today = "2026-12-29", languageTag = "de") shouldBe "Januar 2027"
+        formatterUtil.formatMonth(isoMonth = "2026-12", today = "2026-12-29", languageTag = "fr") shouldBe "Décembre"
+        formatterUtil.formatMonth(isoMonth = "2027-01", today = "2026-12-29", languageTag = "fr") shouldBe "Janvier 2027"
     }
 
     private fun localizedDates(languageTag: String): List<String> = listOf("MMMd", "MMMM", "yMMMM").map { skeleton ->

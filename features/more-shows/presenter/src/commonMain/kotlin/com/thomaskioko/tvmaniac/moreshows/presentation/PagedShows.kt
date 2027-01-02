@@ -30,6 +30,7 @@ internal class PagedShows(
     private val _state = MutableStateFlow(MoreShowsState())
 
     private var pagingJob: Job? = null
+    private var hasPages = true
 
     private val showsPagingDataPresenter = object : PagingDataPresenter<TvShow>() {
         override suspend fun presentPagingDataEvent(event: PagingDataEvent<TvShow>) {
@@ -57,7 +58,13 @@ internal class PagedShows(
         show(title = title, pages = pages.map { page -> page.map { transform(it) } }.cachedIn(coroutineScope))
     }
 
-    fun show(title: String, pages: Flow<PagingData<TvShow>>) {
+    fun showAll(title: String, shows: Flow<List<TvShow>>) {
+        hasPages = false
+        _state.update { it.copy(hasNextPage = false) }
+        show(title = title, pages = shows.map { PagingData.from(it) })
+    }
+
+    private fun show(title: String, pages: Flow<PagingData<TvShow>>) {
         pagingJob = coroutineScope.launch {
             _state.update { it.copy(pagingDataFlow = pages, categoryTitle = title) }
             pages.collectLatest { showsPagingDataPresenter.collectFrom(it) }
@@ -116,6 +123,7 @@ internal class PagedShows(
                     it.copy(
                         isRefreshLoading = loadStates.isRefreshing(wasRefreshing = it.isRefreshLoading),
                         isAppendLoading = loadStates.append is LoadState.Loading,
+                        hasNextPage = hasPages && !loadStates.append.endOfPaginationReached,
                         appendError = (loadStates.append as? LoadState.Error)?.let { error ->
                             errorToStringMapper.mapError(error.error, ErrorAction.LoadShows)
                         },
