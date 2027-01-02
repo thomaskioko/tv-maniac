@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,7 @@ import com.thomaskioko.tvmaniac.testtags.progress.ProgressTestTags
 import io.github.thomaskioko.codegen.annotations.TabUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.launch
 
 @TabUi(presenter = ProgressPresenter::class, parentScope = ActivityScope::class)
 @Composable
@@ -97,18 +99,14 @@ internal fun ProgressScreen(
     upNextContent: @Composable () -> Unit = {},
     calendarContent: @Composable () -> Unit = {},
 ) {
+    val coroutineScope = rememberCoroutineScope()
     val pagerState = rememberPagerState(
         initialPage = selectedPage,
         pageCount = { tabs.size },
     )
 
-    LaunchedEffect(selectedPage) {
-        if (pagerState.currentPage != selectedPage) {
-            pagerState.animateScrollToPage(selectedPage)
-        }
-    }
-
     LaunchedEffect(pagerState) {
+        pagerState.scrollToPage(pagerState.currentPage)
         snapshotFlow { pagerState.currentPage }.collect { page ->
             onSelectPage(page)
         }
@@ -176,7 +174,7 @@ internal fun ProgressScreen(
                             if (index == 0) ProgressTestTags.UPNEXT_TAB else ProgressTestTags.CALENDAR_TAB,
                         ),
                         selected = pagerState.currentPage == index,
-                        onClick = { onSelectPage(index) },
+                        onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
                         text = {
                             Text(
                                 text = title,
