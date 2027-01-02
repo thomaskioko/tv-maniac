@@ -374,6 +374,7 @@ enum StubScenario {
     static let unauthenticated = "unauthenticated"
     static let search = "search"
     static let unairedSeason = "unairedSeason"
+    static let upcomingEpisode = "upcomingEpisode"
     static let authenticatedTrakt = "authenticatedTrakt"
 }
 
