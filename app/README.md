@@ -1781,6 +1781,7 @@ graph TB
   :features:more-shows:ui --> :core:base
   :features:more-shows:ui -.-> :core:test-tags
   :features:more-shows:ui --> :features:more-shows:presenter
+  :features:more-shows:ui -.-> :i18n:generator
   :features:more-shows:ui --> :navigation:api
   :features:more-shows:ui --> :navigation:ui
   :features:my-shows:nav --> :navigation:api
