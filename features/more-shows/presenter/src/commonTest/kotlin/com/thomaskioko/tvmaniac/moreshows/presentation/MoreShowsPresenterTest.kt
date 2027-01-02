@@ -27,6 +27,7 @@ import com.thomaskioko.tvmaniac.domain.startwatching.SyncStartWatchingInteractor
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.episodes.testing.FakeWatchedEpisodeSyncRepository
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
+import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
 import com.thomaskioko.tvmaniac.navigation.testing.NoOpNavigator
@@ -136,11 +137,15 @@ class MoreShowsPresenterTest : BaseLocalizerTest() {
             TOP_RATED to StringResourceKey.LabelDiscoverTopRated,
             START_WATCHING to StringResourceKey.LabelStartWatching,
         )
-        val presenters = expectedTitles.mapValues { (category, _) -> buildPresenter(categoryId = category.id) }
+        val presenters = expectedTitles.mapValues { (category, _) -> buildPresenter(categoryId = category.id, localizer = KeyLocalizer) }
         testDispatcher.scheduler.advanceUntilIdle()
 
-        presenters.mapValues { (_, presenter) -> presenter.state.value.categoryTitle } shouldBe
-            expectedTitles.mapValues { (_, key) -> localizer.getString(key) }
+        fun titles() = presenters.mapValues { (_, presenter) -> presenter.state.value.categoryTitle }
+        titles() shouldBe expectedTitles.mapValues { (_, key) -> KeyLocalizer.getString(key) }
+
+        presenters.values.forEach { it.dispatch(RefreshMoreShows) }
+        testDispatcher.scheduler.advanceUntilIdle()
+        titles() shouldBe expectedTitles.mapValues { (_, key) -> KeyLocalizer.getString(key) }
     }
 
     @Test
@@ -465,6 +470,7 @@ class MoreShowsPresenterTest : BaseLocalizerTest() {
     private fun buildPresenter(
         categoryId: Long = POPULAR.id,
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
+        localizer: Localizer = this.localizer,
     ): MoreShowsPresenter = MoreShowsPresenter(
         componentContext = DefaultComponentContext(lifecycle = lifecycle),
         categoryId = categoryId,
@@ -491,6 +497,10 @@ class MoreShowsPresenterTest : BaseLocalizerTest() {
         localizer = localizer,
         logger = logger,
     ).also { lifecycle.resume() }
+
+    private object KeyLocalizer : Localizer by FakeLocalizer() {
+        override fun getString(key: StringResourceKey): String = "key:$key"
+    }
 
     private class OffsetSource(private val shows: List<ShowEntity>) : PagingSource<Int, ShowEntity>() {
         override fun getRefreshKey(state: PagingState<Int, ShowEntity>): Int? = null

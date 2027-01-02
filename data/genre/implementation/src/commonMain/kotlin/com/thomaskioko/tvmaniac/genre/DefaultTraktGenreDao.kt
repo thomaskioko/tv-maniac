@@ -127,7 +127,12 @@ public class DefaultTraktGenreDao(
             transacter = genreShowsQueries,
             context = dispatchers.io,
             queryProvider = { limit, offset ->
-                genreShowsQueries.pagedShowsByGenreSlugAndCategory(slug, category, limit, offset) { showId, tmdbId, page, name, posterPath, inLibrary, year ->
+                genreShowsQueries.pagedShowsByGenreSlugAndCategory(
+                    slug,
+                    category,
+                    limit,
+                    offset,
+                ) { showId, tmdbId, page, name, posterPath, inLibrary, year ->
                     ShowEntity(
                         showId = showId.id,
                         tmdbId = tmdbId.id,

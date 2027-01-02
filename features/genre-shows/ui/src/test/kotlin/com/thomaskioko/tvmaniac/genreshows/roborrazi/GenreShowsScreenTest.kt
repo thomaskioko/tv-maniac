@@ -4,14 +4,16 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
-import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.genreshows.presentation.GenreShow
+import com.thomaskioko.tvmaniac.genreshows.presentation.GenreShowsBackClicked
 import com.thomaskioko.tvmaniac.genreshows.presentation.GenreShowsState
 import com.thomaskioko.tvmaniac.genreshows.ui.GenreShowsScreen
 import com.thomaskioko.tvmaniac.genreshows.ui.genreShowsAppendErrorState
@@ -119,10 +121,11 @@ class GenreShowsScreenTest {
         composeTestRule.onNodeWithTag(GenreShowsTestTags.GRID_TEST_TAG).assertTopPositionInRootIsEqualTo(64.dp)
     }
 
+    @Config(qualifiers = "w411dp-h914dp")
     @Test
     fun genreShowsShowsThreeColumnsOnAPhone() {
         composeTestRule.setContent {
-            TvManiacTheme {
+            TvManiacBackground {
                 GenreShowsScreen(
                     state = longListState,
                     onAction = {},
@@ -135,6 +138,23 @@ class GenreShowsScreenTest {
         }
         tops.take(3).distinct().size shouldBe 1
         (tops.last() > tops.first()) shouldBe true
+    }
+
+    @Test
+    fun genreShowsBackButtonGoesBack() {
+        val actions = mutableListOf<Any>()
+        composeTestRule.setContent {
+            TvManiacBackground {
+                GenreShowsScreen(
+                    state = longListState,
+                    onAction = { actions.add(it) },
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Back").performClick()
+
+        actions shouldBe listOf(GenreShowsBackClicked)
     }
 
     private val longListState = GenreShowsState(

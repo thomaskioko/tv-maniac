@@ -3,7 +3,6 @@ package com.thomaskioko.tvmaniac.genreshows.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -30,7 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -149,7 +148,7 @@ internal fun GridContent(
             modifier = modifier
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .padding(contentPadding)
-                .fillMaxHeight()
+                .fillMaxSize()
                 .testTag(GenreShowsTestTags.GRID_TEST_TAG),
         ) {
             items(
@@ -168,6 +167,7 @@ internal fun GridContent(
                             .fillMaxWidth()
                             .testTag(GenreShowsTestTags.showCard(show.showId)),
                         date = show.year,
+                        imageWidth = Dp.Unspecified,
                         isInLibrary = show.inLibrary,
                     )
                 }
@@ -178,12 +178,12 @@ internal fun GridContent(
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .padding(24.dp),
+                            .padding(TvManiacSpacing.large),
                     ) {
                         LoadingIndicator(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(24.dp),
+                                .padding(TvManiacSpacing.large),
                         )
                     }
                 }

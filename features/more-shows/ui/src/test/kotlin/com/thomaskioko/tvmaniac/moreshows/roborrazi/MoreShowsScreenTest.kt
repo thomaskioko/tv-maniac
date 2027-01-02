@@ -5,13 +5,15 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
-import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import com.thomaskioko.tvmaniac.moreshows.presentation.MoreBackClicked
 import com.thomaskioko.tvmaniac.moreshows.presentation.MoreShowsState
 import com.thomaskioko.tvmaniac.moreshows.presentation.TvShow
 import com.thomaskioko.tvmaniac.moreshows.ui.MoreShowsScreen
@@ -20,7 +22,6 @@ import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.testtags.moreshows.MoreShowsTestTags
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.flowOf
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,7 +55,6 @@ class MoreShowsScreenTest {
         }
     }
 
-    @Ignore("Flaky test")
     @Test
     fun moreShowsLoadedState() {
         composeTestRule.captureMultiDevice("MoreShowsLoadedState") {
@@ -145,10 +145,11 @@ class MoreShowsScreenTest {
         composeTestRule.onNodeWithTag(MoreShowsTestTags.GRID_TEST_TAG).assertTopPositionInRootIsEqualTo(64.dp)
     }
 
+    @Config(qualifiers = "w411dp-h914dp")
     @Test
     fun moreShowsShowsThreeColumnsOnAPhone() {
         composeTestRule.setContent {
-            TvManiacTheme {
+            TvManiacBackground {
                 MoreShowsScreen(
                     state = longListState,
                     onAction = {},
@@ -161,6 +162,23 @@ class MoreShowsScreenTest {
         }
         tops.take(3).distinct().size shouldBe 1
         (tops.last() > tops.first()) shouldBe true
+    }
+
+    @Test
+    fun moreShowsBackButtonGoesBack() {
+        val actions = mutableListOf<Any>()
+        composeTestRule.setContent {
+            TvManiacBackground {
+                MoreShowsScreen(
+                    state = longListState,
+                    onAction = { actions.add(it) },
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Back").performClick()
+
+        actions shouldBe listOf(MoreBackClicked)
     }
 
     private val longListState = MoreShowsState(
