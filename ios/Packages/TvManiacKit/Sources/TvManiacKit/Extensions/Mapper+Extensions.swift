@@ -68,7 +68,8 @@ public extension TvManiac.TvShow {
             title: title,
             posterUrl: posterImageUrl,
             inLibrary: inLibrary,
-            year: year
+            year: year,
+            date: date
         )
     }
 }

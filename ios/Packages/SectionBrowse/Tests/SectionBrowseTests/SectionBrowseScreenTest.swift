@@ -55,11 +55,30 @@ class SectionBrowseScreenTest: SnapshotTestCase {
         assertScreen(rows: [], testName: "SectionBrowseScreen_Empty")
     }
 
+    func test_SectionBrowseScreen_Months() {
+        let shows: [SwiftShow] = [
+            .init(showId: 1, title: "Lanterns", posterUrl: nil, inLibrary: false, date: "Jan 15"),
+            .init(showId: 2, title: "The Night Manager", posterUrl: nil, inLibrary: true, date: "Jan 18"),
+            .init(showId: 3, title: "Andor", posterUrl: nil, inLibrary: false, date: "Jan 20"),
+        ]
+        let months = ["December", "January 2027", "February 2027"]
+        assertScreen(
+            title: "Coming Soon",
+            subtitle: "By month",
+            systemImage: "calendar",
+            rows: months.map { .init(id: $0, title: $0, shows: shows) },
+            testName: "SectionBrowseScreen_Months"
+        )
+    }
+
     private static func row(_ id: String, _ title: String) -> SectionBrowseScreen.Row {
         .init(id: id, title: title, shows: shows)
     }
 
     private func assertScreen(
+        title: String = "Trending Today",
+        subtitle: String = "By genre",
+        systemImage: String = "theatermasks",
         rows: [SectionBrowseScreen.Row],
         isLoadingRows: Bool = false,
         loadError: String? = nil,
@@ -68,9 +87,9 @@ class SectionBrowseScreenTest: SnapshotTestCase {
         NavigationStack {
             SectionBrowseScreen(
                 state: .init(
-                    title: "Trending Today",
-                    subtitle: "By genre",
-                    systemImage: "theatermasks",
+                    title: title,
+                    subtitle: subtitle,
+                    systemImage: systemImage,
                     headerImageUrl: nil,
                     rows: rows,
                     isLoadingRows: isLoadingRows,

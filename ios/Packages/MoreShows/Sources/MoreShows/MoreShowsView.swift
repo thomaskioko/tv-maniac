@@ -8,7 +8,6 @@ import TvManiacKit
 public struct MoreShowsView: View {
     private let presenter: MoreShowsPresenter
     @StateValue private var uiState: MoreShowsState
-    @State private var toast: Toast?
 
     public init(presenter: MoreShowsPresenter) {
         self.presenter = presenter
@@ -16,29 +15,60 @@ public struct MoreShowsView: View {
     }
 
     public var body: some View {
+        MoreShowsContent(
+            uiState: uiState,
+            onItemAppear: { presenter.onItemVisible(index: Int32($0)) },
+            onLoadMore: { presenter.loadMore() },
+            onRefresh: { try? await presenter.refresh() },
+            onAction: { presenter.dispatch(action: $0) }
+        )
+    }
+}
+
+public struct UpcomingMonthView: View {
+    private let presenter: UpcomingMonthPresenter
+    @StateValue private var uiState: MoreShowsState
+
+    public init(presenter: UpcomingMonthPresenter) {
+        self.presenter = presenter
+        _uiState = .init(presenter.stateValue)
+    }
+
+    public var body: some View {
+        MoreShowsContent(
+            uiState: uiState,
+            onItemAppear: { presenter.onItemVisible(index: Int32($0)) },
+            onLoadMore: { presenter.loadMore() },
+            onRefresh: { try? await presenter.refresh() },
+            onAction: { presenter.dispatch(action: $0) }
+        )
+    }
+}
+
+private struct MoreShowsContent: View {
+    let uiState: MoreShowsState
+    let onItemAppear: (Int) -> Void
+    let onLoadMore: () -> Void
+    let onRefresh: () async -> Void
+    let onAction: (MoreShowsActions) -> Void
+
+    @State private var toast: Toast?
+
+    var body: some View {
         MoreShowsScreen(
             state: uiState.toState(),
             toast: $toast,
-            onItemAppear: { index in
-                presenter.onItemVisible(index: Int32(index))
-            },
-            onLoadMore: {
-                presenter.loadMore()
-            },
-            onAction: { id in
-                presenter.dispatch(action: MoreShowClicked(showId: id))
-            },
-            onBack: {
-                presenter.dispatch(action: MoreBackClicked())
-            },
-            onRetry: {
-                presenter.dispatch(action: RetryLoadMore())
-            },
+            onItemAppear: onItemAppear,
+            onLoadMore: onLoadMore,
+            onAction: { onAction(MoreShowClicked(showId: $0)) },
+            onBack: { onAction(MoreBackClicked()) },
+            onRetry: { onAction(RetryLoadMore()) },
             gridTag: MoreShowsTestTags.shared.GRID_TEST_TAG,
-            cardTag: { MoreShowsTestTags.shared.showCard(traktId: $0) }
+            cardTag: { MoreShowsTestTags.shared.showCard(traktId: $0) },
+            dateFormat: { String(.cd_show_starts, parameter: $0) }
         )
         .refreshable {
-            try? await presenter.refresh()
+            await onRefresh()
         }
         .onChange(of: uiState.errorMessage, initial: true) { _, message in
             if let message {
@@ -47,7 +77,7 @@ public struct MoreShowsView: View {
         }
         .onChange(of: toast) { _, newValue in
             if newValue == nil, uiState.errorMessage != nil {
-                presenter.dispatch(action: DismissErrorMessage())
+                onAction(DismissErrorMessage())
             }
         }
     }

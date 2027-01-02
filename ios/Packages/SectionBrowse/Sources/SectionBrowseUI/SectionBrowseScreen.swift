@@ -357,3 +357,32 @@ private enum DimensionConstants {
     }
     .appPreview()
 }
+
+#Preview("Months") {
+    let shows: [SwiftShow] = [
+        .init(showId: 1, title: "Lanterns", posterUrl: nil, inLibrary: false, date: "Jan 15"),
+        .init(showId: 2, title: "The Night Manager", posterUrl: nil, inLibrary: true, date: "Jan 18"),
+        .init(showId: 3, title: "Andor", posterUrl: nil, inLibrary: false, date: "Jan 20"),
+    ]
+    NavigationStack {
+        SectionBrowseScreen(
+            state: .init(
+                title: "Coming Soon",
+                subtitle: "By month",
+                systemImage: "calendar",
+                headerImageUrl: nil,
+                rows: ["December", "January 2027"].map { .init(id: $0, title: $0, shows: shows) },
+                isLoadingRows: false,
+                loadError: nil,
+                seeAllLabel: "See All",
+                retryLabel: "Retry",
+                backLabel: "Back",
+                emptyText: "Nothing to show",
+                captionLabels: .init(scoreFormat: { "Score \($0)" }, inLibrary: "In your library")
+            ),
+            toast: .constant(nil),
+            onAction: { _ in }
+        )
+    }
+    .appPreview()
+}

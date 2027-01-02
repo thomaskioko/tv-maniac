@@ -123,6 +123,48 @@ final class DiscoverMoreNavigationTests: XCTestCase {
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
     }
 
+    func test_Discover_ComingSoonMoreOpensTheMonthsAndTheListOfAMonth() throws {
+        let app = XCUIApplication.launchTvManiac()
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+
+        app.tapMore(of: DiscoverTestTags.shared.ROW_KEY_UPCOMING)
+
+        let tags = SectionBrowseTestTags.shared
+        let screen = app.awaitScreen(tags.SCREEN_TEST_TAG)
+        XCTAssertTrue(screen.staticTexts["Coming Soon"].waitToAppear(timeout: UITestTimeouts.screen), "The page never showed its title.")
+        XCTAssertTrue(screen.staticTexts["By month"].exists, "The page never showed its subtitle.")
+
+        let calendar = Calendar(identifier: .gregorian)
+        let firstOfMonth = try XCTUnwrap(calendar.dateInterval(of: .month, for: .now)?.start)
+        let nextMonth = try XCTUnwrap(calendar.date(byAdding: .month, value: 1, to: firstOfMonth))
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM"
+        let rowId = "month:\(formatter.string(from: nextMonth))"
+        formatter.dateFormat = "MMMM"
+        let monthName = formatter.string(from: nextMonth)
+
+        app.buttons[tags.chip(rowId: rowId)].tap()
+        let card = app.element(tags.showCard(rowId: rowId, showId: FixtureData.betterCallSaulId))
+        XCTAssertTrue(card.waitToAppear(timeout: UITestTimeouts.screen), "The row of \(monthName) never showed its show.")
+        XCTAssertEqual(card.label, "Better Call Saul, Starts \(monthName.prefix(3)) 1")
+
+        app.buttons[tags.seeAll(rowId: rowId)].tap()
+        app.awaitScreen(MoreShowsTestTags.shared.GRID_TEST_TAG)
+        let listCard = app.element(MoreShowsTestTags.shared.showCard(traktId: FixtureData.betterCallSaulId))
+        XCTAssertTrue(listCard.waitToAppear(timeout: UITestTimeouts.screen), "The list of \(monthName) never showed its show.")
+        XCTAssertEqual(listCard.label, "Better Call Saul, Starts \(monthName.prefix(3)) 1")
+        XCTAssertTrue(
+            app.navigationBars.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", monthName)).firstMatch.exists,
+            "The list has no title with \(monthName)."
+        )
+        app.navigationBars.buttons.firstMatch.tap()
+
+        app.awaitScreen(tags.SCREEN_TEST_TAG)
+        app.buttons[tags.BACK_BUTTON_TEST_TAG].tap()
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+    }
+
     func test_Discover_SectionPageKeepsTheChipOfTheTopRowAfterItsListIsClosed() {
         let app = XCUIApplication.launchTvManiac()
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
