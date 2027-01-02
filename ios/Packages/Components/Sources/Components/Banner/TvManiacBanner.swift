@@ -42,7 +42,7 @@ public struct TvManiacBanner<Action: View>: View {
                     Image(systemName: "xmark")
                         .textStyle(theme.typography.labelLarge)
                         .foregroundStyle(StatusColors.content)
-                        .frame(width: 28, height: 28)
+                        .frame(width: TvManiacControlSize.small, height: TvManiacControlSize.small)
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel(dismissAccessibilityLabel)

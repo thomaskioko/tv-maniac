@@ -41,11 +41,7 @@ public struct ListCollageCard: View {
         Button(action: onClick) {
             cardBody
                 .overlay {
-                    LinearGradient(
-                        colors: [.clear, theme.colors.scrim.opacity(0.85)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
+                    TvManiacGradient.collage(theme.colors.scrim)
                 }
                 .overlay(alignment: .bottomLeading) {
                     VStack(alignment: .leading, spacing: theme.spacing.xxxSmall) {
@@ -57,7 +53,7 @@ public struct ListCollageCard: View {
 
                         Text(list.itemCountLabel)
                             .textStyle(theme.typography.bodySmall)
-                            .foregroundStyle(theme.colors.onScrim.opacity(0.85))
+                            .foregroundStyle(theme.colors.onScrim.opacity(TvManiacOpacity.heavy))
                             .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -131,7 +127,7 @@ public struct ListCollageCard: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay {
                 Image(systemName: "list.bullet")
-                    .foregroundStyle(theme.colors.onSurfaceVariant.opacity(0.5))
+                    .foregroundStyle(theme.colors.onSurfaceVariant.opacity(TvManiacOpacity.half))
             }
     }
 }

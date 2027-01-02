@@ -12,7 +12,7 @@ public struct ButtonElevationEffect: ViewModifier {
         content
             .scaleEffect(isPressed ? 0.9 : 1.0)
             .opacity(isPressed ? 0.8 : 1.0)
-            .animation(.easeInOut(duration: 0.2), value: isPressed)
+            .animation(.easeInOut(duration: TvManiacMotion.medium), value: isPressed)
     }
 }
 

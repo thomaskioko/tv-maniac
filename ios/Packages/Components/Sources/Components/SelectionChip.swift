@@ -24,10 +24,10 @@ public struct SelectionChip: View {
                 .foregroundStyle(isSelected ? AnyShapeStyle(.appOnSecondary) : AnyShapeStyle(.appOnSurface))
                 .padding(.horizontal, theme.spacing.medium)
                 .padding(.vertical, theme.spacing.small)
-                .background(isSelected ? AnyShapeStyle(.appSecondary) : AnyShapeStyle(.appSurfaceVariant.opacity(0.5)))
+                .background(isSelected ? AnyShapeStyle(.appSecondary) : AnyShapeStyle(.appSurfaceVariant.opacity(TvManiacOpacity.half)))
                 .overlay(
                     RoundedRectangle(cornerRadius: theme.shapes.medium)
-                        .stroke(isSelected ? AnyShapeStyle(Color.clear) : AnyShapeStyle(.appOnSurface.opacity(0.8)), lineWidth: 1)
+                        .stroke(isSelected ? AnyShapeStyle(Color.clear) : AnyShapeStyle(.appOnSurface.opacity(TvManiacOpacity.strong)), lineWidth: TvManiacBorder.regular)
                 )
                 .cornerRadius(theme.shapes.medium)
         }

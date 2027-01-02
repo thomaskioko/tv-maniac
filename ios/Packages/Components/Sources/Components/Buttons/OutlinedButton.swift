@@ -41,7 +41,7 @@ public struct OutlinedButton: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: theme.shapes.small)
-                .stroke(resolvedBorderColor, lineWidth: 2)
+                .stroke(resolvedBorderColor, lineWidth: TvManiacBorder.thick)
         )
     }
 }

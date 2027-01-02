@@ -101,7 +101,7 @@ public struct PremiumOverlayModifier: ViewModifier {
             if let message {
                 Text(message)
                     .textStyle(theme.typography.bodyMedium)
-                    .foregroundStyle(theme.colors.onScrim.opacity(0.85))
+                    .foregroundStyle(theme.colors.onScrim.opacity(TvManiacOpacity.heavy))
                     .multilineTextAlignment(.center)
             }
 

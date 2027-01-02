@@ -108,7 +108,7 @@ public struct PosterEpisodeCard: View {
             .accessibilityHidden(true)
 
             LinearGradient(
-                colors: [.clear, theme.colors.scrim.opacity(0.7)],
+                colors: [.clear, theme.colors.scrim.opacity(TvManiacOpacity.muted)],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -157,7 +157,7 @@ public struct PosterEpisodeCard: View {
 
                         Text(episodeNumber)
                             .textStyle(theme.typography.labelLarge)
-                            .foregroundStyle(.appOnScrim.opacity(0.8))
+                            .foregroundStyle(.appOnScrim.opacity(TvManiacOpacity.strong))
                             .lineLimit(1)
                     }
                     Spacer()

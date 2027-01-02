@@ -21,7 +21,7 @@ public struct ProviderButton: View {
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 24, height: 24)
+                    .frame(width: TvManiacIconSize.large, height: TvManiacIconSize.large)
                 Text(title)
                     .textStyle(theme.typography.labelLarge)
             }
@@ -30,7 +30,8 @@ public struct ProviderButton: View {
             .padding(.vertical, theme.spacing.medium)
             .foregroundStyle(.appOnSurface)
             .overlay(
-                Capsule(style: .circular).strokeBorder(theme.colors.onSurface.opacity(0.4), lineWidth: 2)
+                RoundedRectangle(cornerRadius: TvManiacShapeScheme.full, style: .circular)
+                    .strokeBorder(theme.colors.onSurface.opacity(0.4), lineWidth: TvManiacBorder.thick)
             )
             .contentShape(Capsule())
         }

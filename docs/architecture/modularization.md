@@ -106,7 +106,7 @@ A single Kotlin Multiplatform module under `domain/{name}/` containing interacto
 
 `design-tokens` holds the design values of both apps in `tokens.json`: the colors, sizes, text styles, shadows, opacities, durations and gradients, and the colors of the Android splash screen. The [design tokens plugin](https://thomaskioko.github.io/app-gradle-plugins/plugins/design-tokens/) writes the files that use them:
 
-- **Design values**: Kotlin in this module, and Swift in the `Generated` folder of `ios/Packages/DesignSystem`. `android-designsystem` and `DesignSystem` turn the plain values into Compose and SwiftUI types, such as `TvManiacSpacing.medium`, so a feature never reads them directly. On iOS, only the colors come from the file for now. A lint rule fails a fixed Compose color, such as `Color(0xFF0049C7)` or `Color.White`, in the main source folders. SwiftLint does the same for a fixed SwiftUI color, such as `Color.white`.
+- **Design values**: Kotlin in this module, and Swift in the `Generated` folder of `ios/Packages/DesignSystem`. `android-designsystem` and `DesignSystem` turn the plain values into Compose and SwiftUI types, such as `TvManiacSpacing.medium`, so a feature never reads them directly. A lint rule fails a fixed Compose color, such as `Color(0xFF0049C7)` or `Color.White`, in the main source folders. SwiftLint does the same for a fixed SwiftUI color, such as `Color.white`.
 - **Splash screen colors**: Android resources in this module, which the themes of `:app` read.
 
 To change a value, edit `tokens.json`, run the task, and commit the JSON file with the generated files. CI fails when they do not match.

@@ -24,7 +24,7 @@ public struct ThemedProgressView: View {
             ZStack {
                 Circle()
                     .stroke(.appAccent.opacity(0.2), lineWidth: 3)
-                    .frame(width: 24, height: 24)
+                    .frame(width: TvManiacIconSize.large, height: TvManiacIconSize.large)
 
                 Circle()
                     .trim(from: 0, to: 0.7)
@@ -36,7 +36,7 @@ public struct ThemedProgressView: View {
                         ),
                         style: StrokeStyle(lineWidth: 3, lineCap: .round)
                     )
-                    .frame(width: 24, height: 24)
+                    .frame(width: TvManiacIconSize.large, height: TvManiacIconSize.large)
                     .rotationEffect(.degrees(rotationAngle))
                     .onAppear {
                         withAnimation(.linear(duration: 1.0).repeatForever(autoreverses: false)) {
