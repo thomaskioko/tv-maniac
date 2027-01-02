@@ -259,6 +259,7 @@ graph TB
   :features:section-browse:ui -.-> :android-designsystem
   :features:section-browse:ui --> :core:base
   :features:section-browse:ui -.-> :core:test-tags
+  :features:section-browse:ui -.-> :core:view
   :features:section-browse:ui --> :features:section-browse:presenter
   :features:section-browse:ui -.-> :i18n:generator
   :features:section-browse:ui --> :navigation:api
