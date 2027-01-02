@@ -64,8 +64,6 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-apply(from = "gradle/android-compile-sdk.gradle")
-
 develocity {
     buildScan {
         termsOfUseUrl = "https://gradle.com/terms-of-service"

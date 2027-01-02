@@ -1,5 +1,5 @@
 [versions]
-android-compile = "37"
+android-compile = "37.1"
 android-min = "29"
 android-target = "37"
 
