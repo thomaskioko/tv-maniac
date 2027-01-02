@@ -418,6 +418,10 @@
     <string name="label_library_status_canceled">Annulé</string>
 
     <string name="label_upnext_empty">Aucun épisode à regarder ensuite</string>
+    <string name="title_upcoming">À venir</string>
+    <string name="label_upcoming_this_week">Cette semaine</string>
+    <string name="label_upcoming_next_week">Semaine prochaine</string>
+    <string name="label_upcoming_empty">Aucun épisode à venir</string>
     <string name="label_upnext_sort_last_watched">Dernièrement vu</string>
     <string name="label_upnext_sort_air_date">Date de diffusion</string>
 

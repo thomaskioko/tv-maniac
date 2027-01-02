@@ -41,6 +41,7 @@ import com.thomaskioko.tvmaniac.app.test.compose.robot.ShowDetailsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.ShowListRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.StatisticsRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.UpNextRobot
+import com.thomaskioko.tvmaniac.app.test.compose.robot.UpcomingRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.WatchDateSelectionRobot
 import com.thomaskioko.tvmaniac.app.test.compose.robot.WhatsNewRobot
 import com.thomaskioko.tvmaniac.app.test.compose.stubs.Scenarios
@@ -130,6 +131,7 @@ internal class AppFlowScope(
     val onboardingRobot: OnboardingRobot by lazy { OnboardingRobot(composeUi) }
     val homeRobot: HomeRobot by lazy { HomeRobot(composeUi) }
     val calendarRobot: CalendarRobot by lazy { CalendarRobot(composeUi) }
+    val upcomingRobot: UpcomingRobot by lazy { UpcomingRobot(composeUi) }
     val discoverRobot: DiscoverRobot by lazy { DiscoverRobot(composeUi) }
     val showDetailsRobot: ShowDetailsRobot by lazy { ShowDetailsRobot(composeUi) }
     val showListRobot: ShowListRobot by lazy { ShowListRobot(composeUi) }

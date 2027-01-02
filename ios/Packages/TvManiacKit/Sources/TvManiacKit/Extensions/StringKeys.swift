@@ -419,6 +419,9 @@ public enum StringKey: String {
     case label_themes_locked_title
     case label_time_left
     case label_up_to_date
+    case label_upcoming_empty
+    case label_upcoming_next_week
+    case label_upcoming_this_week
     case label_upgrade_to_premium
     case label_upnext_empty
     case label_upnext_sort_air_date
@@ -691,6 +694,7 @@ public enum StringKey: String {
     case title_settings
     case title_similar
     case title_trailer
+    case title_upcoming
     case title_watch_next
     case title_watching
     case trakt_dialog_login_title

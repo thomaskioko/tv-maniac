@@ -342,6 +342,7 @@ graph TB
     :domain:statistics[statistics]:::multiplatform
     :domain:sync-activity[sync-activity]:::multiplatform
     :domain:telemetry[telemetry]:::multiplatform
+    :domain:upcoming-episodes[upcoming-episodes]:::multiplatform
     :domain:user[user]:::multiplatform
     :domain:whats-new[whats-new]:::multiplatform
     :domain:widget[widget]:::multiplatform
@@ -522,6 +523,11 @@ graph TB
     :features:trailers:nav[nav]:::multiplatform
     :features:trailers:presenter[presenter]:::multiplatform
     :features:trailers:ui[ui]:::android-library
+  end
+  subgraph :features:upcoming
+    direction TB
+    :features:upcoming:presenter[presenter]:::multiplatform
+    :features:upcoming:ui[ui]:::android-library
   end
   subgraph :features:upnext
     direction TB
@@ -733,6 +739,7 @@ graph TB
   :app -.-> :domain:statistics
   :app -.-> :domain:sync-activity
   :app -.-> :domain:telemetry
+  :app -.-> :domain:upcoming-episodes
   :app -.-> :domain:user
   :app -.-> :domain:whats-new
   :app -.-> :domain:widget
@@ -823,6 +830,8 @@ graph TB
   :app -.-> :features:trailers:nav
   :app -.-> :features:trailers:presenter
   :app -.-> :features:trailers:ui
+  :app -.-> :features:upcoming:presenter
+  :app -.-> :features:upcoming:ui
   :app -.-> :features:upnext:presenter
   :app -.-> :features:upnext:ui
   :app -.-> :features:watchdate-selection:nav
@@ -1457,6 +1466,9 @@ graph TB
   :domain:telemetry --> :core:logger:api
   :domain:telemetry --> :data:account-manager:api
   :domain:telemetry --> :data:subscription:api
+  :domain:upcoming-episodes --> :core:base
+  :domain:upcoming-episodes --> :core:util:api
+  :domain:upcoming-episodes --> :data:episode:api
   :domain:user --> :core:base
   :domain:user --> :core:view
   :domain:user --> :data:account-manager:api
@@ -2163,6 +2175,21 @@ graph TB
   :features:trailers:ui --> :features:trailers:presenter
   :features:trailers:ui --> :navigation:api
   :features:trailers:ui --> :navigation:ui
+  :features:upcoming:presenter --> :core:base
+  :features:upcoming:presenter --> :core:util:api
+  :features:upcoming:presenter --> :domain:upcoming-episodes
+  :features:upcoming:presenter --> :features:progress:nav
+  :features:upcoming:presenter -.-> :features:show-details:nav
+  :features:upcoming:presenter --> :i18n:api
+  :features:upcoming:presenter --> :navigation:api
+  :features:upcoming:ui -.-> :android-designsystem
+  :features:upcoming:ui --> :core:base
+  :features:upcoming:ui -.-> :core:test-tags
+  :features:upcoming:ui -.-> :features:home:nav
+  :features:upcoming:ui --> :features:upcoming:presenter
+  :features:upcoming:ui -.-> :i18n:generator
+  :features:upcoming:ui --> :navigation:api
+  :features:upcoming:ui --> :navigation:ui
   :features:upnext:presenter --> :core:base
   :features:upnext:presenter --> :core:logger:api
   :features:upnext:presenter --> :core:syncstate:api

@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.ShowId
 import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.episodes.api.EpisodesDao
+import com.thomaskioko.tvmaniac.episodes.api.model.TrackedShowEpisode
 import com.thomaskioko.tvmaniac.episodes.implementation.dao.DefaultEpisodesDao
 import com.thomaskioko.tvmaniac.episodes.implementation.dao.DefaultWatchedEpisodeDao
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
@@ -18,6 +19,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -561,6 +563,111 @@ internal class DefaultEpisodesDaoTest : BaseDatabaseTest() {
         image_url = null,
         first_aired = null,
     )
+
+    @Test
+    fun `should return the future episodes given shows that are followed or started and not dropped`() = runTest {
+        val later = LocalDate(2027, 1, 14).toEpochMillis()
+        dateTimeProvider.setCurrentTimeMillis(LocalDate(2027, 1, 2).toEpochMillis())
+        listOf(1L to "Followed", 2L to "Started", 3L to "Dropped", 4L to "Not tracked").forEach { (id, name) ->
+            insertShow(id = id, name = name)
+            insertSeason(seasonId = id * 10, showId = id, seasonNumber = 1L)
+            insertEpisode(episodeId = id * 100, seasonId = id * 10, showId = id, episodeNumber = 1L, title = "Aired", firstAired = 0L)
+            insertEpisode(episodeId = id * 100 + 1, seasonId = id * 10, showId = id, episodeNumber = 2L, title = "Future", firstAired = later)
+        }
+        insertSeason(seasonId = 19L, showId = 1L, seasonNumber = 0L)
+        insertEpisode(episodeId = 190L, seasonId = 19L, showId = 1L, episodeNumber = 1L, title = "Special", firstAired = later)
+        followShow(showId = 1L)
+        listOf(2L, 3L).forEach { markEpisodeWatched(showId = it, episodeId = it * 100, seasonNumber = 1L, episodeNumber = 1L) }
+        database.droppedShowsQueries.upsert(showId = showIdByTraktId.getValue(3L), droppedAt = 1000L, pendingAction = "NOTHING")
+
+        upcomingEpisodes() shouldBe listOf(
+            TrackedShowEpisode(
+                showId = 1L,
+                showName = "Followed",
+                showPoster = "/1.jpg",
+                seasonNumber = 1L,
+                episodeNumber = 2L,
+                airDate = later,
+                hasAirTime = false,
+            ),
+            TrackedShowEpisode(
+                showId = 2L,
+                showName = "Started",
+                showPoster = "/2.jpg",
+                seasonNumber = 1L,
+                episodeNumber = 2L,
+                airDate = later,
+                hasAirTime = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `should leave out the watched episode given its number changed after it was watched`() = runTest {
+        val day = LocalDate(2027, 1, 14).toEpochMillis()
+        dateTimeProvider.setCurrentTimeMillis(LocalDate(2027, 1, 2).toEpochMillis())
+        insertFollowedShowWithEpisodes(episodeCount = 3, firstAired = day)
+        markEpisodeWatched(showId = 1L, episodeId = 102L, seasonNumber = 1L, episodeNumber = 1L)
+        markEpisodeWatched(showId = 1L, episodeId = null, seasonNumber = 1L, episodeNumber = 3L)
+
+        upcomingEpisodes().map { it.episodeNumber } shouldBe listOf(1L)
+    }
+
+    @Test
+    fun `should keep the episode of a day given that day is not over everywhere`() = runTest {
+        val day = LocalDate(2027, 1, 14).toEpochMillis()
+        dateTimeProvider.setCurrentTimeMillis(day + 35.hours.inWholeMilliseconds)
+        insertFollowedShowWithEpisodes(episodeCount = 1, firstAired = day)
+
+        upcomingEpisodes().map { it.airDate } shouldBe listOf(day)
+    }
+
+    @Test
+    fun `should take the day and the time from the calendar given only the calendar knows if the time is exact`() = runTest {
+        val day = LocalDate(2027, 1, 14).toEpochMillis()
+        val airTime = day + 9.hours.inWholeMilliseconds
+        dateTimeProvider.setCurrentTimeMillis(LocalDate(2027, 1, 2).toEpochMillis())
+        insertFollowedShowWithEpisodes(episodeCount = 3, firstAired = day + 5.hours.inWholeMilliseconds)
+        insertCalendarEntry(showId = 1L, episodeNumber = 1L, airDate = airTime, hasAirTime = true)
+        insertCalendarEntry(showId = 1L, episodeNumber = 2L, airDate = day, hasAirTime = false)
+
+        upcomingEpisodes().map { it.airDate to it.hasAirTime } shouldBe listOf(
+            airTime to true,
+            day to false,
+            day + 5.hours.inWholeMilliseconds to false,
+        )
+    }
+
+    private suspend fun upcomingEpisodes(): List<TrackedShowEpisode> =
+        episodesDao.observeUpcomingEpisodesOfTrackedShows().first()
+
+    private fun insertFollowedShowWithEpisodes(episodeCount: Int, firstAired: Long) {
+        insertShow(id = 1L, name = "Followed")
+        insertSeason(seasonId = 10L, showId = 1L, seasonNumber = 1L)
+        (1L..episodeCount).forEach {
+            insertEpisode(episodeId = 100L + it, seasonId = 10L, showId = 1L, episodeNumber = it, title = "Ep", firstAired = firstAired)
+        }
+        followShow(showId = 1L)
+    }
+
+    private fun insertCalendarEntry(showId: Long, episodeNumber: Long, airDate: Long, hasAirTime: Boolean) {
+        database.calendarQueries.upsert(
+            show_id = showIdByTraktId.getValue(showId),
+            trakt_id = null,
+            season_number = 1L,
+            episode_number = episodeNumber,
+            episode_title = null,
+            air_date = airDate,
+            show_title = "Followed",
+            show_poster_path = null,
+            network = null,
+            runtime = null,
+            overview = null,
+            rating = null,
+            votes = null,
+            has_air_time = hasAirTime,
+        )
+    }
 
     private fun watches() = database.watchedEpisodesQueries.getWatchedEpisodes(showIdByTraktId.getValue(1L)).executeAsList()
 

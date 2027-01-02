@@ -8,6 +8,7 @@ import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowMetadataSyncInfo
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowWatchProgress
+import com.thomaskioko.tvmaniac.episodes.api.model.TrackedShowEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.UpcomingEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.WatchedEpisodeRuntime
 import com.thomaskioko.tvmaniac.episodes.api.model.WatchedShowComposition
@@ -130,6 +131,14 @@ public interface EpisodeRepository {
      * @return List of upcoming episodes ordered by air time
      */
     public suspend fun getUpcomingEpisodesFromFollowedShows(limit: Duration): List<UpcomingEpisode>
+
+    /**
+     * Observes the unwatched episodes of every tracked show that can still air, with or without an account.
+     * The list starts two days before now, because an episode with only a day has no time zone.
+     * The day and the time of the calendar win over the first air date of the episode. Only the calendar knows if the
+     * time is exact. In all other cases [TrackedShowEpisode.hasAirTime] is false, and the UTC date is the air day.
+     */
+    public fun observeUpcomingEpisodesOfTrackedShows(): Flow<List<TrackedShowEpisode>>
 
     public suspend fun syncUpcomingEpisodes(
         startDate: String,

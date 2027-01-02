@@ -95,6 +95,11 @@ internal class ProgressRobot(composeUi: ComposeUiTest) : BaseRobot<ProgressRobot
         return EpisodeDetailsRobot(composeUi)
     }
 
+    fun clickUpcomingTab() = apply {
+        click(ProgressTestTags.UPCOMING_TAB)
+        assertSelected(ProgressTestTags.UPCOMING_TAB)
+    }
+
     fun clickCalendarTab() = apply {
         click(ProgressTestTags.CALENDAR_TAB)
     }

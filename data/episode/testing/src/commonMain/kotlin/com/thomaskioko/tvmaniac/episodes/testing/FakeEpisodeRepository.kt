@@ -10,6 +10,7 @@ import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowMetadataSyncInfo
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowWatchProgress
+import com.thomaskioko.tvmaniac.episodes.api.model.TrackedShowEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.UpcomingEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.WatchedEpisodeRuntime
 import com.thomaskioko.tvmaniac.episodes.api.model.WatchedShowComposition
@@ -77,6 +78,7 @@ public data class SyncParams(
 )
 
 public class FakeEpisodeRepository : EpisodeRepository {
+    private val trackedShowEpisodes = MutableStateFlow<List<TrackedShowEpisode>>(emptyList())
 
     private val watchedEpisodeRuntimesFlow = MutableStateFlow<List<WatchedEpisodeRuntime>>(emptyList())
     private val mostWatchedShowsFlow = MutableStateFlow<List<MostWatchedShow>>(emptyList())
@@ -346,6 +348,12 @@ public class FakeEpisodeRepository : EpisodeRepository {
         lastUpcomingEpisodesLimit = limit
         return upcomingEpisodesFlow.value
     }
+
+    public fun setTrackedShowEpisodes(episodes: List<TrackedShowEpisode>) {
+        trackedShowEpisodes.value = episodes
+    }
+
+    override fun observeUpcomingEpisodesOfTrackedShows(): Flow<List<TrackedShowEpisode>> = trackedShowEpisodes.asStateFlow()
 
     override suspend fun syncUpcomingEpisodes(startDate: String, days: Int, forceRefresh: Boolean) {
         syncUpcomingEpisodesBehavior?.invoke()

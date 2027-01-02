@@ -438,6 +438,10 @@
     <string name="label_calendar_locked_message">Upgrade to Premium to see your upcoming episodes.</string>
 
     <string name="label_upnext_empty">No episodes to watch next</string>
+    <string name="title_upcoming">Upcoming</string>
+    <string name="label_upcoming_this_week">This Week</string>
+    <string name="label_upcoming_next_week">Next Week</string>
+    <string name="label_upcoming_empty">No upcoming episodes</string>
     <string name="label_upnext_sort_last_watched">Last Watched</string>
     <string name="label_upnext_sort_air_date">Air Date</string>
 

@@ -101,6 +101,15 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         )
     }
 
+    public fun stubSecondSeasonEpisodeDate(tmdbId: Long, isoDate: String) {
+        val season = Endpoints.Tmdb.SeasonDetailsS2
+        mockHandler.stub(
+            path = "/3/tv/$tmdbId/season/2",
+            body = FixtureLoader.load(season.successFixture).replace("\"2009-03-16\"", "\"$isoDate\""),
+            host = season.host,
+        )
+    }
+
     public fun stubUnairedSecondSeason() {
         mockHandler.stubTmdbShowDetailsPattern(unairedSeasonNumber = 2)
         mockHandler.stubEndpoint(Endpoints.Tmdb.SeasonDetailsS2, HttpStatusCode.NotFound)

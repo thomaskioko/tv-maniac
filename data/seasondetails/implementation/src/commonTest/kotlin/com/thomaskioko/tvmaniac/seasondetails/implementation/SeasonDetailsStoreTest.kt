@@ -30,6 +30,7 @@ import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.db.TvManiacDatabase
 import com.thomaskioko.tvmaniac.db.UpcomingEpisodesFromFollowedShows
 import com.thomaskioko.tvmaniac.episodes.api.EpisodesDao
+import com.thomaskioko.tvmaniac.episodes.api.model.TrackedShowEpisode
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.seasondetails.api.SeasonDetailsDao
 import com.thomaskioko.tvmaniac.seasondetails.api.SeasonDetailsParam
@@ -554,6 +555,7 @@ internal class IgnoringEpisodesDao : EpisodesDao {
         error("not configured")
     override suspend fun getUpcomingEpisodesFromFollowedShows(limit: Duration): List<UpcomingEpisodesFromFollowedShows> =
         error("not configured")
+    override fun observeUpcomingEpisodesOfTrackedShows(): Flow<List<TrackedShowEpisode>> = error("not configured")
     override fun observeNextEpisodeForShow(showId: Long, includeSpecials: Boolean): Flow<NextEpisodeForShow?> =
         error("not configured")
     override suspend fun getNextEpisodeForShow(showId: Long, includeSpecials: Boolean): NextEpisodeForShow? =

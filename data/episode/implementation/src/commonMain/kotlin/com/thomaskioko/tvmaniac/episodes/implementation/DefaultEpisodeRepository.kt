@@ -19,6 +19,7 @@ import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowMetadataSyncInfo
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowWatchProgress
+import com.thomaskioko.tvmaniac.episodes.api.model.TrackedShowEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.UpcomingEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.WatchedEpisodeRuntime
 import com.thomaskioko.tvmaniac.episodes.api.model.WatchedShowComposition
@@ -256,6 +257,9 @@ public class DefaultEpisodeRepository(
                     )
                 }
         }
+
+    override fun observeUpcomingEpisodesOfTrackedShows(): Flow<List<TrackedShowEpisode>> =
+        episodesDao.observeUpcomingEpisodesOfTrackedShows()
 
     override suspend fun syncUpcomingEpisodes(
         startDate: String,

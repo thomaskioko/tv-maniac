@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.ui.progress
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,7 +13,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
@@ -44,6 +45,7 @@ import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.label_discover_up_next
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.i18n.title_calendar
+import com.thomaskioko.tvmaniac.i18n.title_upcoming
 import com.thomaskioko.tvmaniac.navigation.ui.LocalScreenContents
 import com.thomaskioko.tvmaniac.presentation.progress.ProgressAction
 import com.thomaskioko.tvmaniac.presentation.progress.ProgressPresenter
@@ -53,6 +55,8 @@ import io.github.thomaskioko.codegen.annotations.TabUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
+
+private val tabTags = listOf(ProgressTestTags.UPNEXT_TAB, ProgressTestTags.UPCOMING_TAB, ProgressTestTags.CALENDAR_TAB)
 
 @TabUi(presenter = ProgressPresenter::class, parentScope = ActivityScope::class)
 @Composable
@@ -66,6 +70,7 @@ public fun ProgressScreen(
     val tabs = remember(context) {
         persistentListOf(
             MR.strings.label_discover_up_next.resolve(context),
+            MR.strings.title_upcoming.resolve(context),
             MR.strings.title_calendar.resolve(context),
         )
     }
@@ -77,6 +82,7 @@ public fun ProgressScreen(
         modifier = modifier,
         onSelectPage = { presenter.dispatch(ProgressAction.SelectPage(it)) },
         upNextContent = { ProgressPageContent(page = presenter.upNext) },
+        upcomingContent = { ProgressPageContent(page = presenter.upcoming) },
         calendarContent = { ProgressPageContent(page = presenter.calendar) },
     )
 }
@@ -97,6 +103,7 @@ internal fun ProgressScreen(
     modifier: Modifier = Modifier,
     onSelectPage: (Int) -> Unit = {},
     upNextContent: @Composable () -> Unit = {},
+    upcomingContent: @Composable () -> Unit = {},
     calendarContent: @Composable () -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -156,34 +163,37 @@ internal fun ProgressScreen(
                 .fillMaxSize()
                 .padding(contentPadding.copy(copyBottom = false)),
         ) {
-            SecondaryTabRow(
-                selectedTabIndex = pagerState.currentPage,
-                containerColor = MaterialTheme.colorScheme.background,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.testTag(ProgressTestTags.TAB_ROW),
-                indicator = {
-                    TabRowDefaults.SecondaryIndicator(
-                        modifier = Modifier.tabIndicatorOffset(pagerState.currentPage),
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
-                },
-            ) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        modifier = Modifier.testTag(
-                            if (index == 0) ProgressTestTags.UPNEXT_TAB else ProgressTestTags.CALENDAR_TAB,
-                        ),
-                        selected = pagerState.currentPage == index,
-                        onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
-                        text = {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                        },
-                        selectedContentColor = MaterialTheme.colorScheme.secondary,
-                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            BoxWithConstraints {
+                SecondaryScrollableTabRow(
+                    selectedTabIndex = pagerState.currentPage,
+                    edgePadding = 0.dp,
+                    minTabWidth = maxWidth / tabs.size,
+                    containerColor = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.testTag(ProgressTestTags.TAB_ROW),
+                    indicator = {
+                        TabRowDefaults.SecondaryIndicator(
+                            modifier = Modifier.tabIndicatorOffset(pagerState.currentPage),
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                    },
+                ) {
+                    tabs.forEachIndexed { index, title ->
+                        Tab(
+                            modifier = Modifier.testTag(tabTags[index]),
+                            selected = pagerState.currentPage == index,
+                            onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
+                            text = {
+                                Text(
+                                    text = title,
+                                    maxLines = 1,
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                            },
+                            selectedContentColor = MaterialTheme.colorScheme.secondary,
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
@@ -196,7 +206,8 @@ internal fun ProgressScreen(
             ) { page ->
                 when (page) {
                     0 -> upNextContent()
-                    1 -> calendarContent()
+                    1 -> upcomingContent()
+                    2 -> calendarContent()
                 }
             }
         }
@@ -213,11 +224,11 @@ private fun ProgressScreenPreview(
     ProgressScreen(
         selectedPage = selectedPage,
         isLoading = false,
-        tabs = persistentListOf("Up Next", "Calendar"),
+        tabs = persistentListOf("Up Next", "Upcoming", "Calendar"),
         modifier = Modifier.fillMaxSize(),
     )
 }
 
 private class ProgressPreviewParameterProvider : PreviewParameterProvider<Int> {
-    override val values: Sequence<Int> = sequenceOf(0, 1)
+    override val values: Sequence<Int> = sequenceOf(0, 1, 2)
 }

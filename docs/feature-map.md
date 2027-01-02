@@ -39,6 +39,7 @@ Use the task names to find a route from Discover, Up Next, My Shows or Profile, 
 | Rewatch a show | With multiple plays enabled, open More on an eligible followed show and choose Watch again to start the rewatch confirmation. |
 | Rate a show, season or episode | Open the rating sheet from the show, season or episode. Choose a score to save it. Reopen the sheet to change or clear the rating. |
 | Catch up after going offline | With a connected account, mark an episode watched offline. Progress updates locally and syncs to the provider after reconnection. A No Internet Connection! banner shows while offline and Back Online! after. |
+| See the next episode of each tracked show | Open Up Next → Upcoming. Each tracked show with a future episode has one row, under This Week, Next Week or its month. It needs no account. Tap a row to open the show. The page is on Android only for now. |
 | See upcoming air dates | Open Up Next → Calendar and change the week to see its scheduled episodes. Signed out, it shows Sign in to see your calendar. Calendar is a Premium feature. |
 
 ## Accounts and lists

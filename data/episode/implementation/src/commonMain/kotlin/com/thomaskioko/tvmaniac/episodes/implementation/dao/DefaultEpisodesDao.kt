@@ -15,9 +15,11 @@ import com.thomaskioko.tvmaniac.db.ShowId
 import com.thomaskioko.tvmaniac.db.ShowIdResolver
 import com.thomaskioko.tvmaniac.db.TvManiacDatabase
 import com.thomaskioko.tvmaniac.db.UpcomingEpisodesFromFollowedShows
+import com.thomaskioko.tvmaniac.db.UpcomingEpisodesOfTrackedShows
 import com.thomaskioko.tvmaniac.db.WatchNumbersForShow
 import com.thomaskioko.tvmaniac.db.observeForShow
 import com.thomaskioko.tvmaniac.episodes.api.EpisodesDao
+import com.thomaskioko.tvmaniac.episodes.api.model.TrackedShowEpisode
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -167,6 +169,28 @@ public class DefaultEpisodesDao(
         episodeQueries.upcomingEpisodesFromFollowedShows(now, toEpoch).executeAsList()
     }
 
+    override fun observeUpcomingEpisodesOfTrackedShows(): Flow<List<TrackedShowEpisode>> {
+        fun query() = episodeQueries.upcomingEpisodesOfTrackedShows(dateTimeProvider.nowMillis() - 2 * DAY_MILLIS)
+        return query()
+            .asFlow()
+            .map { query() }
+            .mapToList(dispatchers.databaseRead)
+            .map { episodes -> episodes.mapNotNull { it.toTrackedShowEpisode() } }
+    }
+
+    private fun UpcomingEpisodesOfTrackedShows.toTrackedShowEpisode(): TrackedShowEpisode? {
+        val airDate = calendar_air_date ?: first_aired ?: return null
+        return TrackedShowEpisode(
+            showId = show_id.id,
+            showName = show_name,
+            showPoster = show_poster,
+            seasonNumber = season_number,
+            episodeNumber = episode_number,
+            airDate = airDate,
+            hasAirTime = has_air_time == true,
+        )
+    }
+
     override fun observeNextEpisodeForShow(
         showId: Long,
         includeSpecials: Boolean,
@@ -217,5 +241,9 @@ public class DefaultEpisodesDao(
                 .getShowMetadataSyncInfo(internalShowId)
                 .executeAsOneOrNull()
         }
+    }
+
+    private companion object {
+        private const val DAY_MILLIS = 24L * 60 * 60 * 1000
     }
 }

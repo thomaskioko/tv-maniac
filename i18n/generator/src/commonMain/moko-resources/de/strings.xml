@@ -420,6 +420,10 @@
     <string name="label_library_status_canceled">Abgesetzt</string>
 
     <string name="label_upnext_empty">Keine nächsten Episoden</string>
+    <string name="title_upcoming">Demnächst</string>
+    <string name="label_upcoming_this_week">Diese Woche</string>
+    <string name="label_upcoming_next_week">Nächste Woche</string>
+    <string name="label_upcoming_empty">Keine anstehenden Episoden</string>
     <string name="label_upnext_sort_last_watched">Zuletzt gesehen</string>
     <string name="label_upnext_sort_air_date">Ausstrahlungsdatum</string>
 
