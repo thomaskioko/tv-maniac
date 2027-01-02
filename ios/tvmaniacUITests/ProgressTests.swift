@@ -90,7 +90,9 @@ final class ProgressTests: XCTestCase {
         let marked = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.unstartedShowId))
         XCTAssertTrue(marked.waitForLabel(containing: "S01E01", timeout: UITestTimeouts.launch), "The show is not at episode 1.")
         let place = marked.frame.minY
+        let cover = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Watched S01E")).firstMatch
         app.element(UpNextTestTags.shared.watchedButton(showId: FixtureData.unstartedShowId)).tap()
+        XCTAssertTrue(cover.waitToAppear(timeout: UITestTimeouts.screen), "The marked show never turned green.")
 
         XCTAssertTrue(
             marked.waitForLabel(containing: "S01E02", timeout: UITestTimeouts.launch),
@@ -106,7 +108,6 @@ final class ProgressTests: XCTestCase {
         XCTAssertTrue(marked.waitUntilHittable(timeout: UITestTimeouts.screen), "The marked show is not in the list.")
         XCTAssertLessThan(marked.frame.minY, first.frame.minY, "The marked show is not the first one.")
         XCTAssertTrue(marked.label.contains("S01E02"), "The marked show is at \(marked.label), not at episode 2.")
-        let cover = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Watched S01E01")).firstMatch
         XCTAssertFalse(cover.exists, "The marked show kept its old cover.")
     }
 

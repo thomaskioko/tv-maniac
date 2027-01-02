@@ -47,7 +47,7 @@ class ProgressEpisodeRowTest: SnapshotTestCase {
     }
 
     func test_shouldGiveVoiceOverTheWholeRowAndTheCheckButton() throws {
-        try withNodes(of: row()) { nodes in
+        try withNodes(of: row(menuItems: [EpisodeRowMenuItem(id: "OpenShow", label: "Open show")])) { nodes in
             let labels = nodes.compactMap(\.accessibilityLabel).filter { !$0.isEmpty }
             XCTAssertEqual(labels, ["The Lion King, S06E01", "Mark watched"])
             let check = try XCTUnwrap(nodes.first { $0.accessibilityLabel == "Mark watched" })
@@ -72,7 +72,8 @@ class ProgressEpisodeRowTest: SnapshotTestCase {
         showProgressBar: Bool = true,
         timeLeft: String? = "5h 15m left",
         newSeasonLabel: String? = nil,
-        watchedLabel: String? = nil
+        watchedLabel: String? = nil,
+        menuItems: [EpisodeRowMenuItem] = []
     ) -> some View {
         ProgressEpisodeRow(
             showName: "The Lion King",
@@ -90,6 +91,7 @@ class ProgressEpisodeRowTest: SnapshotTestCase {
             markWatchedLabel: "Mark watched",
             markWatchedLongPressLabel: "Custom watch date",
             watchedLabel: watchedLabel,
+            menuItems: menuItems,
             onClick: {},
             onShowTitleClick: {},
             onMarkWatched: {},
