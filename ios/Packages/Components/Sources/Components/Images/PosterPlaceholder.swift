@@ -27,23 +27,27 @@ public struct PosterPlaceholder: View {
         self.shadowToken = shadowToken
     }
 
+    private var isSmall: Bool {
+        title != nil && posterWidth <= 60
+    }
+
     public var body: some View {
         ZStack {
             Rectangle().fill(theme.colors.surfaceVariant.gradient)
             VStack {
                 Image(systemName: icon)
-                    .textStyle(theme.typography.titleLarge)
+                    .textStyle(isSmall ? theme.typography.titleSmall : theme.typography.titleLarge)
                     .fontWidth(.expanded)
                     .foregroundStyle(.appOnSurfaceVariant.opacity(TvManiacOpacity.strong))
-                    .padding(theme.spacing.medium)
+                    .padding(isSmall ? theme.spacing.xxSmall : theme.spacing.medium)
 
                 if let title {
                     Text(title)
-                        .textStyle(theme.typography.bodyMedium)
+                        .textStyle(isSmall ? theme.typography.labelSmall : theme.typography.bodyMedium)
                         .foregroundStyle(.appOnSurfaceVariant.opacity(TvManiacOpacity.strong))
                         .lineLimit(2)
                         .multilineTextAlignment(.center)
-                        .padding(.bottom, theme.spacing.medium)
+                        .padding(.bottom, isSmall ? theme.spacing.xxSmall : theme.spacing.medium)
                         .padding(.horizontal, theme.spacing.xxSmall)
                 }
             }

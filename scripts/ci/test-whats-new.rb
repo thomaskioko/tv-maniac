@@ -174,7 +174,7 @@ Dir.mktmpdir do |directory|
     raise "Leave out a line in the wrong format: #{lines}" unless lines.empty?
     raise "Warn about a line in the wrong format: #{output}" unless output.include?("::warning::") && output.include?("No separator here")
 
-    File.write("cliff.toml", File.read(CLIFF_CONFIG).sub("[git]\n", <<~TOML))
+    File.write("cliff.toml", File.read(CLIFF_CONFIG).sub(/^commit_preprocessors = \[.*?^\]\n/m, "").sub("[git]\n", <<~TOML))
       [git]
       commit_preprocessors = [{ pattern = "Whats-New: No separator here", replace = "Whats-New: New badge | See the badge on a show." }]
     TOML

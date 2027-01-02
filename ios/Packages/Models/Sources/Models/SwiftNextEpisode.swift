@@ -27,6 +27,9 @@ public struct SwiftNextEpisode: Identifiable {
     public let voteCount: Int64?
     public let watchedLabel: String?
     public let airDate: String?
+    public let isNewSeason: Bool
+    public let timeLeft: String?
+    public let contentDescription: String
 
     public init(
         showId: Int64,
@@ -47,7 +50,10 @@ public struct SwiftNextEpisode: Identifiable {
         rating: Double? = nil,
         voteCount: Int64? = nil,
         watchedLabel: String? = nil,
-        airDate: String? = nil
+        airDate: String? = nil,
+        isNewSeason: Bool = false,
+        timeLeft: String? = nil,
+        contentDescription: String = ""
     ) {
         self.showId = showId
         self.showName = showName
@@ -68,5 +74,8 @@ public struct SwiftNextEpisode: Identifiable {
         self.voteCount = voteCount
         self.watchedLabel = watchedLabel
         self.airDate = airDate
+        self.isNewSeason = isNewSeason
+        self.timeLeft = timeLeft
+        self.contentDescription = contentDescription
     }
 }

@@ -17,10 +17,6 @@ struct UpNextPageContent: View {
         uiState.startWatching.map { $0.toSwift() }
     }
 
-    private var firstShowId: Int64? {
-        episodesSwift.first?.showId ?? startWatchingSwift.first?.showId
-    }
-
     init(presenter: UpNextPresenter, uiState: UpNextState) {
         self.presenter = presenter
         self.uiState = uiState
@@ -52,7 +48,7 @@ struct UpNextPageContent: View {
             ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: theme.spacing.small, pinnedViews: [.sectionHeaders]) {
                     Section {
-                        ForEach(episodesSwift, id: \.showId, content: row)
+                        ForEach(episodesSwift, id: \.showId) { row($0, showProgressBar: true) }
 
                         if !startWatchingSwift.isEmpty {
                             ChevronTitle(title: String(.label_start_watching))
@@ -60,7 +56,7 @@ struct UpNextPageContent: View {
                                 .testTag(UpNextTestTags.shared.START_WATCHING_TITLE)
                                 .id(UpNextTestTags.shared.START_WATCHING_TITLE)
 
-                            ForEach(startWatchingSwift, id: \.showId, content: row)
+                            ForEach(startWatchingSwift, id: \.startWatchingId) { row($0, showProgressBar: false) }
                         }
                     } header: {
                         sortChipsRow
@@ -68,13 +64,6 @@ struct UpNextPageContent: View {
                     }
                 }
                 .screenTag(UpNextTestTags.shared.PAGE_LIST_TEST_TAG)
-            }
-            .onChange(of: firstShowId) { _, _ in
-                withAnimation {
-                    if let firstId = firstShowId {
-                        proxy.scrollTo(firstId, anchor: .top)
-                    }
-                }
             }
             .onChange(of: uiState.sortOption) { _, _ in
                 withAnimation {
@@ -88,16 +77,22 @@ struct UpNextPageContent: View {
         }
     }
 
-    private func row(_ episode: SwiftNextEpisode) -> some View {
+    private func row(_ episode: SwiftNextEpisode, showProgressBar: Bool) -> some View {
         ProgressEpisodeRow(
             showName: episode.showName,
             episodeNumber: episode.episodeNumber,
             remainingEpisodes: Int64(episode.remainingEpisodes),
             runtime: episode.runtime,
-            episodeTitle: episode.episodeTitle,
+            episodeTitle: episode.episodeTitle.isEmpty ? nil : episode.episodeTitle,
             imageUrl: episode.imageUrl,
             watchedCount: episode.watchedCount,
             totalCount: episode.totalCount,
+            showProgressBar: showProgressBar,
+            timeLeft: nil,
+            newSeasonLabel: episode.isNewSeason ? String(.label_new_season) : nil,
+            contentDescription: episode.contentDescription,
+            markWatchedLabel: String(.label_episode_action_mark_watched),
+            markWatchedLongPressLabel: String(.label_settings_custom_watch_date),
             watchedLabel: episode.watchedLabel,
             menuItems: menuItems(for: episode.episodeId),
             testTag: UpNextTestTags.shared.episodeRow(showId: episode.showId),
@@ -163,5 +158,11 @@ struct UpNextPageContent: View {
             .containerRelativeFrame(.vertical)
         }
         .screenTag(UpNextTestTags.shared.EMPTY_STATE_TEST_TAG)
+    }
+}
+
+private extension SwiftNextEpisode {
+    var startWatchingId: String {
+        "start-watching-\(showId)"
     }
 }

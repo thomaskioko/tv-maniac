@@ -18,6 +18,42 @@ final class NextEpisodeMapperTest: XCTestCase {
         XCTAssertNil(card.watchedLabel)
     }
 
+    func test_shouldKeepTheNewSeasonTheTimeLeftAndTheVoiceOverTextOfAnUpNextRow() {
+        let row = UpNextEpisodeUiModel(
+            showId: 1,
+            showName: "Breaking Bad",
+            imageUrl: nil,
+            showStatus: nil,
+            showYear: nil,
+            episodeId: 1,
+            episodeName: "Seven Thirty-Seven",
+            seasonId: 1,
+            seasonNumber: 2,
+            episodeNumber: 1,
+            runtime: nil,
+            overview: nil,
+            firstAired: nil,
+            seasonCount: 5,
+            episodeCount: 13,
+            watchedCount: 7,
+            totalCount: 62,
+            formattedEpisodeNumber: "S02E01",
+            remainingEpisodes: 55,
+            formattedRuntime: nil,
+            contentDescription: "Breaking Bad, S02E01",
+            isNewSeason: true,
+            timeLeft: "43h left",
+            rating: nil,
+            voteCount: nil,
+            menuItems: [],
+            watchedLabel: nil
+        ).toSwift()
+
+        XCTAssertTrue(row.isNewSeason)
+        XCTAssertEqual(row.timeLeft, "43h left")
+        XCTAssertEqual(row.contentDescription, "Breaking Bad, S02E01")
+    }
+
     func test_shouldShowTheCardStyleOfDiscover() {
         XCTAssertEqual(DiscoverCardStyle.detailed.toSwift(), .detailed)
         XCTAssertEqual(DiscoverCardStyle.compact.toSwift(), .compact)

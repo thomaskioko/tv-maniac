@@ -33,10 +33,10 @@ class UpNextRowContentTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun `should show every fact of the next episode given all are known`() {
+    fun `should show every fact but the time left given all are known`() {
         showScreen(started = episode.copy(isNewSeason = true))
 
-        textsOf(STARTED_ID).shouldContainExactlyInAnyOrder("Show", "Show", "8", "S02E01", "1h", "New Season", "Episode", "2/10 · 6h left")
+        textsOf(STARTED_ID).shouldContainExactlyInAnyOrder("Show", "Show", "8", "S02E01", "1h", "New Season", "Episode", "2/10")
     }
 
     @Test

@@ -869,8 +869,8 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
 
         presenter.state.value.episodes.map { it.episodeName }.shouldContainExactly("Pilot", null, "Finale")
         presenter.state.value.episodes.map { it.contentDescription }.shouldContainExactly(
-            "Show, S02E01, New Season, Pilot, 3 of 30 episodes watched, 17 hours 38 minutes left",
-            "Other, S01E01, 0 of 30 episodes watched, 1 hour left",
+            "Show, S02E01, New Season, Pilot, 3 of 30 episodes watched",
+            "Other, S01E01, 0 of 30 episodes watched",
             "Third, S01E01, Finale, 29 of 30 episodes watched",
         )
     }

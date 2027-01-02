@@ -359,7 +359,7 @@ private fun UpNextRow(
         watchedCount = episode.watchedCount,
         totalCount = episode.totalCount,
         showProgressBar = showProgressBar,
-        timeLeft = episode.timeLeft,
+        timeLeft = null,
         newSeasonLabel = if (episode.isNewSeason) MR.strings.label_new_season.resolve(LocalContext.current) else null,
         contentDescription = episode.contentDescription,
         watchedLabel = episode.watchedLabel,

@@ -13,7 +13,7 @@ final class UpNextWatchDateTests: XCTestCase {
 
         let row = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
         XCTAssertTrue(row.waitToAppear(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
-        XCTAssertTrue(row.text(containing: "E02").exists, "Up Next did not start at episode 2.")
+        XCTAssertTrue(row.label.contains("E02"), "Up Next did not start at episode 2.")
 
         let watchedButton = app.element(UpNextTestTags.shared.watchedButton(showId: FixtureData.breakingBadId))
         XCTAssertTrue(watchedButton.waitUntilHittable(timeout: UITestTimeouts.screen), "The check button was not hittable.")
@@ -51,7 +51,7 @@ final class UpNextWatchDateTests: XCTestCase {
         app.element(WatchDateSelectionTestTags.shared.CONFIRM).tap()
 
         XCTAssertTrue(
-            row.text(containing: "E03").waitToAppear(timeout: UITestTimeouts.screen),
+            row.waitForLabel(containing: "E03", timeout: UITestTimeouts.screen),
             "Up Next never showed the next episode."
         )
     }

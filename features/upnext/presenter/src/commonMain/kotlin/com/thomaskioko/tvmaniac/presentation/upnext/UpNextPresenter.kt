@@ -19,7 +19,6 @@ import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInte
 import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.holdWhileMarked
 import com.thomaskioko.tvmaniac.domain.episode.runtimeLabel
-import com.thomaskioko.tvmaniac.domain.episode.spokenRuntime
 import com.thomaskioko.tvmaniac.domain.episode.watchedLabel
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
@@ -293,7 +292,6 @@ private fun UpNextEpisode.toUiModel(localizer: Localizer): UpNextEpisodeUiModel 
             localizer.getString(StringResourceKey.LabelNewSeason).takeIf { isNewSeason },
             episodeTitle,
             localizer.getPlural(PluralsResourceKey.EpisodesWatched, totalCount.toInt(), watchedCount.toInt(), totalCount.toInt()),
-            localizer.spokenRuntime(remainingRuntime)?.let { localizer.getString(StringResourceKey.LabelTimeLeft, it) },
         ).joinToString(", "),
         isNewSeason = isNewSeason,
         timeLeft = runtimeLabel(remainingRuntime)?.let { localizer.getString(StringResourceKey.LabelTimeLeft, it) },

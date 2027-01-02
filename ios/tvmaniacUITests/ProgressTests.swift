@@ -57,6 +57,89 @@ final class ProgressTests: XCTestCase {
         app.assertEpisodeScreen(title: FixtureData.secondEpisodeTitle)
     }
 
+    func test_Progress_ReadsTheWholeRowAndOpensTheShowFromItsTitle() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.openTab(.progress)
+
+        let row = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
+        XCTAssertTrue(row.waitToAppear(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
+        for part in [FixtureData.breakingBadTitle, "S01E02", FixtureData.secondEpisodeTitle, "1 of 9 episodes watched"] {
+            XCTAssertTrue(row.label.contains(part), "VoiceOver reads \(row.label), without \(part).")
+        }
+        XCTAssertEqual(app.element(UpNextTestTags.shared.watchedButton(showId: FixtureData.breakingBadId)).label, "Mark watched")
+        XCTAssertTrue(
+            app.activityIndicators.firstMatch.waitToDisappear(timeout: UITestTimeouts.launch),
+            "The first sync never ended."
+        )
+
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.27)).tap()
+
+        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+    }
+
+    func test_Progress_ShowsTheNextEpisodeInTheSamePlaceUntilARefresh() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.openTab(.progress)
+
+        let list = app.element(UpNextTestTags.shared.PAGE_LIST_TEST_TAG)
+        XCTAssertTrue(list.waitToAppear(timeout: UITestTimeouts.launch), "Up Next never listed the shows.")
+        XCTAssertTrue(
+            app.activityIndicators.firstMatch.waitToDisappear(timeout: UITestTimeouts.launch),
+            "The first sync never ended."
+        )
+        let marked = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.unstartedShowId))
+        XCTAssertTrue(marked.waitForLabel(containing: "S01E01", timeout: UITestTimeouts.launch), "The show is not at episode 1.")
+        let place = marked.frame.minY
+        let cover = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Watched S01E")).firstMatch
+        app.element(UpNextTestTags.shared.watchedButton(showId: FixtureData.unstartedShowId)).tap()
+        XCTAssertTrue(cover.waitToAppear(timeout: UITestTimeouts.screen), "The marked show never turned green.")
+
+        XCTAssertTrue(
+            marked.waitForLabel(containing: "S01E02", timeout: UITestTimeouts.launch),
+            "The marked show never showed its next episode."
+        )
+        XCTAssertEqual(marked.frame.minY, place, accuracy: 1, "The marked show left its place.")
+
+        let first = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
+        app.pullToRefresh(in: list)
+
+        let title = app.element(UpNextTestTags.shared.START_WATCHING_TITLE)
+        XCTAssertTrue(title.waitToDisappear(timeout: UITestTimeouts.launch), "The refresh did not sort the list again.")
+        XCTAssertTrue(marked.waitUntilHittable(timeout: UITestTimeouts.screen), "The marked show is not in the list.")
+        XCTAssertLessThan(marked.frame.minY, first.frame.minY, "The marked show is not the first one.")
+        XCTAssertTrue(marked.label.contains("S01E02"), "The marked show is at \(marked.label), not at episode 2.")
+        XCTAssertFalse(cover.exists, "The marked show kept its old cover.")
+    }
+
+    func test_Progress_StaysWhereItIsWhenAnotherShowBecomesTheFirst() {
+        let app = XCUIApplication.launchTvManiac(
+            scenario: StubScenario.authenticatedTrakt,
+            arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        )
+        app.openTab(.progress)
+        XCTAssertTrue(
+            app.activityIndicators.firstMatch.waitToDisappear(timeout: UITestTimeouts.launch),
+            "The first sync never ended."
+        )
+        let button = app.element(UpNextTestTags.shared.watchedButton(showId: FixtureData.unstartedShowId))
+        for _ in 0 ..< 5 where !(button.exists && button.isHittable) {
+            app.swipeUp()
+        }
+        button.tap()
+        let marked = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.unstartedShowId))
+        XCTAssertTrue(marked.waitForLabel(containing: "S01E02", timeout: UITestTimeouts.launch), "The mark never ended.")
+
+        app.openTab(.myShows)
+        app.openTab(.progress)
+
+        XCTAssertFalse(marked.waitUntilHittable(timeout: 3), "The list went to the top.")
+        for _ in 0 ..< 5 where !(marked.exists && marked.isHittable) {
+            app.swipeDown()
+        }
+        let second = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
+        XCTAssertLessThan(marked.frame.minY, second.frame.minY, "The marked show is not the first one.")
+    }
+
     func test_Progress_ListsAnUnstartedShowBelowStartWatching() throws {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
         app.openTab(.progress)
@@ -85,7 +168,7 @@ final class ProgressTests: XCTestCase {
 
         let row = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
         XCTAssertTrue(row.waitToAppear(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
-        XCTAssertTrue(row.text(containing: "E02").exists, "Up Next did not start at episode 2.")
+        XCTAssertTrue(row.label.contains("E02"), "Up Next did not start at episode 2.")
         XCTAssertTrue(
             app.activityIndicators.firstMatch.waitForNonExistence(timeout: UITestTimeouts.launch),
             "The first sync never ended."
@@ -100,7 +183,7 @@ final class ProgressTests: XCTestCase {
         )
         XCTAssertTrue(watchedRow.pollForExistence(timeout: UITestTimeouts.screen), "The marked row never turned green.")
         XCTAssertTrue(
-            row.text(containing: "E03").waitToAppear(timeout: UITestTimeouts.screen),
+            row.waitForLabel(containing: "E03", timeout: UITestTimeouts.screen),
             "Two taps on the check button did not end at episode 3."
         )
     }
