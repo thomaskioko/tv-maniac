@@ -4,10 +4,15 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
+public data class SimklCalendarResponse(
+    @SerialName("calendar") val calendar: List<SimklCalendarEntry>,
+    @SerialName("metadata") val metadata: Map<String, SimklCalendarShow>,
+)
+
+@Serializable
 public data class SimklCalendarEntry(
+    @SerialName("simkl_id") val simklId: Long,
     @SerialName("date") val date: String,
-    @SerialName("title") val title: String? = null,
-    @SerialName("ids") val ids: SimklCalendarIds? = null,
     @SerialName("episode") val episode: SimklCalendarEpisode? = null,
 )
 
@@ -18,8 +23,12 @@ public data class SimklCalendarEpisode(
 )
 
 @Serializable
+public data class SimklCalendarShow(
+    @SerialName("title") val title: String? = null,
+    @SerialName("ids") val ids: SimklCalendarIds? = null,
+)
+
+@Serializable
 public data class SimklCalendarIds(
-    @SerialName("simkl_id") val simklId: Long? = null,
     @SerialName("tmdb") val tmdb: String? = null,
-    @SerialName("imdb") val imdb: String? = null,
 )

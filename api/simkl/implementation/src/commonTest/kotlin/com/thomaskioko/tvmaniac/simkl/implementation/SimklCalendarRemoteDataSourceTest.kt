@@ -48,14 +48,14 @@ internal class SimklCalendarRemoteDataSourceTest {
     @Test
     fun `should report simkl as its provider`() {
         val source = buildSource(
-            engine = MockEngine { respond("[]", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json")) },
+            engine = MockEngine { respond(EMPTY_FEED, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json")) },
         )
         source.provider shouldBe SyncProviderSource.SIMKL
     }
 
     @Test
     fun `should return empty list given no shows are tracked`() = runTest {
-        val engine = MockEngine { respond("[]", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json")) }
+        val engine = MockEngine { respond(EMPTY_FEED, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json")) }
 
         val source = buildSource(engine = engine, followedEntries = emptyList())
 
@@ -68,13 +68,12 @@ internal class SimklCalendarRemoteDataSourceTest {
     @Test
     fun `should filter entries to only tracked shows given mixed tmdb ids in feed`() = runTest {
         val trackedTmdbId = 1396L
-        val untrackedTmdbId = 1399L
 
         val engine = MockEngine { request ->
             val path = request.url.encodedPath
             val body = when {
-                path.endsWith("tv.json") -> TV_FEED_WITH_TWO_SHOWS
-                else -> "[]"
+                path == "/calendar/v2/tv.json" -> TV_FEED_WITH_TWO_SHOWS
+                else -> EMPTY_FEED
             }
             respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         }
@@ -89,8 +88,7 @@ internal class SimklCalendarRemoteDataSourceTest {
         val result = source.getCalendarEntries(startDate = "2026-04-19", days = 7)
 
         val success = result.shouldBeInstanceOf<ApiResponse.Success<List<RemoteCalendarEntry>>>()
-        success.body.all { it.tmdbId == trackedTmdbId } shouldBe true
-        success.body.none { it.tmdbId == untrackedTmdbId } shouldBe true
+        success.body.map { it.tmdbId } shouldBe listOf(trackedTmdbId)
     }
 
     @Test
@@ -100,8 +98,8 @@ internal class SimklCalendarRemoteDataSourceTest {
         val engine = MockEngine { request ->
             val path = request.url.encodedPath
             val body = when {
-                path.endsWith("tv.json") -> TV_FEED_SINGLE_SHOW
-                else -> "[]"
+                path == "/calendar/v2/tv.json" -> TV_FEED_SINGLE_SHOW
+                else -> EMPTY_FEED
             }
             respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         }
@@ -120,7 +118,7 @@ internal class SimklCalendarRemoteDataSourceTest {
         entry.episodeTitle.shouldBeNull()
         entry.seasonNumber shouldBe 1
         entry.episodeNumber shouldBe 1
-        entry.firstAiredIso shouldBe "2026-04-19T03:00:00.000Z"
+        entry.firstAiredIso shouldBe "2026-04-19T03:00:00Z"
         entry.runtime.shouldBeNull()
     }
 
@@ -131,8 +129,8 @@ internal class SimklCalendarRemoteDataSourceTest {
         val engine = MockEngine { request ->
             val path = request.url.encodedPath
             val body = when {
-                path.endsWith("tv.json") -> TV_FEED_NO_SEASON
-                else -> "[]"
+                path == "/calendar/v2/tv.json" -> TV_FEED_NO_SEASON
+                else -> EMPTY_FEED
             }
             respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         }
@@ -164,14 +162,14 @@ internal class SimklCalendarRemoteDataSourceTest {
     }
 
     @Test
-    fun `should skip entries without tmdb id given feed contains entries missing ids`() = runTest {
+    fun `should skip only the entries given their show has no tmdb id or no metadata`() = runTest {
         val trackedTmdbId = 1396L
 
         val engine = MockEngine { request ->
             val path = request.url.encodedPath
             val body = when {
-                path.endsWith("tv.json") -> TV_FEED_WITH_MISSING_IDS
-                else -> "[]"
+                path == "/calendar/v2/tv.json" -> TV_FEED_WITH_MISSING_IDS
+                else -> EMPTY_FEED
             }
             respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         }
@@ -184,7 +182,7 @@ internal class SimklCalendarRemoteDataSourceTest {
         val result = source.getCalendarEntries(startDate = "2026-04-19", days = 7)
 
         val success = result.shouldBeInstanceOf<ApiResponse.Success<List<RemoteCalendarEntry>>>()
-        success.body.shouldBeEmpty()
+        success.body.map { it.tmdbId } shouldBe listOf(trackedTmdbId)
     }
 }
 
@@ -194,81 +192,118 @@ private fun followedEntry(tmdbId: Long): FollowedShowEntry = FollowedShowEntry(
     followedAt = Instant.fromEpochSeconds(0),
 )
 
+private const val EMPTY_FEED = """{"calendar":[],"metadata":{}}"""
+
 private val TV_FEED_SINGLE_SHOW = """
-[
-  {
-    "date": "2026-04-19T03:00:00.000Z",
-    "title": "Breaking Bad",
-    "ids": {
+{
+  "calendar": [
+    {
       "simkl_id": 583436,
-      "tmdb": "1396",
-      "imdb": "tt0903747"
-    },
-    "episode": {
-      "season": 1,
-      "episode": 1
+      "date": "2026-04-19T03:00:00Z",
+      "has_time": true,
+      "finale_type": null,
+      "episode": {
+        "season": 1,
+        "episode": 1,
+        "title": "Pilot",
+        "runtime": 58,
+        "url": "https://simkl.com/tv/583436/breaking-bad/season-1/episode-1/"
+      }
+    }
+  ],
+  "metadata": {
+    "583436": {
+      "title": "Breaking Bad",
+      "ids": {
+        "simkl_id": 583436,
+        "slug": "breaking-bad",
+        "tmdb": "1396",
+        "imdb": "tt0903747"
+      }
     }
   }
-]
+}
 """.trimIndent()
 
 private val TV_FEED_WITH_TWO_SHOWS = """
-[
-  {
-    "date": "2026-04-19T03:00:00.000Z",
-    "title": "Breaking Bad",
-    "ids": {
+{
+  "calendar": [
+    {
       "simkl_id": 583436,
-      "tmdb": "1396",
-      "imdb": "tt0903747"
+      "date": "2026-04-19T03:00:00Z",
+      "has_time": true,
+      "episode": { "season": 1, "episode": 1 }
     },
-    "episode": {
-      "season": 1,
-      "episode": 1
-    }
-  },
-  {
-    "date": "2026-04-26T03:00:00.000Z",
-    "title": "Game of Thrones",
-    "ids": {
+    {
       "simkl_id": 1399,
-      "tmdb": "1399",
-      "imdb": "tt0944947"
+      "date": "2026-04-26T03:00:00Z",
+      "has_time": true,
+      "episode": { "season": 1, "episode": 1 }
+    }
+  ],
+  "metadata": {
+    "583436": {
+      "title": "Breaking Bad",
+      "ids": { "simkl_id": 583436, "tmdb": "1396" }
     },
-    "episode": {
-      "season": 1,
-      "episode": 1
+    "1399": {
+      "title": "Game of Thrones",
+      "ids": { "simkl_id": 1399, "tmdb": "1399" }
     }
   }
-]
+}
 """.trimIndent()
 
 private val TV_FEED_NO_SEASON = """
-[
-  {
-    "date": "2026-04-19T03:00:00.000Z",
-    "title": "Breaking Bad",
-    "ids": {
+{
+  "calendar": [
+    {
       "simkl_id": 583436,
-      "tmdb": "1396",
-      "imdb": "tt0903747"
-    },
-    "episode": {
-      "episode": 1
+      "date": "2026-04-19T03:00:00Z",
+      "has_time": true,
+      "episode": { "episode": 1 }
+    }
+  ],
+  "metadata": {
+    "583436": {
+      "title": "Breaking Bad",
+      "ids": { "simkl_id": 583436, "tmdb": "1396" }
     }
   }
-]
+}
 """.trimIndent()
 
 private val TV_FEED_WITH_MISSING_IDS = """
-[
-  {
-    "date": "2026-04-19T03:00:00.000Z",
-    "title": "No IDs Show",
-    "episode": {
-      "season": 1,
-      "episode": 1
+{
+  "calendar": [
+    {
+      "simkl_id": 1,
+      "date": "2026-04-19T03:00:00Z",
+      "has_time": true,
+      "episode": { "season": 1, "episode": 1 }
+    },
+    {
+      "simkl_id": 2,
+      "date": "2026-04-19T03:00:00Z",
+      "has_time": true,
+      "episode": { "season": 1, "episode": 1 }
+    },
+    {
+      "simkl_id": 583436,
+      "date": "2026-04-19T03:00:00Z",
+      "has_time": true,
+      "episode": { "season": 1, "episode": 1 }
+    }
+  ],
+  "metadata": {
+    "583436": {
+      "title": "Breaking Bad",
+      "ids": { "simkl_id": 583436, "tmdb": "1396" }
+    },
+    "1": {
+      "title": "No TMDB Id Show",
+      "ids": { "simkl_id": 1, "slug": "no-tmdb-id-show" }
     }
   }
-]
+}
 """.trimIndent()

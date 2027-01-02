@@ -40,4 +40,35 @@ internal class SimklCalendarJourneyTest : BaseAppFlowTest() {
             .assertCalendarScreenDisplayed()
             .assertTextDisplayed("Simkl Plan To Watch")
     }
+
+    @Test
+    fun givenSimklSession_whenNoEpisodesScheduled_thenShowsEmptyStateWithoutError() = runAppFlowTest {
+        scenarios.stubUnauthenticatedState()
+        scenarios.stubActiveProvider(SyncProviderSource.SIMKL) {
+            scenarios.simkl.stubPlanToWatchWatchlist()
+            scenarios.calendar.stubEmptyWeek(provider = SyncProviderSource.SIMKL)
+        }
+
+        homeRobot
+            .clickMyShowsTab()
+            .assertTabSelected(HomeTestTags.MY_SHOWS_TAB)
+
+        watchlistRobot
+            .assertMyShowsScreenDisplayed()
+            .clickStartWatchingTab()
+            .scrollToStartWatchingShowCard(simklTmdbId)
+            .assertStartWatchingShowCardDisplayed(simklTmdbId)
+
+        homeRobot
+            .clickProgressTab()
+            .assertTabSelected(HomeTestTags.PROGRESS_TAB)
+
+        progressRobot
+            .clickCalendarTab()
+            .assertCalendarTabSelected()
+
+        rootRobot.assertNoSnackbarDisplayed()
+
+        calendarRobot.assertEmptyStateDisplayed()
+    }
 }
