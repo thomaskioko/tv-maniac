@@ -1080,6 +1080,10 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
 
         presenter.state.value.episodes.map { it.episodeId }.shouldContainExactly(100L, 201L, 300L)
         presenter.state.value.episodes.count { it.watchedLabel != null } shouldBe 2
+
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.episodes.map { it.episodeId }.shouldContainExactly(100L, 201L, 300L)
     }
 
     @Test
