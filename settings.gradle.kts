@@ -102,6 +102,8 @@ include(
     ":features:genre-shows:nav",
     ":features:genre-shows:presenter",
     ":features:genre-shows:ui",
+    ":features:section-browse:nav",
+    ":features:section-browse:presenter",
     ":features:more-shows:nav",
     ":features:more-shows:presenter",
     ":features:more-shows:ui",

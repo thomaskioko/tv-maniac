@@ -306,6 +306,7 @@ graph TB
   :domain:discover --> :data:topratedshows:api
   :domain:discover --> :data:trendingshows:api
   :domain:discover --> :data:upcomingshows:api
+  :domain:discover -.-> :domain:genre
   :domain:episode --> :core:base
   :domain:episode --> :core:logger:api
   :domain:episode -.-> :core:network-util:api
