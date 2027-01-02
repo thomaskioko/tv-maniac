@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
@@ -33,6 +34,7 @@ public fun PosterPlaceholder(
     modifier: Modifier = Modifier,
     imageSize: Dp = 52.dp,
     title: String? = null,
+    titleStyle: TextStyle = MaterialTheme.typography.bodyMedium,
 ) {
     val placeholderColor = TvManiacTheme.colorScheme.placeholder
     val brush = remember(placeholderColor) {
@@ -72,7 +74,7 @@ public fun PosterPlaceholder(
                         end.linkTo(parent.end)
                         width = Dimension.fillToConstraints
                     },
-                style = MaterialTheme.typography.bodyMedium,
+                style = titleStyle,
                 color = TvManiacTheme.colorScheme.onScrim.copy(alpha = TvManiacOpacity.strong),
                 textAlign = TextAlign.Center,
                 maxLines = 2,

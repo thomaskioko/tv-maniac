@@ -131,5 +131,6 @@ private fun upNextEpisodes() = (1..EPISODE_COUNT).map { index ->
         formattedEpisodeNumber = "S01E$index",
         remainingEpisodes = (EPISODE_COUNT - index).toLong(),
         formattedRuntime = "45m",
+        contentDescription = "Show $index",
     )
 }.toImmutableList()

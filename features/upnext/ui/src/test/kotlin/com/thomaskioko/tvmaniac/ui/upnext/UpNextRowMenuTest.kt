@@ -5,15 +5,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onChild
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -84,7 +87,7 @@ class UpNextRowMenuTest {
     fun `should open the menu and not the show given the show title is held`() {
         showScreen()
 
-        title().performTouchInput { longClick() }
+        row().performTouchInput { longClick(titlePoint()) }
 
         composeTestRule.onNodeWithTag(EpisodeActionsTestTags.MENU).assertIsDisplayed()
         actions.shouldBeEmpty()
@@ -103,9 +106,27 @@ class UpNextRowMenuTest {
     fun `should open the show given the show title is tapped`() {
         showScreen()
 
-        title().performClick()
+        row().performTouchInput { click(titlePoint()) }
 
         actions.shouldContainExactly(OpenShow(SHOW_ID))
+    }
+
+    @Test
+    fun `should open the episode given the poster is tapped`() {
+        showScreen()
+
+        row().performTouchInput { click(posterPoint()) }
+
+        actions.shouldContainExactly(UpNextEpisodeClicked(EPISODE_ID))
+    }
+
+    @Test
+    fun `should give a screen reader the whole row and the check button`() {
+        showScreen()
+
+        row().assertContentDescriptionEquals(DESCRIPTION)
+        row().onChildren().assertCountEquals(1)
+        row().onChild().assert(hasTestTag(UpNextTestTags.watchedButton(SHOW_ID))).assertContentDescriptionEquals("Mark watched")
     }
 
     @Test
@@ -121,10 +142,6 @@ class UpNextRowMenuTest {
         composeTestRule.onNodeWithTag(EpisodeActionsTestTags.menuItem(EpisodeMenuItem.OpenShow.name)).performClick()
         actions.shouldContainExactly(UpNextAction.EpisodeMenuItemClicked(NEXT_EPISODE_ID, EpisodeMenuItem.OpenShow))
     }
-
-    private fun title() = composeTestRule.onNode(hasText("Show") and hasClickAction() and isNotPoster)
-
-    private val isNotPoster = SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription)
 
     private fun row() = composeTestRule.onNodeWithTag(UpNextTestTags.episodeRow(SHOW_ID))
 
@@ -150,6 +167,7 @@ class UpNextRowMenuTest {
             formattedEpisodeNumber = "S01E02",
             remainingEpisodes = 8,
             formattedRuntime = null,
+            contentDescription = DESCRIPTION,
             menuItems = persistentListOf(EpisodeMenuItemModel(EpisodeMenuItem.OpenShow, "Open show", isDestructive = false, startsGroup = false)),
         )
         composeTestRule.setContent {
@@ -165,6 +183,7 @@ class UpNextRowMenuTest {
     private companion object {
         const val SHOW_ID = 1L
         const val EPISODE_ID = 2L
+        const val DESCRIPTION = "Show, S01E02, Episode, 2 of 10 episodes watched, 6 hours left"
         const val NEXT_EPISODE_ID = 4L
     }
 }

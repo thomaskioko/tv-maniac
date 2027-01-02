@@ -761,5 +761,7 @@
     <string name="onboarding_sign_in_title">Verbinden &amp; Synchronisieren</string>
     <string name="label_onboarding_continue_without_account">Ohne Konto fortfahren</string>
     <string name="cd_onboarding_step">Schritt %1$d von %2$d</string>
+    <string name="label_time_left">Noch %1$s</string>
+    <string name="label_new_season">Neue Staffel</string>
     <string name="language_tag">de</string>
 </resources>

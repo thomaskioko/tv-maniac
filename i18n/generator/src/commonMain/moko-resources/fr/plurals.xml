@@ -49,8 +49,8 @@
         <item quantity="other">%d épisodes diffusés</item>
     </plurals>
     <plurals name="episodes_watched">
-        <item quantity="one">%1$d épisode sur %2$d regardé</item>
-        <item quantity="other">%1$d épisodes sur %2$d regardés</item>
+        <item quantity="one">%1$d sur %2$d épisode regardé</item>
+        <item quantity="other">%1$d sur %2$d épisodes regardés</item>
     </plurals>
     <plurals name="episodes_left">
         <item quantity="one">%d épisode restant à regarder</item>

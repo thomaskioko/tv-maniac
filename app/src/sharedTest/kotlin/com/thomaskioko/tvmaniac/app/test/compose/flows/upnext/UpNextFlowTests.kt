@@ -28,7 +28,7 @@ internal class UpNextFlowTests : BaseAppFlowTest() {
             .scrollToUpNextEpisode(breakingBadTmdbId)
             .assertUpNextEpisodeDisplayed(breakingBadTmdbId)
             .assertUpNextEpisodeMetaDisplayed(breakingBadTmdbId, "S01E02")
-            .assertUpNextProgressCountDisplayed(breakingBadTmdbId, "1/9")
+            .assertUpNextProgressCountDisplayed(breakingBadTmdbId, watched = 1, total = 9)
             .clickUpNextEpisodeRow(breakingBadTmdbId)
             .assertEpisodeDetailsDisplayed()
             .clickSeasonLink()
@@ -47,7 +47,7 @@ internal class UpNextFlowTests : BaseAppFlowTest() {
             .scrollToUpNextEpisode(breakingBadTmdbId)
             .clickUpNextWatchedButton(breakingBadTmdbId)
             .assertUpNextEpisodeMetaDisplayed(breakingBadTmdbId, "S01E03")
-            .assertUpNextProgressCountDisplayed(breakingBadTmdbId, "2/9")
+            .assertUpNextProgressCountDisplayed(breakingBadTmdbId, watched = 2, total = 9)
             // 4. Verify in Season Details
             .clickUpNextEpisodeRow(breakingBadTmdbId)
             .assertEpisodeDetailsDisplayed()

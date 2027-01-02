@@ -63,6 +63,7 @@ import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_back
 import com.thomaskioko.tvmaniac.i18n.label_discover_up_next
+import com.thomaskioko.tvmaniac.i18n.label_new_season
 import com.thomaskioko.tvmaniac.i18n.label_start_watching
 import com.thomaskioko.tvmaniac.i18n.label_upnext_empty
 import com.thomaskioko.tvmaniac.i18n.label_upnext_sort_air_date
@@ -289,7 +290,7 @@ private fun UpNextLoadedContent(
             .testTag(UpNextTestTags.PAGE_LIST_TEST_TAG)
             .fillMaxSize(),
     ) {
-        episodeRows(state.episodes, state.updatingEpisodeIds, onAction)
+        episodeRows(state.episodes, showProgressBar = true, state.updatingEpisodeIds, onAction)
 
         if (state.startWatching.isNotEmpty()) {
             item(key = UpNextTestTags.START_WATCHING_TITLE, contentType = "GroupTitle") {
@@ -302,7 +303,7 @@ private fun UpNextLoadedContent(
                         .semantics(mergeDescendants = true) { heading() },
                 )
             }
-            episodeRows(state.startWatching, state.updatingEpisodeIds, onAction)
+            episodeRows(state.startWatching, showProgressBar = false, state.updatingEpisodeIds, onAction)
         }
 
         item {
@@ -313,6 +314,7 @@ private fun UpNextLoadedContent(
 
 private fun LazyListScope.episodeRows(
     episodes: ImmutableList<UpNextEpisodeUiModel>,
+    showProgressBar: Boolean,
     updatingEpisodeIds: ImmutableSet<Long>,
     onAction: (UpNextAction) -> Unit,
 ) {
@@ -323,6 +325,7 @@ private fun LazyListScope.episodeRows(
     ) { episode ->
         UpNextRow(
             episode = episode,
+            showProgressBar = showProgressBar,
             updatingEpisodeIds = updatingEpisodeIds,
             onAction = onAction,
             modifier = Modifier.animateItem(),
@@ -333,6 +336,7 @@ private fun LazyListScope.episodeRows(
 @Composable
 private fun UpNextRow(
     episode: UpNextEpisodeUiModel,
+    showProgressBar: Boolean,
     updatingEpisodeIds: ImmutableSet<Long>,
     onAction: (UpNextAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -354,6 +358,10 @@ private fun UpNextRow(
         imageUrl = episode.imageUrl,
         watchedCount = episode.watchedCount,
         totalCount = episode.totalCount,
+        showProgressBar = showProgressBar,
+        timeLeft = episode.timeLeft,
+        newSeasonLabel = if (episode.isNewSeason) MR.strings.label_new_season.resolve(LocalContext.current) else null,
+        contentDescription = episode.contentDescription,
         watchedLabel = episode.watchedLabel,
         menuItems = menuItems,
         testTag = UpNextTestTags.episodeRow(episode.showId),

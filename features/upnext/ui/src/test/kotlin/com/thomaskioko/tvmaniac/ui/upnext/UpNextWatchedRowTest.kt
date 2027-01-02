@@ -5,13 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -54,8 +50,8 @@ class UpNextWatchedRowTest {
         showScreen()
         val row = composeTestRule.onNodeWithTag(UpNextTestTags.episodeRow(SHOW_ID)).fetchSemanticsNode().boundsInRoot
         val points = listOf(
-            Offset(row.left + 40f, row.center.y),
-            title().fetchSemanticsNode().boundsInRoot.center,
+            row.topLeft + with(composeTestRule.density) { Offset(POSTER_X.toPx(), POSTER_Y.toPx()) },
+            row.topLeft + with(composeTestRule.density) { Offset(TITLE_X.toPx(), TITLE_Y.toPx()) },
             composeTestRule.onNodeWithTag(UpNextTestTags.watchedButton(SHOW_ID)).fetchSemanticsNode().boundsInRoot.center,
             row.center,
         )
@@ -77,10 +73,6 @@ class UpNextWatchedRowTest {
     }
 
     private fun screen() = composeTestRule.onAllNodes(isRoot()).onFirst()
-
-    private fun title() = composeTestRule.onNode(
-        hasText("Show") and hasClickAction() and SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription),
-    )
 
     private fun showScreen() {
         val episode = UpNextEpisodeUiModel(
@@ -104,6 +96,7 @@ class UpNextWatchedRowTest {
             formattedEpisodeNumber = "S01E02",
             remainingEpisodes = 8,
             formattedRuntime = null,
+            contentDescription = DESCRIPTION,
             menuItems = persistentListOf(EpisodeMenuItemModel(EpisodeMenuItem.OpenShow, "Open show", isDestructive = false, startsGroup = false)),
         )
         composeTestRule.setContent {
@@ -119,6 +112,7 @@ class UpNextWatchedRowTest {
     private companion object {
         const val SHOW_ID = 1L
         const val EPISODE_ID = 2L
+        const val DESCRIPTION = "Show, S01E02, Episode"
         const val LABEL = "Watched S01E02 · Episode"
     }
 }

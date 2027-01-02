@@ -3,7 +3,9 @@ package com.thomaskioko.tvmaniac.compose.roborazzi
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -12,6 +14,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import coil.Coil
 import com.thomaskioko.tvmaniac.compose.components.BadgeEpisodeRow
 import com.thomaskioko.tvmaniac.compose.components.CompactEpisodeCard
@@ -179,6 +182,48 @@ internal class EpisodeCardScreenshotTest {
     }
 
     @Test
+    fun progressEpisodeRowNewSeason() {
+        capture("ProgressEpisodeRow_NewSeason") { ProgressRow(newSeasonLabel = "New Season") }
+    }
+
+    @Test
+    fun progressEpisodeRowNotStarted() {
+        capture("ProgressEpisodeRow_NotStarted") { ProgressRow(watchedCount = 0L, showProgressBar = false) }
+    }
+
+    @Test
+    fun progressEpisodeRowNoTitle() {
+        capture("ProgressEpisodeRow_NoTitle") { ProgressRow(episodeTitle = null) }
+    }
+
+    @Test
+    fun progressEpisodeRowLargeText() {
+        capture("ProgressEpisodeRow_LargeText") {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                ProgressRow(newSeasonLabel = "New Season")
+            }
+        }
+    }
+
+    @Test
+    fun progressEpisodeRowGermanSmallPhone() {
+        capture("ProgressEpisodeRow_GermanSmallPhone") {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.width(320.dp)) {
+                    ProgressRow(newSeasonLabel = "Neue Staffel", watchedCount = 186L, totalCount = 456L, timeLeft = "Noch 117h 38m")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun progressEpisodeRowPoster() {
+        captureDetailed("ProgressEpisodeRow_Poster") {
+            CompositionLocalProvider(LocalBlurUnwatchedEnabled provides true) { ProgressRow(imageUrl = "/poster.jpg") }
+        }
+    }
+
+    @Test
     fun progressEpisodeRowWatchedCover() {
         capture("ProgressEpisodeRow_WatchedCover") { ProgressRow(watchedLabel = WATCHED_LABEL) }
     }
@@ -272,17 +317,30 @@ internal class EpisodeCardScreenshotTest {
     }
 
     @Composable
-    private fun ProgressRow(watchedLabel: String? = null) {
+    private fun ProgressRow(
+        watchedLabel: String? = null,
+        newSeasonLabel: String? = null,
+        episodeTitle: String? = "L'âme Perdue",
+        imageUrl: String? = null,
+        watchedCount: Long = 3L,
+        totalCount: Long = 10L,
+        showProgressBar: Boolean = true,
+        timeLeft: String = "5h 15m left",
+    ) {
         ProgressEpisodeRow(
             episodeId = 2L,
             showName = "The Walking Dead: Daryl Dixon",
             episodeNumber = "S02E01",
-            remainingEpisodes = 7L,
-            runtime = "45 min",
-            episodeTitle = "L'âme Perdue",
-            imageUrl = null,
-            watchedCount = 3L,
-            totalCount = 10L,
+            remainingEpisodes = totalCount - watchedCount,
+            runtime = "1h 16m",
+            episodeTitle = episodeTitle,
+            imageUrl = imageUrl,
+            watchedCount = watchedCount,
+            totalCount = totalCount,
+            showProgressBar = showProgressBar,
+            timeLeft = timeLeft,
+            newSeasonLabel = newSeasonLabel,
+            contentDescription = "",
             watchedLabel = watchedLabel,
             menuItems = persistentListOf(),
             testTag = "",

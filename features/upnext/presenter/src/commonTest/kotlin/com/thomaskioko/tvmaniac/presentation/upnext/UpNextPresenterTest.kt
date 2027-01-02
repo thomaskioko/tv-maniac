@@ -488,6 +488,7 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
             episodeCount = 12L,
             watchedCount = 8L,
             totalCount = 60L,
+            remainingCount = 52L,
         )
         upNextRepository.setNextEpisodesForWatchlist(listOf(episode))
 
@@ -506,7 +507,8 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
             uiModel.seasonNumber shouldBe 1L
             uiModel.episodeNumber shouldBe 1L
             uiModel.runtime shouldBe 60L
-            uiModel.imageUrl shouldBe "/still.jpg"
+            uiModel.formattedRuntime shouldBe "1h"
+            uiModel.imageUrl shouldBe "/poster.jpg"
             uiModel.overview shouldBe "A great episode"
             uiModel.showName shouldBe "Test Show"
             uiModel.showStatus shouldBe "Returning Series"
@@ -820,6 +822,59 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should label only the first episode of a later season as a new season`() = runTest {
+        val presenter = showOnScreen(
+            createTestNextEpisode(showId = 1, showName = "S02E01", seasonNumber = 2, episodeNumber = 1),
+            createTestNextEpisode(showId = 2, showName = "S01E01", seasonNumber = 1, episodeNumber = 1),
+            createTestNextEpisode(showId = 3, showName = "S02E02", seasonNumber = 2, episodeNumber = 2),
+        )
+
+        presenter.state.value.episodes.filter { it.isNewSeason }.map { it.showName }.shouldContainExactly("S02E01")
+    }
+
+    @Test
+    fun `should count from the remaining episodes given the watched count is different`() = runTest {
+        val presenter = showOnScreen(
+            createTestNextEpisode(showId = 1, showName = "Show", remainingCount = 27, remainingRuntime = 1058),
+        )
+
+        val row = presenter.state.value.episodes.single()
+        row.remainingEpisodes shouldBe 27L
+        row.watchedCount shouldBe 3L
+        row.timeLeft shouldBe "17h 38m left"
+    }
+
+    @Test
+    fun `should leave out the time left given no remaining episode has a runtime`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show", remainingCount = 2, remainingRuntime = 0))
+
+        presenter.state.value.episodes.single().timeLeft shouldBe null
+    }
+
+    @Test
+    fun `should describe the whole row for a screen reader`() = runTest {
+        val presenter = showOnScreen(
+            createTestNextEpisode(
+                showId = 1,
+                showName = "Show",
+                seasonNumber = 2,
+                episodeName = "Pilot",
+                remainingCount = 27,
+                remainingRuntime = 1058,
+            ),
+            createTestNextEpisode(showId = 2, showName = "Other", episodeName = " ", remainingCount = 30, remainingRuntime = 60),
+            createTestNextEpisode(showId = 3, showName = "Third", episodeName = "Finale", remainingCount = 1),
+        )
+
+        presenter.state.value.episodes.map { it.episodeName }.shouldContainExactly("Pilot", null, "Finale")
+        presenter.state.value.episodes.map { it.contentDescription }.shouldContainExactly(
+            "Show, S02E01, New Season, Pilot, 3 of 30 episodes watched, 17 hours 38 minutes left",
+            "Other, S01E01, 0 of 30 episodes watched, 1 hour left",
+            "Third, S01E01, Finale, 29 of 30 episodes watched",
+        )
+    }
+
+    @Test
     fun `should keep unstarted shows apart from the started ones given both are tracked`() = runTest {
         val presenter = showOnScreen(
             createTestNextEpisode(showId = 1, showName = "Unstarted", lastWatchedAt = 3000L, isStarted = false),
@@ -1002,13 +1057,18 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
         firstAired: Long? = null,
         episodeId: Long = showId * 100,
         isStarted: Boolean = true,
+        seasonNumber: Long = 1L,
+        episodeNumber: Long = 1L,
+        episodeName: String? = "Episode 1",
+        remainingCount: Long = 0,
+        remainingRuntime: Long = 0,
     ): NextEpisodeWithShow = NextEpisodeWithShow(
         showId = showId,
         episodeId = episodeId,
-        episodeName = "Episode 1",
+        episodeName = episodeName,
         seasonId = showId * 10,
-        seasonNumber = 1L,
-        episodeNumber = 1L,
+        seasonNumber = seasonNumber,
+        episodeNumber = episodeNumber,
         runtime = 45L,
         stillPath = null,
         overview = "Test overview",
@@ -1022,6 +1082,8 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
         episodeCount = 10L,
         watchedCount = 5L,
         totalCount = 30L,
+        remainingCount = remainingCount,
+        remainingRuntime = remainingRuntime,
         isStarted = isStarted,
     )
 }

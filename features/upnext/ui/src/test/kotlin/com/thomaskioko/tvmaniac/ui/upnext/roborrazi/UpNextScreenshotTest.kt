@@ -197,6 +197,8 @@ internal fun sampleEpisodes() = listOf(
         formattedEpisodeNumber = "S05E14",
         remainingEpisodes = 7,
         formattedRuntime = "47m",
+        contentDescription = "Breaking Bad, S05E14, Ozymandias, 55 of 62 episodes watched, 5 hours 29 minutes left",
+        timeLeft = "5h 29m left",
     ),
     UpNextEpisodeUiModel(
         showId = 2,
@@ -219,6 +221,8 @@ internal fun sampleEpisodes() = listOf(
         formattedEpisodeNumber = "S03E09",
         remainingEpisodes = 53,
         formattedRuntime = "52m",
+        contentDescription = "Game of Thrones, S03E09, The Rains of Castamere, 20 of 73 episodes watched, 45 hours 56 minutes left",
+        timeLeft = "45h 56m left",
     ),
     UpNextEpisodeUiModel(
         showId = 3,
@@ -241,5 +245,7 @@ internal fun sampleEpisodes() = listOf(
         formattedEpisodeNumber = "S01E01",
         remainingEpisodes = 34,
         formattedRuntime = "50m",
+        contentDescription = "Stranger Things, S01E01, Chapter One: The Vanishing of Will Byers, 0 of 34 episodes watched, 28 hours 20 minutes left",
+        timeLeft = "28h 20m left",
     ),
 ).toImmutableList()

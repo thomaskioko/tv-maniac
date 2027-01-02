@@ -75,11 +75,11 @@ internal class ProgressRobot(composeUi: ComposeUiTest) : BaseRobot<ProgressRobot
     }
 
     fun assertUpNextEpisodeMetaDisplayed(traktId: Long, formattedEpisodeNumber: String) = apply {
-        assertNodeHasText(UpNextTestTags.episodeRow(traktId), formattedEpisodeNumber)
+        assertNodeIsDescribedAs(UpNextTestTags.episodeRow(traktId), formattedEpisodeNumber)
     }
 
-    fun assertUpNextProgressCountDisplayed(traktId: Long, count: String) = apply {
-        assertNodeHasText(UpNextTestTags.episodeRow(traktId), count)
+    fun assertUpNextProgressCountDisplayed(traktId: Long, watched: Int, total: Int) = apply {
+        assertNodeIsDescribedAs(UpNextTestTags.episodeRow(traktId), "$watched of $total episodes watched")
     }
 
     fun clickUpNextWatchedButton(traktId: Long) = apply {

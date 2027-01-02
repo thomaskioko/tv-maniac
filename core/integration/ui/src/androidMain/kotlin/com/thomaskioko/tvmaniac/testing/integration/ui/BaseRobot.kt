@@ -472,6 +472,10 @@ public abstract class BaseRobot<T : BaseRobot<T>>(protected val composeUi: Compo
         )
     }
 
+    public fun assertNodeIsDescribedAs(tag: String, description: String): T = self().apply {
+        awaitMatcherAtLeastOne(hasTestTag(tag) and composeHasContentDescription(description, substring = true))
+    }
+
     // endregion
 
     /**

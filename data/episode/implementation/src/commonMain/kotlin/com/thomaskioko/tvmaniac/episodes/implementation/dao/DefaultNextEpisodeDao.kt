@@ -91,6 +91,8 @@ private fun NextEpisodesForWatchlist.toNextEpisodeWithShow(): NextEpisodeWithSho
         episodeCount = episode_count,
         watchedCount = watched_count,
         totalCount = total_count,
+        remainingCount = remaining_count,
+        remainingRuntime = remaining_runtime,
         rating = ratings,
         voteCount = vote_count,
         isStarted = is_started == 1L,

@@ -31,7 +31,7 @@ internal class UpNextRobot(composeUi: ComposeUiTest) : BaseRobot<UpNextRobot>(co
     }
 
     fun assertEpisodeMetaDisplayed(traktId: Long, formattedEpisodeNumber: String) = apply {
-        assertNodeHasText(UpNextTestTags.episodeRow(traktId), formattedEpisodeNumber)
+        assertNodeIsDescribedAs(UpNextTestTags.episodeRow(traktId), formattedEpisodeNumber)
     }
 
     fun clickBackButton() = apply {
