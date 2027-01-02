@@ -44,26 +44,6 @@ public class DefaultCalendarDao(
                 entries.map { it.toCalendarEntry(nowMillis, dateTimeProvider.getTimeZone()) }
             }
 
-    override fun upsert(entry: CalendarEntry) {
-        val internalShowId = showIdResolver.showIdForTraktId(entry.showId) ?: return
-        database.calendarQueries.upsert(
-            show_id = internalShowId,
-            trakt_id = entry.episodeId,
-            season_number = entry.seasonNumber.toLong(),
-            episode_number = entry.episodeNumber.toLong(),
-            episode_title = entry.episodeTitle,
-            air_date = if (entry.hasAirTime) entry.airDate else entry.airDate.toStoredDay(),
-            show_title = entry.showTitle,
-            show_poster_path = entry.showPosterPath,
-            network = entry.network,
-            runtime = entry.runtime?.toLong(),
-            overview = entry.overview,
-            rating = entry.rating,
-            votes = entry.votes?.toLong(),
-            has_air_time = entry.hasAirTime,
-        )
-    }
-
     override fun upsertFromRemote(entry: RemoteCalendarEntry, posterPath: String?) {
         val internalShowId = showIdResolver.showIdForTmdbId(entry.tmdbId) ?: return
         val airDate = entry.dayWithoutAirTime?.atStartOfDayIn(TimeZone.UTC)

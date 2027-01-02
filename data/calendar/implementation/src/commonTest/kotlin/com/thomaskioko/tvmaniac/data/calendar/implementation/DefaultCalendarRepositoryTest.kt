@@ -5,7 +5,6 @@ import com.thomaskioko.tvmaniac.accountmanager.api.SyncProviderSource
 import com.thomaskioko.tvmaniac.accountmanager.testing.FakeAccountManager
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
-import com.thomaskioko.tvmaniac.data.calendar.CalendarEntry
 import com.thomaskioko.tvmaniac.data.calendar.CalendarRemoteDataSource
 import com.thomaskioko.tvmaniac.data.calendar.RemoteCalendarEntry
 import com.thomaskioko.tvmaniac.data.calendar.testing.FakeCalendarRemoteDataSource
@@ -126,7 +125,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
 
     @Test
     fun `should list a followed show given the user has not watched an episode`() = runTest(testDispatcher) {
-        calendarDao.upsert(calendarEntry(showId = TMDB_ID))
+        calendarDao.upsertFromRemote(entry = remoteEntry(), posterPath = null)
         followShow(tmdbId = TMDB_ID)
 
         calendarDao.observeEntriesBetweenDates(START_EPOCH, END_EPOCH).test {
@@ -136,7 +135,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
 
     @Test
     fun `should list a started show given the user never followed it`() = runTest(testDispatcher) {
-        calendarDao.upsert(calendarEntry(showId = TMDB_ID))
+        calendarDao.upsertFromRemote(entry = remoteEntry(), posterPath = null)
         watchEpisode(tmdbId = TMDB_ID, pendingAction = "NOTHING")
 
         calendarDao.observeEntriesBetweenDates(START_EPOCH, END_EPOCH).test {
@@ -146,7 +145,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
 
     @Test
     fun `should leave out a show given the user neither follows nor started it`() = runTest(testDispatcher) {
-        calendarDao.upsert(calendarEntry(showId = TMDB_ID))
+        calendarDao.upsertFromRemote(entry = remoteEntry(), posterPath = null)
 
         calendarDao.observeEntriesBetweenDates(START_EPOCH, END_EPOCH).test {
             awaitItem().shouldBeEmpty()
@@ -155,7 +154,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
 
     @Test
     fun `should leave out a show given the user unfollowed it with no watched episode`() = runTest(testDispatcher) {
-        calendarDao.upsert(calendarEntry(showId = TMDB_ID))
+        calendarDao.upsertFromRemote(entry = remoteEntry(), posterPath = null)
         followShow(tmdbId = TMDB_ID, pendingAction = "DELETE")
 
         calendarDao.observeEntriesBetweenDates(START_EPOCH, END_EPOCH).test {
@@ -165,7 +164,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
 
     @Test
     fun `should leave out a show given every watched episode waits for delete`() = runTest(testDispatcher) {
-        calendarDao.upsert(calendarEntry(showId = TMDB_ID))
+        calendarDao.upsertFromRemote(entry = remoteEntry(), posterPath = null)
         watchEpisode(tmdbId = TMDB_ID, pendingAction = "DELETE")
 
         calendarDao.observeEntriesBetweenDates(START_EPOCH, END_EPOCH).test {
@@ -175,7 +174,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
 
     @Test
     fun `should leave out a show given the deletion of every watched episode is already sent`() = runTest(testDispatcher) {
-        calendarDao.upsert(calendarEntry(showId = TMDB_ID))
+        calendarDao.upsertFromRemote(entry = remoteEntry(), posterPath = null)
         watchEpisode(tmdbId = TMDB_ID, pendingAction = "SYNCED_DELETE")
 
         calendarDao.observeEntriesBetweenDates(START_EPOCH, END_EPOCH).test {
@@ -185,7 +184,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
 
     @Test
     fun `should update the open calendar given a started show is dropped and then followed`() = runTest(testDispatcher) {
-        calendarDao.upsert(calendarEntry(showId = TMDB_ID))
+        calendarDao.upsertFromRemote(entry = remoteEntry(), posterPath = null)
         watchEpisode(tmdbId = TMDB_ID, pendingAction = "NOTHING")
 
         calendarDao.observeEntriesBetweenDates(START_EPOCH, END_EPOCH).test {
@@ -201,7 +200,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
 
     @Test
     fun `should leave out a dropped show given the user watched an episode`() = runTest(testDispatcher) {
-        calendarDao.upsert(calendarEntry(showId = TMDB_ID))
+        calendarDao.upsertFromRemote(entry = remoteEntry(), posterPath = null)
         watchEpisode(tmdbId = TMDB_ID, pendingAction = "NOTHING")
         followShow(tmdbId = TMDB_ID, pendingAction = "DELETE")
         dropShow(tmdbId = TMDB_ID, pendingAction = "UPLOAD")
@@ -213,7 +212,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
 
     @Test
     fun `should list a started show given its dropped row waits for delete`() = runTest(testDispatcher) {
-        calendarDao.upsert(calendarEntry(showId = TMDB_ID))
+        calendarDao.upsertFromRemote(entry = remoteEntry(), posterPath = null)
         watchEpisode(tmdbId = TMDB_ID, pendingAction = "NOTHING")
         dropShow(tmdbId = TMDB_ID, pendingAction = "DELETE")
 
@@ -224,7 +223,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
 
     @Test
     fun `should list a dropped show given the user follows it again`() = runTest(testDispatcher) {
-        calendarDao.upsert(calendarEntry(showId = TMDB_ID))
+        calendarDao.upsertFromRemote(entry = remoteEntry(), posterPath = null)
         watchEpisode(tmdbId = TMDB_ID, pendingAction = "NOTHING")
         dropShow(tmdbId = TMDB_ID, pendingAction = "UPLOAD")
         followShow(tmdbId = TMDB_ID, pendingAction = "UPLOAD")
@@ -309,27 +308,6 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
         )
     }
 
-    private fun calendarEntry(showId: Long): CalendarEntry = CalendarEntry(
-        showId = showId,
-        episodeId = null,
-        seasonId = null,
-        seasonNumber = 1,
-        episodeNumber = 1,
-        episodeTitle = "Pilot",
-        airDate = DAY_MILLIS,
-        hasAirTime = true,
-        showTitle = "Breaking Bad",
-        showPosterPath = null,
-        network = null,
-        runtime = 45,
-        overview = null,
-        rating = null,
-        votes = null,
-        isWatched = false,
-        hasAired = true,
-        isShowFollowed = true,
-    )
-
     private fun followedEntry(): FollowedShowEntry = FollowedShowEntry(
         id = 1L,
         showId = TMDB_ID,
@@ -353,7 +331,6 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
             poster_path = null,
             backdrop_path = null,
         )
-        showIdForTraktId(TMDB_ID)
     }
 
     private class ImmediateTransactionRunner : DatabaseTransactionRunner {

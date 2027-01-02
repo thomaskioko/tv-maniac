@@ -71,18 +71,6 @@ internal class CalendarEntryStateTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should keep the day given a listed episode with no air time is saved again`() = runTest(testDispatcher) {
-        followShow()
-        dateTimeProvider.setTimeZone(TimeZone.of("Europe/Berlin"))
-        insertEntry(airDate = "2026-12-22T05:00:00Z", dayWithoutAirTime = AIR_DAY)
-
-        calendarDao.upsert(entriesOn(AIR_DAY).single())
-
-        entriesOn(AIR_DAY.minus(1, DateTimeUnit.DAY)).shouldBeEmpty()
-        entriesOn(AIR_DAY) shouldHaveSize 1
-    }
-
-    @Test
     fun `should delete an episode with its day given only the day is known`() = runTest(testDispatcher) {
         followShow()
         dateTimeProvider.setTimeZone(TimeZone.of("America/Los_Angeles"))
