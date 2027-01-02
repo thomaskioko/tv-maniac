@@ -70,6 +70,7 @@ struct ColorsPage: View {
             ("warning", StatusColors.warning),
             ("success", StatusColors.success),
             ("info", StatusColors.info),
+            ("syncing", theme.colors.syncing),
             ("content", StatusColors.content),
         ]
     }

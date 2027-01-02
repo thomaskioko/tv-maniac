@@ -13,7 +13,7 @@ class CatalogPageTest: SnapshotTestCase {
                     .appPreview(catalogTheme.theme)
                     .assertSnapshot(
                         layout: .sizeThatFits,
-                        styles: .light,
+                        styles: catalogTheme.colorScheme == .dark ? .dark : .light,
                         testName: "\(page.rawValue)_\(catalogTheme.rawValue)"
                     )
             }
