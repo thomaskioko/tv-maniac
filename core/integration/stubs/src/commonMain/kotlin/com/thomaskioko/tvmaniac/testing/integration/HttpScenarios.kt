@@ -54,6 +54,18 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
         mockHandler.stubEndpoint(Endpoints.Tmdb.RecommendedShows)
     }
 
+    public fun stubTrendingGenreError(genreSlug: String) {
+        val trending = Endpoints.PublicCatalog.ShowsTrending
+        mockHandler.stub(path = trending.path, host = trending.host) { request ->
+            val isFailing = request.url.parameters["genres"] == genreSlug
+            respond(
+                content = FixtureLoader.load(if (isFailing) trending.errorFixture else trending.successFixture),
+                status = if (isFailing) HttpStatusCode.Forbidden else HttpStatusCode.OK,
+                headers = mockHandler.jsonHeaders,
+            )
+        }
+    }
+
     public fun stubPersonName(personId: Long, name: String) {
         mockHandler.stub(
             path = "/3/person/$personId",

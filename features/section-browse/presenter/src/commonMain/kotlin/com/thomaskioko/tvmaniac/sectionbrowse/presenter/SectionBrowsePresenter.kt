@@ -37,6 +37,7 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -49,6 +50,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.milliseconds
@@ -78,7 +80,9 @@ public class SectionBrowsePresenter internal constructor(
     private val refreshCounter = ObservableLoadingCounter()
     private val rowLoads = MutableStateFlow<Map<String, SectionRowLoad>>(emptyMap())
     private val genresLoad = MutableStateFlow<SectionRowLoad>(SectionRowLoad.Loading)
-    private val rowsInFlight = mutableSetOf<String>()
+    private val rowsInFlight = mutableMapOf<String, Job>()
+    private var genresInFlight: Job? = null
+    private var refreshInFlight: Job? = null
     private val visibleRows = MutableSharedFlow<List<String>>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     private val initialState = SectionBrowseState(
@@ -139,10 +143,16 @@ public class SectionBrowsePresenter internal constructor(
             is RowSeeAllClicked -> withRow(action.id) { openFullList(it) }
             is SectionShowClicked -> navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
             SectionBackClicked -> navigator.navigateBack()
-            RefreshSection -> refreshRows()
+            RefreshSection -> coroutineScope.launch { refresh() }
             RetrySection -> retryPage()
             is SectionMessageShown -> messages.clearMessagesLike(action.id, state.value.message)
         }
+    }
+
+    public suspend fun refresh() {
+        val refresh = refreshInFlight?.takeIf { it.isActive } ?: coroutineScope.launch { refreshRows() }
+        refreshInFlight = refresh
+        refresh.join()
     }
 
     private fun openFullList(key: SectionRowKey) {
@@ -177,12 +187,11 @@ public class SectionBrowsePresenter internal constructor(
         }
     }
 
-    private fun refreshRows() {
-        coroutineScope.launch {
-            val loadedIds = rowLoads.value.filterValues { it != SectionRowLoad.Loading }.keys
-            if (genresLoad.value is SectionRowLoad.Failed) loadGenres()
-            latestRows().filter { it.key.id in loadedIds }.forEach { loadRow(it.key, forceRefresh = true) }
-        }
+    private suspend fun refreshRows() {
+        val loadedIds = rowLoads.value.filterValues { it != SectionRowLoad.Loading }.keys
+        if (genresLoad.value is SectionRowLoad.Failed) loadGenres()
+        latestRows().filter { it.key.id in loadedIds }.forEach { loadRow(it.key, forceRefresh = true) }
+        (rowsInFlight.values + listOfNotNull(genresInFlight)).joinAll()
     }
 
     private fun loadRowOnce(key: SectionRowKey) {
@@ -190,25 +199,23 @@ public class SectionBrowsePresenter internal constructor(
     }
 
     private fun loadRow(key: SectionRowKey, forceRefresh: Boolean = false) {
-        if (!rowsInFlight.add(key.id)) return
+        if (key.id in rowsInFlight) return
         if (!forceRefresh) setRowLoad(key, SectionRowLoad.Loading)
-        coroutineScope.launch {
-            try {
-                fetchSectionRowInteractor(FetchSectionRowInteractor.Params(section.toSectionKind(), key, forceRefresh))
-                    .collectLoad(
-                        counter = if (forceRefresh) refreshCounter else loadCounter,
-                        isEmpty = { rows -> rows.none { it.key == key && it.shows.isNotEmpty() } },
-                        onLoad = { setRowLoad(key, it) },
-                    )
-            } finally {
-                rowsInFlight.remove(key.id)
-            }
+        val load = coroutineScope.launch {
+            fetchSectionRowInteractor(FetchSectionRowInteractor.Params(section.toSectionKind(), key, forceRefresh))
+                .collectLoad(
+                    counter = if (forceRefresh) refreshCounter else loadCounter,
+                    isEmpty = { rows -> rows.none { it.key == key && it.shows.isNotEmpty() } },
+                    onLoad = { setRowLoad(key, it) },
+                )
         }
+        rowsInFlight[key.id] = load
+        load.invokeOnCompletion { rowsInFlight.remove(key.id) }
     }
 
     private fun loadGenres() {
         genresLoad.value = SectionRowLoad.Loading
-        coroutineScope.launch {
+        genresInFlight = coroutineScope.launch {
             fetchGenresInteractor(false).collectLoad(
                 counter = loadCounter,
                 isEmpty = { rows -> rows.none { it.key is SectionRowKey.Genre } },

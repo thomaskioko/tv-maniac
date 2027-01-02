@@ -36,6 +36,7 @@ import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -332,6 +333,77 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
             genreRepository.refreshedGenreSlugs().count { it == "action" } shouldBe 1
             genreRepository.refreshedGenreSlugs().toSet() shouldBe setOf("action", "comedy", "drama")
             trendingRepository.fetches().contains(true) shouldBe true
+        }
+    }
+
+    @Test
+    fun `should end the refresh after the rows are loaded given a pull to refresh`() = runTest(testDispatcher) {
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            val gate = CompletableDeferred<Unit>()
+            genreRepository.setGenreShowsFetchGate("action", gate)
+            val refresh = launch { presenter.refresh() }
+            runCurrent()
+            refresh.isCompleted shouldBe false
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            refresh.isCompleted shouldBe true
+            expectMostRecentItem().isRefreshing shouldBe false
+        }
+    }
+
+    @Test
+    fun `should end both refreshes after the rows are loaded given a second pull`() = runTest(testDispatcher) {
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            val gate = CompletableDeferred<Unit>()
+            genreRepository.setGenreShowsFetchGate("action", gate)
+            val first = launch { presenter.refresh() }
+            runCurrent()
+            val second = launch { presenter.refresh() }
+            runCurrent()
+            second.isCompleted shouldBe false
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            first.isCompleted shouldBe true
+            second.isCompleted shouldBe true
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should end the refresh after the genre names are loaded given they failed before`() = runTest(testDispatcher) {
+        genreRepository.setGenres(emptyList())
+        genreRepository.setGenresFetchError(IllegalStateException("offline"))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            val gate = CompletableDeferred<Unit>()
+            genreRepository.setGenresFetchError(null)
+            genreRepository.setGenresOnFetch(GENRES)
+            genreRepository.setGenresFetchGate(gate)
+            val first = launch { presenter.refresh() }
+            runCurrent()
+            val second = launch { presenter.refresh() }
+            runCurrent()
+            first.isCompleted shouldBe false
+            second.isCompleted shouldBe false
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            first.isCompleted shouldBe true
+            second.isCompleted shouldBe true
+            expectMostRecentItem().rows.any { it.id == "genre:action" } shouldBe true
         }
     }
 

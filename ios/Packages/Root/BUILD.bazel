@@ -28,6 +28,7 @@ swift_package_library(
         "//ios/Packages/Debug",
         "//ios/Packages/FeatureFlags",
         "//ios/Packages/MoreShows",
+        "//ios/Packages/SectionBrowse",
         "//ios/Packages/GenreShows",
         "//ios/Packages/ShowList",
         "//ios/Packages/CastList",

@@ -31,6 +31,8 @@ import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.testing.NoOpNavigator
 import com.thomaskioko.tvmaniac.navigation.testing.TestNavigator
 import com.thomaskioko.tvmaniac.navigation.testing.test
+import com.thomaskioko.tvmaniac.sectionbrowse.nav.SectionBrowseRoute
+import com.thomaskioko.tvmaniac.sectionbrowse.nav.model.BrowseSection
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.shows.api.model.Category
@@ -176,22 +178,22 @@ class DiscoverCatalogPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should navigate to more shows when a rail more is clicked`() = runTest {
+    fun `should open the section page and the full list of Upcoming given See All is tapped`() = runTest {
         val testNavigator = TestNavigator()
         val presenter = buildPresenter(navigator = testNavigator)
 
         testNavigator.test {
             presenter.dispatch(TrendingMoreClicked)
-            awaitNavigateTo(MoreShowsRoute(Category.TRENDING_TODAY.id))
+            awaitNavigateTo(SectionBrowseRoute(BrowseSection.TRENDING))
 
             presenter.dispatch(UpcomingMoreClicked)
             awaitNavigateTo(MoreShowsRoute(Category.UPCOMING.id))
 
             presenter.dispatch(PopularMoreClicked)
-            awaitNavigateTo(MoreShowsRoute(Category.POPULAR.id))
+            awaitNavigateTo(SectionBrowseRoute(BrowseSection.POPULAR))
 
             presenter.dispatch(TopRatedMoreClicked)
-            awaitNavigateTo(MoreShowsRoute(Category.TOP_RATED.id))
+            awaitNavigateTo(SectionBrowseRoute(BrowseSection.TOP_RATED))
         }
     }
 

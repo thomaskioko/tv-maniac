@@ -35,6 +35,7 @@ kotlin {
                 implementation(projects.features.moreShows.nav)
                 implementation(projects.features.progress.nav)
                 implementation(projects.features.search.nav)
+                implementation(projects.features.sectionBrowse.nav)
                 implementation(projects.features.showDetails.nav)
                 implementation(projects.features.seasonDetails.nav)
             }

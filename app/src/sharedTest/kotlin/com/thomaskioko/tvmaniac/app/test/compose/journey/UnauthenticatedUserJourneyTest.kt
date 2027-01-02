@@ -40,6 +40,15 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
             .assertFeaturedShowDisplayed(betterCallSaulTmdbId)
             .swipeFeaturedPagerRight()
             .assertFeaturedShowDisplayed(breakingBadTmdbId)
+            // Open the Trending page and return
+            .clickTrendingMore()
+            .assertSectionPageDisplayed()
+            .assertShowDisplayed("all", breakingBadTmdbId)
+            .clickBackButton()
+
+        discoverRobot
+            .assertDiscoverScreenDisplayed()
+            .scrollToFeaturedPager()
 
         // Search for show and navigate back
         val query = "Breaking Bad"
