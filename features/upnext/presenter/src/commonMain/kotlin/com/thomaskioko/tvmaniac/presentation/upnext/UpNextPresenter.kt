@@ -24,6 +24,7 @@ import com.thomaskioko.tvmaniac.domain.episode.watchedLabel
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
@@ -53,7 +54,9 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -61,6 +64,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+private val MENU_MARKS = setOf(EpisodeMenuItem.MarkUpToHere, EpisodeMenuItem.MarkSeason)
 
 @ChildPresenter(scope = ProgressChildScope::class, parentScope = ProgressRoot::class)
 @NavDestination(
@@ -90,6 +95,7 @@ public class UpNextPresenter internal constructor(
     private val uiMessageManager = UiMessageManager()
     private val loadingState = ObservableLoadingCounter()
     private val refreshingState = ObservableLoadingCounter()
+    private val orderRequests = MutableSharedFlow<OrderRequest>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val episodeTracking = episodeTrackingFactory.create(childContext(key = "EpisodeTracking"), uiMessageManager)
 
     init {
@@ -103,6 +109,7 @@ public class UpNextPresenter internal constructor(
                 episodeIds = { result -> result.episodes.map { it.episodeId } },
                 viewKey = { it.sortOption },
             )
+            .keepOrderAfterMark(orderRequests)
             .map { (result, markedEpisodeIds) ->
                 val (started, notStarted) = result.episodes.partition { it.isStarted }
                 UpNextContent(
@@ -141,8 +148,10 @@ public class UpNextPresenter internal constructor(
     public fun dispatch(action: UpNextAction) {
         when (action) {
             is UpNextEpisodeClicked -> navigator.navigateTo(EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = action.episodeId)))
-            is UpNextAction.EpisodeMenuItemClicked ->
-                rowTarget(action.episodeId)?.let { episodeTracking.onMenuItemClicked(it, action.item) }
+            is UpNextAction.EpisodeMenuItemClicked -> rowTarget(action.episodeId)?.let {
+                if (action.item in MENU_MARKS) orderRequests.tryEmit(OrderRequest.Keep)
+                episodeTracking.onMenuItemClicked(it, action.item)
+            }
             is MarkWatched ->
                 episodeTarget(action.showId, action.episodeId, action.seasonNumber, action.episodeNumber)
                     ?.let(episodeTracking::onCheckClicked)
@@ -186,6 +195,7 @@ public class UpNextPresenter internal constructor(
     }
 
     private fun refreshUpNext(isUserInitiated: Boolean = false): Job {
+        if (isUserInitiated) orderRequests.tryEmit(OrderRequest.Sort)
         val counter = if (isUserInitiated) refreshingState else loadingState
         return coroutineScope.launch {
             syncContinueWatchingInteractor(SyncContinueWatchingInteractor.Param(forceRefresh = isUserInitiated))
