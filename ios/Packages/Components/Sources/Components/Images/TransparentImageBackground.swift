@@ -1,4 +1,5 @@
 import CoreImage
+import DesignSystem
 import Nuke
 import SwiftUI
 import UIKit
@@ -68,7 +69,7 @@ public struct TransparentImageBackground: View {
 #Preview {
     TransparentImageBackground(
         imageUrl: "https://image.tmdb.org/t/p/w780/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg",
-        cover: .black.opacity(0.7),
+        cover: TvManiacColorScheme.light.scrim.opacity(0.7),
         animation: nil
     )
 }

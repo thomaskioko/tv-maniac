@@ -8,7 +8,7 @@ public struct MarkWatchedButton: View {
     private let size: CGFloat
     private let tapTargetSize: CGSize?
     private let checkmarkStyle: TvManiacTextStyle?
-    private let checkmarkColor: Color
+    private let checkmarkColor: Color?
     private let isWatched: Bool
     private let isUpdating: Bool
     private let testTag: String?
@@ -21,7 +21,7 @@ public struct MarkWatchedButton: View {
         size: CGFloat,
         tapTargetSize: CGSize? = nil,
         checkmarkStyle: TvManiacTextStyle? = nil,
-        checkmarkColor: Color = .white,
+        checkmarkColor: Color? = nil,
         isWatched: Bool = false,
         isUpdating: Bool,
         testTag: String? = nil,
@@ -92,7 +92,7 @@ public struct MarkWatchedButton: View {
             } else if isWatched || !isOutlined {
                 Image(systemName: "checkmark")
                     .textStyle(checkmarkStyle ?? theme.typography.titleSmall)
-                    .foregroundStyle(checkmarkColor)
+                    .foregroundStyle(checkmarkColor ?? theme.colors.onSuccess)
             }
         }
     }

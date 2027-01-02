@@ -21,7 +21,7 @@ class FilledVerticalIconButtonTest: SnapshotTestCase {
         FilledVerticalIconButton(
             text: "Stop Tracking",
             systemImage: "minus.circle.fill",
-            containerColor: .red.opacity(0.65),
+            containerColor: TvManiacColorScheme.light.error.opacity(0.65),
             action: {}
         )
         .padding()

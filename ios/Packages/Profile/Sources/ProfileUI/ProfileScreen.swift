@@ -137,8 +137,8 @@ public struct ProfileScreen: View {
                     gradient: Gradient(stops: [
                         .init(color: .clear, location: 0.0),
                         .init(color: .clear, location: 0.11),
-                        .init(color: .black.opacity(0.8), location: 0.76),
-                        .init(color: .black.opacity(0.8), location: 1.0),
+                        .init(color: appTheme.colors.scrim.opacity(0.8), location: 0.76),
+                        .init(color: appTheme.colors.scrim.opacity(0.8), location: 1.0),
                     ]),
                     startPoint: .top,
                     endPoint: .bottom

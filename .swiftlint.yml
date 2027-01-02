@@ -92,7 +92,7 @@ custom_rules:
     no_literal_foreground_style:
         name: "Literal foregroundStyle system color"
         regex: '\.foregroundStyle\((Color\.|\.)(black|gray|red|blue|green|yellow|orange|pink|purple|secondary|primary|accentColor)[\.)]'
-        message: "Use .foregroundStyle(.appOnSurface/.appOnSurfaceVariant/...) or theme.colors.* instead. .white is allowed for always-light foregrounds over imagery."
+        message: "Use .foregroundStyle(.appOnSurface/.appOnSurfaceVariant/...) or theme.colors.* instead."
         severity: error
 
     no_system_tint:
@@ -127,21 +127,35 @@ custom_rules:
 
     no_raw_color_init:
         name: "Raw Color/UIColor initializer in view code"
-        regex: '\b(Color|UIColor)\((red|white|hue): *-?[0-9]'
-        excluded: ".*(Theme|DesignSystem)/Colors/.*"
-        message: "Define new colors in the DesignSystem color schemes, not inline with raw RGB/grayscale initializers."
+        regex: '\b(Color|UIColor)\(\s*(red|white|hue):\s*-?[0-9]'
+        excluded_match_kinds: [comment, doccomment, string]
+        message: "Add the color to design-tokens/tokens.json, and read it from theme.colors."
         severity: error
 
     no_uikit_system_color:
         name: "UIKit system color in view code"
         regex: 'Color\(UIColor\.|Color\(uiColor:|Color\(\.system'
-        excluded: ".*(Theme|DesignSystem)/Colors/.*"
-        message: "Use theme.colors.* or .app*() style modifiers instead of UIKit system colors."
+        message: "Use theme.colors.* or .app*() style modifiers instead of UIKit system colors. Add a new color to design-tokens/tokens.json."
         severity: error
 
     no_hex_color_in_views:
         name: "Hex Color initializer in view code"
         regex: 'Color\(hex:'
-        excluded: ".*(Theme|DesignSystem)/Colors/.*"
-        message: "Hex colors belong in theme implementations, not in views."
+        message: "Add the color to design-tokens/tokens.json, and read it from theme.colors."
+        severity: error
+
+    no_named_color:
+        name: "Named system color"
+        included: '.*/(Sources|ios/ios|TvManiacWidget)/.*'
+        regex: '(\b(Color|UIColor)|(?<!ontWeight\()(?<!weight: )(?<!weight:)(?<=[\s(\[,:?]))\.(accentColor|white|black|gray|red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown)\b(?!\()'
+        match_kinds: identifier
+        message: "Use theme.colors.* or a color of DesignSystem. Add a new color to design-tokens/tokens.json."
+        severity: error
+
+    no_fixed_color_value:
+        name: "Fixed color value"
+        included: '.*/(Sources|ios/ios|TvManiacWidget)/.*'
+        regex: '\b(Color|UIColor)\(\s*(argb|\.\w+,\s*(red|white|hue)):\s*-?[0-9]'
+        excluded_match_kinds: [comment, doccomment, string]
+        message: "Add the color to design-tokens/tokens.json, and read it from theme.colors."
         severity: error

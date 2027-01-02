@@ -61,7 +61,7 @@ public struct ThemePreviewSwatch: View {
                             .overlay(
                                 Image(systemName: "checkmark")
                                     .textStyle(theme.typography.labelMedium)
-                                    .foregroundStyle(isSystemTheme ? .white : onAccentColor)
+                                    .foregroundStyle(isSystemTheme ? theme.colors.onScrim : onAccentColor)
                             )
                             .offset(x: 4, y: 4)
                     }

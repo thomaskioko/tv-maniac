@@ -112,7 +112,7 @@ public struct GlassHeaderView<Content: View>: View {
         let stops = (0 ... steps).map { step in
             let progress = CGFloat(step) / CGFloat(steps)
             return Gradient.Stop(
-                color: .black.opacity(1 - progress * progress * (3 - 2 * progress)),
+                color: .mask.opacity(1 - progress * progress * (3 - 2 * progress)),
                 location: range.lowerBound + progress * (range.upperBound - range.lowerBound)
             )
         }

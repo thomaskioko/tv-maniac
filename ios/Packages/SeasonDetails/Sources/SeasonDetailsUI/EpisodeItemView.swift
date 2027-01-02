@@ -151,7 +151,7 @@ public struct EpisodeItemView: View {
                         .frame(width: DimensionConstants.checkmarkSize, height: DimensionConstants.checkmarkSize)
                     Image(systemName: "checkmark")
                         .textStyle(theme.typography.labelMedium)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(theme.colors.onSuccess)
                 }
             }
             .buttonStyle(.plain)

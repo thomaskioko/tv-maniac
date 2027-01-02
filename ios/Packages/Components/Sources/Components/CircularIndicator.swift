@@ -138,7 +138,7 @@ public struct CircularIndicator: View {
 
         if isEdgeIndicator {
             Circle()
-                .fill(.appOnSurfaceVariant.opacity(0.4))
+                .fill(theme.colors.pageIndicator.opacity(0.3))
                 .frame(width: 4, height: 4)
         } else {
             indicatorDot(for: actualIndex, isActive: isActive)
@@ -151,7 +151,7 @@ public struct CircularIndicator: View {
             ProgressIndicatorBar(progress: indicatorProgress, activeColor: theme.colors.onSurface)
         } else {
             Circle()
-                .fill(.appOnSurfaceVariant.opacity(0.4))
+                .fill(theme.colors.pageIndicator.opacity(0.5))
                 .frame(width: 6, height: 6)
         }
     }
@@ -193,15 +193,17 @@ public struct CircularIndicator: View {
 // MARK: - Progress Indicator Bar
 
 struct ProgressIndicatorBar: View {
+    @Environment(\.appTheme) private var theme
+
     let progress: CGFloat
-    var activeColor: Color = .white
+    let activeColor: Color
 
     var body: some View {
         Canvas { context, _ in
             let backgroundRect = CGRect(x: 0, y: 0, width: 25, height: 8)
             context.fill(
                 RoundedRectangle(cornerRadius: 4).path(in: backgroundRect),
-                with: .color(Color.gray.opacity(0.5))
+                with: .color(theme.colors.pageIndicator.opacity(0.5))
             )
 
             let progressWidth = 25 * progress
@@ -267,11 +269,11 @@ struct ProgressIndicatorBar: View {
 
 #Preview("Progress Bar") {
     VStack(spacing: TvManiacSpacingScheme.default.large) {
-        ProgressIndicatorBar(progress: 0.0)
-        ProgressIndicatorBar(progress: 0.25)
-        ProgressIndicatorBar(progress: 0.5)
-        ProgressIndicatorBar(progress: 0.75)
-        ProgressIndicatorBar(progress: 1.0)
+        ProgressIndicatorBar(progress: 0.0, activeColor: TvManiacColorScheme.light.onScrim)
+        ProgressIndicatorBar(progress: 0.25, activeColor: TvManiacColorScheme.light.onScrim)
+        ProgressIndicatorBar(progress: 0.5, activeColor: TvManiacColorScheme.light.onScrim)
+        ProgressIndicatorBar(progress: 0.75, activeColor: TvManiacColorScheme.light.onScrim)
+        ProgressIndicatorBar(progress: 1.0, activeColor: TvManiacColorScheme.light.onScrim)
     }
     .padding()
     .background(.appScrim.opacity(0.8))

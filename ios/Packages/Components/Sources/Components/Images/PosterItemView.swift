@@ -78,7 +78,7 @@ private func LibraryOverlay(libraryImageOverlay: String, inset: CGFloat) -> some
             Spacer()
             Image(systemName: libraryImageOverlay)
                 .imageScale(.medium)
-                .foregroundStyle(.white)
+                .foregroundStyle(.appOnScrim)
                 .padding(inset)
         }
         Spacer()

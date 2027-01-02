@@ -56,10 +56,10 @@ public struct ToastView: View {
 
     private var backgroundColor: Color {
         switch type {
-        case .error: .red
-        case .warning: .orange
-        case .info: .blue
-        case .success: .green
+        case .error: StatusColors.error
+        case .warning: StatusColors.warning
+        case .info: StatusColors.info
+        case .success: StatusColors.success
         case .syncing: theme.colors.syncing
         }
     }

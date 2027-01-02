@@ -2,9 +2,9 @@ import SwiftUI
 
 public enum MetallicGradient {
     public static let chromeStops: [Color] = [
-        Color(white: 0.95),
-        Color(white: 0.85),
-        Color(white: 0.95),
-        Color(white: 0.75),
+        Color(token: ColorTokens.chromeHighlight),
+        Color(token: ColorTokens.chromeBase),
+        Color(token: ColorTokens.chromeHighlight),
+        Color(token: ColorTokens.chromeShade),
     ]
 }

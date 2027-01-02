@@ -184,6 +184,6 @@ bundle install        # fastlane
 
 `mint bootstrap` installs the SwiftLint version pinned in the Mintfile. Local developers and CI run the same version, so lint results are reproducible. The Xcode build's Run Script phase invokes SwiftLint via `mint run swiftlint`; CI invokes the matching version via a pinned `ghcr.io/realm/swiftlint` Docker image.
 
-Custom theming rules are at error severity. Reintroducing `@Theme`, hardcoded `.font(.system(size:))`, literal `.foregroundColor(.white/.black/...)`, or `Color(hex:)` outside `DesignSystem/Colors/` fails the build.
+Custom theming rules are at error severity. Reintroducing `@Theme`, hardcoded `.font(.system(size:))`, or a fixed color such as `.foregroundColor(.white)`, `Color.orange` or `Color(hex:)` fails the build. A new color goes in `design-tokens/tokens.json`.
 
 If Mint is missing locally, the Xcode build prints a warning and skips the lint phase. CI still enforces the rules, so a pull request that introduces a violation fails before merge. Bump the pinned version by editing both `Mintfile` and the Docker tag and digest in `.github/workflows/ci.yml`.
