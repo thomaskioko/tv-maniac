@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -19,9 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.android.designsystem.R
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacBorder
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import com.thomaskioko.tvmaniac.compose.theme.full
 
 @Composable
 public fun ProviderButton(
@@ -35,9 +36,9 @@ public fun ProviderButton(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         enabled = enabled,
-        shape = RoundedCornerShape(percent = 50),
+        shape = MaterialTheme.shapes.full,
         border = BorderStroke(
-            width = 2.dp,
+            width = TvManiacBorder.thick,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
         ),
         contentPadding = PaddingValues(horizontal = TvManiacSpacing.large, vertical = TvManiacSpacing.medium),
@@ -45,7 +46,7 @@ public fun ProviderButton(
         Icon(
             painter = painterResource(id = logo),
             contentDescription = null,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(TvManiacIconSize.large),
         )
         Spacer(modifier = Modifier.width(TvManiacSpacing.small))
         Text(

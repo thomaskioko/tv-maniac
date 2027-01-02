@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 
@@ -135,7 +136,7 @@ public fun PremiumOverlay(
                         Text(
                             text = it,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = TvManiacTheme.colorScheme.onScrim.copy(alpha = 0.85f),
+                            color = TvManiacTheme.colorScheme.onScrim.copy(alpha = TvManiacOpacity.heavy),
                             textAlign = TextAlign.Center,
                         )
                     }

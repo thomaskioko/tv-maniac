@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_clear
@@ -79,7 +80,7 @@ public fun SearchBar(
             Icon(
                 imageVector = Icons.Outlined.Search,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.muted),
             )
         },
         trailingIcon = {
@@ -96,17 +97,17 @@ public fun SearchBar(
                 Icon(
                     imageVector = Icons.Filled.Clear,
                     contentDescription = MR.strings.cd_clear.resolve(context),
-                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.muted),
                 )
             }
         },
         shape = MaterialTheme.shapes.medium,
         colors = TextFieldDefaults.colors(
-            focusedIndicatorColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            unfocusedIndicatorColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+            focusedIndicatorColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = TvManiacOpacity.muted),
+            unfocusedIndicatorColor = MaterialTheme.colorScheme.outline.copy(alpha = TvManiacOpacity.light),
             focusedContainerColor = MaterialTheme.colorScheme.surface,
             unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-            cursorColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            cursorColor = MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.muted),
         ),
     )
 }

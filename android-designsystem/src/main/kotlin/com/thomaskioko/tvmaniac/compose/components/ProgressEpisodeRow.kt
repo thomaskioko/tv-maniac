@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.Layout
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.testtags.episodetracking.EpisodeActionsTestTags
@@ -146,7 +147,7 @@ public fun ProgressEpisodeRow(
                                     .height(4.dp)
                                     .clip(MaterialTheme.shapes.small),
                                 color = MaterialTheme.colorScheme.secondary,
-                                trackColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f),
+                                trackColor = MaterialTheme.colorScheme.secondary.copy(alpha = TvManiacOpacity.light),
                                 strokeCap = StrokeCap.Round,
                             )
 

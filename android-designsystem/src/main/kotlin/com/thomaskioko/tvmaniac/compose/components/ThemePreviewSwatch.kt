@@ -32,6 +32,10 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.DarkColorScheme
 import com.thomaskioko.tvmaniac.compose.theme.LightColorScheme
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacBorder
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacControlSize
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.toColorScheme
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
@@ -68,26 +72,30 @@ public fun ThemePreviewSwatch(
                 if (theme == Theme.SYSTEM_THEME) {
                     SystemThemeSwatch(
                         isSelected = isSelected,
-                        modifier = Modifier.size(56.dp),
+                        modifier = Modifier.size(TvManiacControlSize.large),
                     )
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(56.dp)
+                            .size(TvManiacControlSize.large)
                             .clip(CircleShape)
                             .background(colors.background)
                             .then(
                                 if (isSelected) {
                                     Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
                                 } else {
-                                    Modifier.border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), CircleShape)
+                                    Modifier.border(
+                                        width = TvManiacBorder.regular,
+                                        color = MaterialTheme.colorScheme.outline.copy(alpha = TvManiacOpacity.light),
+                                        shape = CircleShape,
+                                    )
                                 },
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(24.dp)
+                                .size(TvManiacIconSize.large)
                                 .clip(CircleShape)
                                 .background(colors.secondary),
                         )
@@ -98,7 +106,7 @@ public fun ThemePreviewSwatch(
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .size(20.dp)
+                            .size(TvManiacIconSize.medium)
                             .clip(CircleShape)
                             .background(
                                 color = if (theme == Theme.SYSTEM_THEME) {
@@ -151,9 +159,9 @@ private fun SystemThemeSwatch(
     val borderColor = if (isSelected) {
         MaterialTheme.colorScheme.primary
     } else {
-        MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+        MaterialTheme.colorScheme.outline.copy(alpha = TvManiacOpacity.light)
     }
-    val borderWidth = if (isSelected) 3.dp else 1.dp
+    val borderWidth = if (isSelected) 3.dp else TvManiacBorder.regular
 
     Canvas(
         modifier = modifier

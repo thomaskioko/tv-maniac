@@ -26,6 +26,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.ImageType
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 
@@ -81,7 +82,7 @@ public fun CastPlaceholder(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            TvManiacTheme.colorScheme.placeholder.copy(alpha = 0.8f),
+                            TvManiacTheme.colorScheme.placeholder.copy(alpha = TvManiacOpacity.strong),
                             TvManiacTheme.colorScheme.placeholder,
                         ),
                     ),
@@ -92,7 +93,7 @@ public fun CastPlaceholder(
                 modifier = Modifier.size(52.dp),
                 imageVector = Icons.Outlined.Person,
                 contentDescription = null,
-                tint = TvManiacTheme.colorScheme.onScrim.copy(alpha = 0.8f),
+                tint = TvManiacTheme.colorScheme.onScrim.copy(alpha = TvManiacOpacity.strong),
             )
         }
     }

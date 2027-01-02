@@ -14,8 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.android.designsystem.R
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacBorder
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 
 @Composable
@@ -32,7 +32,7 @@ public fun ProviderSignInCard(
             color = MaterialTheme.colorScheme.surface,
             shape = MaterialTheme.shapes.large,
             border = BorderStroke(
-                width = 0.5.dp,
+                width = TvManiacBorder.thin,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
             ),
         ) {

@@ -18,9 +18,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacBorder
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
 import com.thomaskioko.tvmaniac.i18n.MR
@@ -46,7 +47,7 @@ public fun TextTitlePill(
         ),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
+        border = BorderStroke(TvManiacBorder.regular, MaterialTheme.colorScheme.onSurface),
     ) {
         Row(
             modifier = Modifier.padding(
@@ -66,7 +67,7 @@ public fun TextTitlePill(
                 modifier = Modifier.weight(1f, fill = false),
             )
             Icon(
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(TvManiacIconSize.small),
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface,

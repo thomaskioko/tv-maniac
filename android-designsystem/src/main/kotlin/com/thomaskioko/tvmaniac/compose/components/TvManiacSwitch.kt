@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 
 @Composable
 public fun TvManiacSwitch(
@@ -23,7 +24,7 @@ public fun TvManiacSwitch(
         enabled = enabled,
         colors = SwitchDefaults.colors(
             checkedThumbColor = MaterialTheme.colorScheme.secondary,
-            checkedTrackColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f),
+            checkedTrackColor = MaterialTheme.colorScheme.secondary.copy(alpha = TvManiacOpacity.half),
             uncheckedThumbColor = MaterialTheme.colorScheme.onSurface,
             uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
             uncheckedBorderColor = MaterialTheme.colorScheme.outline,

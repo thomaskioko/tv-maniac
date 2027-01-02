@@ -7,6 +7,14 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.design.tokens.BorderTokens
+import com.thomaskioko.tvmaniac.design.tokens.ControlTokens
+import com.thomaskioko.tvmaniac.design.tokens.ElevationTokens
+import com.thomaskioko.tvmaniac.design.tokens.IconTokens
+import com.thomaskioko.tvmaniac.design.tokens.LayoutTokens
+import com.thomaskioko.tvmaniac.design.tokens.MotionTokens
+import com.thomaskioko.tvmaniac.design.tokens.OpacityTokens
+import com.thomaskioko.tvmaniac.design.tokens.SpacingTokens
 import kotlin.math.roundToInt
 
 /**
@@ -42,26 +50,26 @@ public object Layout {
     public val bodyMargin: Dp
         @Composable @ReadOnlyComposable
         get() = when (LocalWindowWidthSizeClass.current) {
-            WindowWidthSizeClass.Medium -> 24.dp
-            WindowWidthSizeClass.Expanded -> 32.dp
-            else -> 16.dp
+            WindowWidthSizeClass.Medium -> LayoutTokens.MEDIUM_BODY_MARGIN.dp
+            WindowWidthSizeClass.Expanded -> LayoutTokens.EXPANDED_BODY_MARGIN.dp
+            else -> LayoutTokens.COMPACT_BODY_MARGIN.dp
         }
 
     public val gutter: Dp
         @Composable @ReadOnlyComposable
         get() = when (LocalWindowWidthSizeClass.current) {
-            WindowWidthSizeClass.Medium -> 12.dp
-            WindowWidthSizeClass.Expanded -> 16.dp
-            else -> 8.dp
+            WindowWidthSizeClass.Medium -> LayoutTokens.MEDIUM_GUTTER.dp
+            WindowWidthSizeClass.Expanded -> LayoutTokens.EXPANDED_GUTTER.dp
+            else -> LayoutTokens.COMPACT_GUTTER.dp
         }
 
     public val posterColumns: Int
         @Composable @ReadOnlyComposable
         get() {
             val base = when (LocalWindowWidthSizeClass.current) {
-                WindowWidthSizeClass.Medium -> 5
-                WindowWidthSizeClass.Expanded -> 7
-                else -> 3
+                WindowWidthSizeClass.Medium -> LayoutTokens.MEDIUM_POSTER_COLUMNS
+                WindowWidthSizeClass.Expanded -> LayoutTokens.EXPANDED_POSTER_COLUMNS
+                else -> LayoutTokens.COMPACT_POSTER_COLUMNS
             }
             return (base / LocalPosterWidthScale.current).roundToInt().coerceAtLeast(1)
         }
@@ -73,9 +81,9 @@ public object Layout {
     public val posterWidthFixed: Dp
         @Composable @ReadOnlyComposable
         get() = when (LocalWindowWidthSizeClass.current) {
-            WindowWidthSizeClass.Medium -> 140.dp
-            WindowWidthSizeClass.Expanded -> 160.dp
-            else -> 112.dp
+            WindowWidthSizeClass.Medium -> LayoutTokens.MEDIUM_POSTER_WIDTH.dp
+            WindowWidthSizeClass.Expanded -> LayoutTokens.EXPANDED_POSTER_WIDTH.dp
+            else -> LayoutTokens.COMPACT_POSTER_WIDTH.dp
         }
 
     public val posterWidth: Dp
@@ -86,9 +94,9 @@ public object Layout {
         @Composable @ReadOnlyComposable
         get() {
             val base = when (LocalWindowWidthSizeClass.current) {
-                WindowWidthSizeClass.Medium -> 300.dp
-                WindowWidthSizeClass.Expanded -> 360.dp
-                else -> 240.dp
+                WindowWidthSizeClass.Medium -> LayoutTokens.MEDIUM_BACKDROP_CARD_WIDTH.dp
+                WindowWidthSizeClass.Expanded -> LayoutTokens.EXPANDED_BACKDROP_CARD_WIDTH.dp
+                else -> LayoutTokens.COMPACT_BACKDROP_CARD_WIDTH.dp
             }
             return base * LocalLandscapeWidthScale.current
         }
@@ -96,18 +104,18 @@ public object Layout {
     public val castCardWidth: Dp
         @Composable @ReadOnlyComposable
         get() = when (LocalWindowWidthSizeClass.current) {
-            WindowWidthSizeClass.Medium -> 128.dp
-            WindowWidthSizeClass.Expanded -> 144.dp
-            else -> 112.dp
+            WindowWidthSizeClass.Medium -> LayoutTokens.MEDIUM_CAST_CARD_WIDTH.dp
+            WindowWidthSizeClass.Expanded -> LayoutTokens.EXPANDED_CAST_CARD_WIDTH.dp
+            else -> LayoutTokens.COMPACT_CAST_CARD_WIDTH.dp
         }
 
     /** Artwork width for compact list rows, matching the iOS `ImageDimens.compactThumbnailWidth`. */
     public val compactThumbnailWidth: Dp
         @Composable @ReadOnlyComposable
         get() = when (LocalWindowWidthSizeClass.current) {
-            WindowWidthSizeClass.Medium -> 120.dp
-            WindowWidthSizeClass.Expanded -> 136.dp
-            else -> 104.dp
+            WindowWidthSizeClass.Medium -> LayoutTokens.MEDIUM_COMPACT_THUMBNAIL_WIDTH.dp
+            WindowWidthSizeClass.Expanded -> LayoutTokens.EXPANDED_COMPACT_THUMBNAIL_WIDTH.dp
+            else -> LayoutTokens.COMPACT_COMPACT_THUMBNAIL_WIDTH.dp
         }
 }
 
@@ -116,33 +124,67 @@ public object Layout {
  * width / height, matching `Modifier.aspectRatio` semantics) and hero/parallax heights.
  */
 public object ImageDimens {
-    public val PosterAspect: Float = 2f / 3f
-    public val BackdropAspect: Float = 16f / 9f
-    public val CastAspect: Float = 3f / 4f
+    public val PosterAspect: Float = LayoutTokens.IMAGE_POSTER_ASPECT
+    public val BackdropAspect: Float = LayoutTokens.IMAGE_BACKDROP_ASPECT
+    public val CastAspect: Float = LayoutTokens.IMAGE_CAST_ASPECT
 
-    public val GridItemSpacing: Dp = 4.dp
+    public val GridItemSpacing: Dp = LayoutTokens.IMAGE_GRID_ITEM_SPACING.dp
 
-    public val HeroDefaultHeight: Dp = 520.dp
-    public val HeroShowDetailsHeight: Dp = 500.dp
-    public val HeroProfileHeight: Dp = 350.dp
-    public val HeroCollapsedHeight: Dp = 120.dp
+    public val HeroDefaultHeight: Dp = LayoutTokens.IMAGE_HERO_DEFAULT_HEIGHT.dp
+    public val HeroShowDetailsHeight: Dp = LayoutTokens.IMAGE_HERO_SHOW_DETAILS_HEIGHT.dp
+    public val HeroProfileHeight: Dp = LayoutTokens.IMAGE_HERO_PROFILE_HEIGHT.dp
+    public val HeroCollapsedHeight: Dp = LayoutTokens.IMAGE_HERO_COLLAPSED_HEIGHT.dp
 }
 
 public object TvManiacSpacing {
-    public val none: Dp = 0.dp
-    public val xxxSmall: Dp = 2.dp
-    public val xxSmall: Dp = 4.dp
-    public val xSmall: Dp = 8.dp
-    public val small: Dp = 12.dp
-    public val medium: Dp = 16.dp
-    public val large: Dp = 24.dp
-    public val xLarge: Dp = 32.dp
-    public val xxLarge: Dp = 48.dp
-    public val xxxLarge: Dp = 64.dp
+    public val none: Dp = SpacingTokens.NONE.dp
+    public val xxxSmall: Dp = SpacingTokens.XXX_SMALL.dp
+    public val xxSmall: Dp = SpacingTokens.XX_SMALL.dp
+    public val xSmall: Dp = SpacingTokens.X_SMALL.dp
+    public val small: Dp = SpacingTokens.SMALL.dp
+    public val medium: Dp = SpacingTokens.MEDIUM.dp
+    public val large: Dp = SpacingTokens.LARGE.dp
+    public val xLarge: Dp = SpacingTokens.X_LARGE.dp
+    public val xxLarge: Dp = SpacingTokens.XX_LARGE.dp
+    public val xxxLarge: Dp = SpacingTokens.XXX_LARGE.dp
 }
 
 public object TvManiacElevation {
-    public val small: Dp = 2.dp
-    public val medium: Dp = 4.dp
-    public val large: Dp = 8.dp
+    public val small: Dp = ElevationTokens.SMALL.dp
+    public val medium: Dp = ElevationTokens.MEDIUM.dp
+    public val large: Dp = ElevationTokens.LARGE.dp
+}
+
+public object TvManiacBorder {
+    public val thin: Dp = BorderTokens.THIN.dp
+    public val regular: Dp = BorderTokens.REGULAR.dp
+    public val thick: Dp = BorderTokens.THICK.dp
+}
+
+public object TvManiacIconSize {
+    public val small: Dp = IconTokens.SMALL.dp
+    public val medium: Dp = IconTokens.MEDIUM.dp
+    public val large: Dp = IconTokens.LARGE.dp
+}
+
+public object TvManiacControlSize {
+    public val small: Dp = ControlTokens.SMALL.dp
+    public val medium: Dp = ControlTokens.MEDIUM.dp
+    public val large: Dp = ControlTokens.LARGE.dp
+}
+
+public object TvManiacOpacity {
+    public val faint: Float = OpacityTokens.FAINT
+    public val subtle: Float = OpacityTokens.SUBTLE
+    public val light: Float = OpacityTokens.LIGHT
+    public val half: Float = OpacityTokens.HALF
+    public val muted: Float = OpacityTokens.MUTED
+    public val strong: Float = OpacityTokens.STRONG
+    public val heavy: Float = OpacityTokens.HEAVY
+}
+
+public object TvManiacMotion {
+    public val fastMillis: Int = MotionTokens.FAST
+    public val mediumMillis: Int = MotionTokens.MEDIUM
+    public val slowMillis: Int = MotionTokens.SLOW
 }

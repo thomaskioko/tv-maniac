@@ -39,13 +39,15 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_clear_text
 import com.thomaskioko.tvmaniac.i18n.resolve
 import kotlinx.coroutines.launch
 
-private val LeadingIconSize = 24.dp
+private val LeadingIconSize = TvManiacIconSize.large
 
 @Composable
 public fun SearchTextContainer(
@@ -206,14 +208,14 @@ private fun SearchTextField(
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(LeadingIconSize),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.muted),
                     strokeWidth = 2.dp,
                 )
             } else {
                 Icon(
                     imageVector = Icons.Filled.Search,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.muted),
                 )
             }
         },
@@ -222,7 +224,7 @@ private fun SearchTextField(
                 Icon(
                     imageVector = Icons.Filled.Clear,
                     contentDescription = clearLabel,
-                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.muted),
                 )
             }
         },

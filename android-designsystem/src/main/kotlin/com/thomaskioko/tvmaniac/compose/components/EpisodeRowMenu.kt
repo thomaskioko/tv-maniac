@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacMotion
 import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
 import com.thomaskioko.tvmaniac.compose.util.rememberHapticFeedback
 import com.thomaskioko.tvmaniac.i18n.MR
@@ -57,7 +58,11 @@ public fun EpisodeRowMenu(
     if (items.isNotEmpty()) menuItems = items
     val openMenu: (() -> Unit)? = onLongClick ?: if (items.isEmpty()) null else ({ isExpanded = true })
     val targetScale = if (isExpanded) OPEN_ROW_SCALE else 1f
-    val animatedScale = animateFloatAsState(targetValue = targetScale, animationSpec = tween(ROW_SCALE_MILLIS), label = "EpisodeRowScale")
+    val animatedScale = animateFloatAsState(
+        targetValue = targetScale,
+        animationSpec = tween(TvManiacMotion.mediumMillis),
+        label = "EpisodeRowScale",
+    )
     val isReduceMotion = rememberReduceMotionEnabled()
 
     Box(
@@ -132,4 +137,3 @@ private fun Modifier.rowGestures(onClick: (() -> Unit)?, openMenu: (() -> Unit)?
 }
 
 private const val OPEN_ROW_SCALE = 1.02f
-private const val ROW_SCALE_MILLIS = 200

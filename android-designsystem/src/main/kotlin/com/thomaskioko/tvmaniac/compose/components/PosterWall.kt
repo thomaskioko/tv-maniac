@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -36,6 +35,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.ImageType
 import com.thomaskioko.tvmaniac.compose.theme.LocalPosterCornerRadius
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacGradient
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.util.LocalAutoAdvanceEnabled
 import com.thomaskioko.tvmaniac.design.tokens.ColorTokens
@@ -124,7 +125,7 @@ private fun PosterColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.faint),
                         shape = RoundedCornerShape(LocalPosterCornerRadius.current),
                     ),
                 shape = RoundedCornerShape(LocalPosterCornerRadius.current),
@@ -155,13 +156,7 @@ private fun Modifier.fadeEdges(): Modifier = this
     .drawWithContent {
         drawContent()
         drawRect(
-            brush = Brush.verticalGradient(
-                0f to Color(ColorTokens.BLACK).copy(alpha = 0.4f),
-                0.2f to Color(ColorTokens.BLACK).copy(alpha = 0.9f),
-                0.55f to Color(ColorTokens.BLACK).copy(alpha = 0.8f),
-                0.8f to Color(ColorTokens.BLACK).copy(alpha = 0.12f),
-                1f to Color.Transparent,
-            ),
+            brush = TvManiacGradient.posterWall(Color(ColorTokens.BLACK)),
             blendMode = BlendMode.DstIn,
         )
     }

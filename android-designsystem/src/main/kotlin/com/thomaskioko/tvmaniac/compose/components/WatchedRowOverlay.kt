@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacMotion
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 
@@ -53,7 +55,7 @@ public fun WatchedRowOverlay(
         Crossfade(
             targetState = watchedLabel,
             modifier = Modifier.matchParentSize(),
-            animationSpec = if (isReduceMotion) snap() else tween(WATCHED_ROW_FADE_MILLIS),
+            animationSpec = if (isReduceMotion) snap() else tween(TvManiacMotion.slowMillis),
             label = "WatchedRow",
         ) { label ->
             if (label != null) {
@@ -87,7 +89,7 @@ private fun WatchedRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(TvManiacIconSize.medium),
             imageVector = Icons.Rounded.CheckCircle,
             contentDescription = null,
             tint = TvManiacTheme.colorScheme.scrim,
@@ -118,5 +120,3 @@ private fun WatchedRowOverlayPreview() {
         )
     }
 }
-
-private const val WATCHED_ROW_FADE_MILLIS = 300

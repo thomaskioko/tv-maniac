@@ -35,6 +35,8 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacControlSize
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacMotion
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.design.tokens.ColorTokens
 
@@ -105,10 +107,10 @@ public fun TvManiacBanner(
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = fadeIn(animationSpec = tween(durationMillis = 300)) +
-            expandVertically(animationSpec = tween(durationMillis = 300)),
-        exit = fadeOut(animationSpec = tween(durationMillis = 150)) +
-            shrinkVertically(animationSpec = tween(durationMillis = 300)),
+        enter = fadeIn(animationSpec = tween(durationMillis = TvManiacMotion.slowMillis)) +
+            expandVertically(animationSpec = tween(durationMillis = TvManiacMotion.slowMillis)),
+        exit = fadeOut(animationSpec = tween(durationMillis = TvManiacMotion.fastMillis)) +
+            shrinkVertically(animationSpec = tween(durationMillis = TvManiacMotion.slowMillis)),
     ) {
         Surface(
             modifier = Modifier
@@ -145,7 +147,7 @@ public fun TvManiacBanner(
                     )
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(TvManiacControlSize.small),
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Close,

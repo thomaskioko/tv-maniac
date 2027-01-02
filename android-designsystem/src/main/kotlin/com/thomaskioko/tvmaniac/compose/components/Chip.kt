@@ -14,11 +14,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacBorder
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 
-internal val SELECTED_OUTLINE_WIDTH = 1.dp
+internal val SELECTED_OUTLINE_WIDTH = TvManiacBorder.regular
 
 @Composable
 public fun TvManiacChip(
@@ -32,7 +33,7 @@ public fun TvManiacChip(
     val onPill = TvManiacTheme.colorScheme.onPill
     val accent = MaterialTheme.colorScheme.secondary
     val contentColor = onPill ?: accent
-    val containerColor = pill ?: accent.copy(alpha = 0.08f)
+    val containerColor = pill ?: accent.copy(alpha = TvManiacOpacity.faint)
     val border = onPill?.takeIf { selected }?.let { BorderStroke(SELECTED_OUTLINE_WIDTH, it) }
     val label: @Composable () -> Unit = {
         Text(
