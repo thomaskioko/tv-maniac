@@ -407,7 +407,10 @@ public extension TvManiac.UpNextEpisodeUiModel {
             totalCount: totalCount,
             rating: rating?.doubleValue,
             voteCount: voteCount?.int64Value,
-            watchedLabel: watchedLabel
+            watchedLabel: watchedLabel,
+            isNewSeason: isNewSeason,
+            timeLeft: timeLeft,
+            contentDescription: contentDescription
         )
     }
 }
