@@ -6,6 +6,8 @@ import com.thomaskioko.tvmaniac.design.tokens.GradientStop
 import com.thomaskioko.tvmaniac.design.tokens.GradientTokens
 
 public object TvManiacGradient {
+    public fun image(color: Color): Brush = GradientTokens.image.toVerticalBrush(color)
+
     public fun collage(color: Color): Brush = GradientTokens.collage.toVerticalBrush(color)
 
     public fun posterWall(color: Color): Brush = GradientTokens.posterWall.toVerticalBrush(color)
