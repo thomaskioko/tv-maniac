@@ -4,7 +4,7 @@ import Models
 import SwiftUI
 
 public struct SectionBrowseScreen: View {
-    public struct Row: Identifiable {
+    public struct Row: Identifiable, Equatable {
         public let id: String
         public let title: String
         public let shows: [SwiftShow]
@@ -189,6 +189,14 @@ public struct SectionBrowseScreen: View {
             } action: { _, isPast in
                 isCollapsed = isPast
             }
+            .onChange(of: state.rows.map(\.id)) { _, ids in
+                guard let tappedId else { return }
+                if ids.contains(tappedId) {
+                    scroll(to: tappedId, proxy: proxy, viewportHeight: window.size.height)
+                } else {
+                    self.tappedId = nil
+                }
+            }
             .onScrollPhaseChange { _, phase in
                 if phase == .interacting {
                     tappedId = nil
@@ -196,11 +204,6 @@ public struct SectionBrowseScreen: View {
             }
         }
         .scrollEdgeEffectHidden(for: .top)
-        .onChange(of: state.rows.map(\.id)) { _, ids in
-            if let tappedId, !ids.contains(tappedId) {
-                self.tappedId = nil
-            }
-        }
         .onChange(of: visibleRowIds, initial: true) { _, ids in
             if !ids.isEmpty {
                 onAction(.visibleRows(ids))
@@ -254,17 +257,13 @@ public struct SectionBrowseScreen: View {
             )
             .screenTag(tags?.row(row.id))
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { rowHeight = $0 }
-            .onGeometryChange(for: Bool.self) { geometry in
-                let frame = geometry.frame(in: .global)
-                return frame.maxY > top + DimensionConstants.visibleEdge && frame.minY < viewport.maxY
-            } action: { isVisible in
+            .modifier(VisibilityModifier(top: top + DimensionConstants.visibleEdge, bottom: viewport.maxY) { isVisible in
                 if isVisible {
                     visibleIds.insert(row.id)
                 } else {
                     visibleIds.remove(row.id)
                 }
-            }
-            .onDisappear { visibleIds.remove(row.id) }
+            })
         }
 
         if state.isLoadingRows {
@@ -290,9 +289,35 @@ public struct SectionBrowseScreen: View {
     }
 
     private func scroll(to id: String, proxy: ScrollViewProxy, viewportHeight: CGFloat) {
-        let anchor = UnitPoint(x: 0, y: chipsHeight / max(viewportHeight - rowHeight, 1))
+        let space = viewportHeight - rowHeight
+        let anchor = UnitPoint(x: 0, y: space == 0 ? 0 : chipsHeight / space)
         tappedId = id
         withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: anchor) }
+    }
+}
+
+private struct VisibilityModifier: ViewModifier {
+    let top: CGFloat
+    let bottom: CGFloat
+    let onChange: (Bool) -> Void
+
+    @State private var isVisible = false
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: Bool.self) { geometry in
+                let frame = geometry.frame(in: .global)
+                return frame.maxY > top && frame.minY < bottom
+            } action: { isVisible in
+                self.isVisible = isVisible
+                onChange(isVisible)
+            }
+            .onAppear {
+                if isVisible {
+                    onChange(true)
+                }
+            }
+            .onDisappear { onChange(false) }
     }
 }
 

@@ -13,6 +13,7 @@ internal class SectionBrowseFlowTest : BaseAppFlowTest() {
             .assertDiscoverScreenDisplayed()
             .clickTrendingMore()
             .assertSectionPageDisplayed()
+            .assertTitleDisplayed("Trending Today")
             .assertChipSelected("all")
             .clickChip("genre:drama")
             .assertChipSelected("genre:drama")
@@ -38,6 +39,7 @@ internal class SectionBrowseFlowTest : BaseAppFlowTest() {
             .clickTrendingMore()
             .assertSectionPageDisplayed()
             .assertShowDisplayed("all", breakingBadTmdbId)
+            .assertRetryDisplayed("genre:action")
 
         scenarios.discover.stubBrowseGraph()
 

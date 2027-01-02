@@ -12,6 +12,10 @@ internal class SectionBrowseRobot(composeUi: ComposeUiTest) : BaseRobot<SectionB
         assertDisplayed(SectionBrowseTestTags.SCREEN_TEST_TAG)
     }
 
+    fun assertTitleDisplayed(title: String) = apply {
+        assertTextDisplayed(title)
+    }
+
     fun clickChip(rowId: String) = apply {
         scrollToListTag(SectionBrowseTestTags.CHIPS_TEST_TAG, SectionBrowseTestTags.chip(rowId))
         click(SectionBrowseTestTags.chip(rowId))
@@ -29,8 +33,12 @@ internal class SectionBrowseRobot(composeUi: ComposeUiTest) : BaseRobot<SectionB
         assertDisplayed(SectionBrowseTestTags.showCard(rowId, showId))
     }
 
-    fun clickRetry(rowId: String) = apply {
+    fun assertRetryDisplayed(rowId: String) = apply {
         scrollToListTag(SectionBrowseTestTags.LIST_TEST_TAG, SectionBrowseTestTags.row(rowId))
+        assertDisplayed(SectionBrowseTestTags.rowRetry(rowId))
+    }
+
+    fun clickRetry(rowId: String) = apply {
         click(SectionBrowseTestTags.rowRetry(rowId))
     }
 

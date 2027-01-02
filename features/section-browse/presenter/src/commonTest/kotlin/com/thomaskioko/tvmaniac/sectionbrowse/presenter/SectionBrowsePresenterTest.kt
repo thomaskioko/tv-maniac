@@ -357,6 +357,53 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should end both refreshes after the rows are loaded given a second pull`() = runTest(testDispatcher) {
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            val gate = CompletableDeferred<Unit>()
+            genreRepository.setGenreShowsFetchGate("action", gate)
+            val first = launch { presenter.refresh() }
+            runCurrent()
+            val second = launch { presenter.refresh() }
+            runCurrent()
+            second.isCompleted shouldBe false
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            first.isCompleted shouldBe true
+            second.isCompleted shouldBe true
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should end the refresh after the genre names are loaded given they failed before`() = runTest(testDispatcher) {
+        genreRepository.setGenres(emptyList())
+        genreRepository.setGenresFetchError(IllegalStateException("offline"))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            val gate = CompletableDeferred<Unit>()
+            genreRepository.setGenresFetchError(null)
+            genreRepository.setGenresOnFetch(GENRES)
+            genreRepository.setGenresFetchGate(gate)
+            val refresh = launch { presenter.refresh() }
+            runCurrent()
+            refresh.isCompleted shouldBe false
+
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            refresh.isCompleted shouldBe true
+            expectMostRecentItem().rows.any { it.id == "genre:action" } shouldBe true
+        }
+    }
+
+    @Test
     fun `should not load a failed row again given it is visible`() = runTest(testDispatcher) {
         genreRepository.setGenreShowsFetchError("action", IllegalStateException("boom"))
         val presenter = buildPresenter()

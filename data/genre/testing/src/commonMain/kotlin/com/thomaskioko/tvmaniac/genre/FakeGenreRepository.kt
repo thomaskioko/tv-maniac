@@ -22,6 +22,7 @@ public class FakeGenreRepository : GenreRepository {
     private val genresResult = MutableStateFlow<List<TraktGenreEntity>>(emptyList())
     private var genresOnFetch: List<TraktGenreEntity>? = null
     private var genresFetchError: Throwable? = null
+    private var genresFetchGate: CompletableDeferred<Unit>? = null
     private val genreShowsResult = MutableStateFlow<Map<GenreShowsKey, List<ShowEntity>>>(emptyMap())
     private val genreShowsOnFetch = mutableMapOf<GenreShowsKey, List<ShowEntity>>()
     private val genreShowsFetchErrors = mutableMapOf<String, Throwable>()
@@ -58,6 +59,10 @@ public class FakeGenreRepository : GenreRepository {
 
     public fun setGenresFetchError(error: Throwable?) {
         genresFetchError = error
+    }
+
+    public fun setGenresFetchGate(gate: CompletableDeferred<Unit>) {
+        genresFetchGate = gate
     }
 
     public fun setGenreShows(slug: String, category: GenreShowCategory, shows: List<ShowEntity>) {
@@ -121,6 +126,7 @@ public class FakeGenreRepository : GenreRepository {
         genreShowsResult.map { it[GenreShowsKey(slug, category)].orEmpty() }
 
     override suspend fun fetchTraktGenres(forceRefresh: Boolean) {
+        genresFetchGate?.await()
         genresFetchError?.let { throw it }
         genresOnFetch?.forEach { genre ->
             genresResult.update { it + genre }

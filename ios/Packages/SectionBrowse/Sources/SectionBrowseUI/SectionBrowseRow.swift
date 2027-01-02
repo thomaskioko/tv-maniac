@@ -4,7 +4,6 @@ import SwiftUI
 
 struct SectionBrowseRow: View {
     @Environment(\.appTheme) private var theme
-    @Environment(\.widthSizeClass) private var widthSizeClass
 
     let row: SectionBrowseScreen.Row
     let seeAllLabel: String
@@ -25,6 +24,7 @@ struct SectionBrowseRow: View {
                     action: onSeeAllClicked
                 )
                 .padding(.vertical, theme.spacing.xSmall)
+                .accessibilityAddTraits(.isHeader)
 
                 if let error = row.error {
                     SectionBrowseLoadingCards()

@@ -39,6 +39,10 @@ class SectionBrowseScreenTest: SnapshotTestCase {
         assertScreen(rows: [all, failed] + genres.dropFirst(), testName: "SectionBrowseScreen_RowError")
     }
 
+    func test_SectionBrowseScreen_GenresError() {
+        assertScreen(rows: [all], loadError: Self.error, testName: "SectionBrowseScreen_GenresError")
+    }
+
     func test_SectionBrowseScreen_PageError() {
         assertScreen(
             rows: [.init(id: "all", title: "All", shows: [], error: Self.error)],

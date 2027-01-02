@@ -80,7 +80,7 @@ public class SectionBrowsePresenter internal constructor(
     private val refreshCounter = ObservableLoadingCounter()
     private val rowLoads = MutableStateFlow<Map<String, SectionRowLoad>>(emptyMap())
     private val genresLoad = MutableStateFlow<SectionRowLoad>(SectionRowLoad.Loading)
-    private val rowsInFlight = mutableSetOf<String>()
+    private val rowsInFlight = mutableMapOf<String, Job>()
     private val visibleRows = MutableSharedFlow<List<String>>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     private val initialState = SectionBrowseState(
@@ -185,34 +185,34 @@ public class SectionBrowsePresenter internal constructor(
 
     private suspend fun refreshRows() {
         val loadedIds = rowLoads.value.filterValues { it != SectionRowLoad.Loading }.keys
-        if (genresLoad.value is SectionRowLoad.Failed) loadGenres()
-        latestRows().filter { it.key.id in loadedIds }.mapNotNull { loadRow(it.key, forceRefresh = true) }.joinAll()
+        val genres = if (genresLoad.value is SectionRowLoad.Failed) loadGenres() else null
+        latestRows().filter { it.key.id in loadedIds }.map { loadRow(it.key, forceRefresh = true) }.joinAll()
+        genres?.join()
     }
 
     private fun loadRowOnce(key: SectionRowKey) {
         if (key.id !in rowLoads.value) loadRow(key)
     }
 
-    private fun loadRow(key: SectionRowKey, forceRefresh: Boolean = false): Job? {
-        if (!rowsInFlight.add(key.id)) return null
+    private fun loadRow(key: SectionRowKey, forceRefresh: Boolean = false): Job {
+        rowsInFlight[key.id]?.let { return it }
         if (!forceRefresh) setRowLoad(key, SectionRowLoad.Loading)
-        return coroutineScope.launch {
-            try {
-                fetchSectionRowInteractor(FetchSectionRowInteractor.Params(section.toSectionKind(), key, forceRefresh))
-                    .collectLoad(
-                        counter = if (forceRefresh) refreshCounter else loadCounter,
-                        isEmpty = { rows -> rows.none { it.key == key && it.shows.isNotEmpty() } },
-                        onLoad = { setRowLoad(key, it) },
-                    )
-            } finally {
-                rowsInFlight.remove(key.id)
-            }
+        val load = coroutineScope.launch {
+            fetchSectionRowInteractor(FetchSectionRowInteractor.Params(section.toSectionKind(), key, forceRefresh))
+                .collectLoad(
+                    counter = if (forceRefresh) refreshCounter else loadCounter,
+                    isEmpty = { rows -> rows.none { it.key == key && it.shows.isNotEmpty() } },
+                    onLoad = { setRowLoad(key, it) },
+                )
         }
+        rowsInFlight[key.id] = load
+        load.invokeOnCompletion { rowsInFlight.remove(key.id) }
+        return load
     }
 
-    private fun loadGenres() {
+    private fun loadGenres(): Job {
         genresLoad.value = SectionRowLoad.Loading
-        coroutineScope.launch {
+        return coroutineScope.launch {
             fetchGenresInteractor(false).collectLoad(
                 counter = loadCounter,
                 isEmpty = { rows -> rows.none { it.key is SectionRowKey.Genre } },

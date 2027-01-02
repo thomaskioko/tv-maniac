@@ -79,13 +79,30 @@ final class DiscoverMoreNavigationTests: XCTestCase {
         app.tapMore(of: DiscoverTestTags.shared.ROW_KEY_TRENDING)
 
         let tags = SectionBrowseTestTags.shared
-        app.awaitScreen(tags.SCREEN_TEST_TAG)
+        let screen = app.awaitScreen(tags.SCREEN_TEST_TAG)
+        XCTAssertTrue(
+            screen.staticTexts["Trending Today"].waitToAppear(timeout: UITestTimeouts.screen),
+            "The section page never showed the title of Trending."
+        )
         XCTAssertTrue(
             app.element(tags.showCard(rowId: "all", showId: FixtureData.breakingBadId)).waitToAppear(timeout: UITestTimeouts.screen),
             "The section page never showed the trending show."
         )
 
         let chips = app.element(tags.CHIPS_TEST_TAG)
+        let secondChip = app.buttons[tags.chip(rowId: "genre:\(FixtureData.secondGenreSlug)")]
+        XCTAssertTrue(secondChip.waitToAppear(timeout: UITestTimeouts.screen), "The chips never showed the second genre.")
+        let gap = app.element(tags.row(rowId: "all")).frame.minY - chips.frame.maxY
+        secondChip.tap()
+        let secondRow = app.element(tags.row(rowId: "genre:\(FixtureData.secondGenreSlug)"))
+        XCTAssertTrue(secondRow.waitUntilHittable(timeout: UITestTimeouts.screen), "The page never showed the row of the second genre.")
+        XCTAssertEqual(
+            secondRow.frame.minY - chips.frame.maxY,
+            gap,
+            accuracy: 2,
+            "The row of the second genre was not directly below the chips."
+        )
+
         let lastChip = app.buttons[tags.chip(rowId: "genre:\(FixtureData.lastGenreSlug)")]
         XCTAssertTrue(lastChip.waitToAppear(timeout: UITestTimeouts.screen), "The chips never showed the last genre.")
         for _ in 0 ..< 5 where lastChip.frame.maxX > app.frame.maxX {
@@ -103,6 +120,38 @@ final class DiscoverMoreNavigationTests: XCTestCase {
 
         app.buttons[tags.BACK_BUTTON_TEST_TAG].tap()
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+    }
+
+    func test_Discover_SectionPageKeepsTheChipOfTheTopRowAfterItsListIsClosed() {
+        let app = XCUIApplication.launchTvManiac()
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+        app.tapMore(of: DiscoverTestTags.shared.ROW_KEY_TRENDING)
+
+        let tags = SectionBrowseTestTags.shared
+        app.awaitScreen(tags.SCREEN_TEST_TAG)
+        let secondRowId = "genre:\(FixtureData.secondGenreSlug)"
+        let seeAll = app.buttons[tags.seeAll(rowId: secondRowId)]
+        let chips = app.element(tags.CHIPS_TEST_TAG)
+        XCTAssertTrue(chips.waitToAppear(timeout: UITestTimeouts.screen), "The section page never showed its chips.")
+        for _ in 0 ..< 8 where !seeAll.exists || seeAll.frame.minY > chips.frame.maxY + seeAll.frame.height * 2 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        let selected = app.buttons
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND selected == true", tags.chip(rowId: "")))
+            .firstMatch
+        XCTAssertTrue(selected.waitToAppear(timeout: UITestTimeouts.screen), "The page had no selected chip.")
+        let selectedTag = selected.identifier
+        XCTAssertNotEqual(selectedTag, tags.chip(rowId: "all"), "The chip of the first row stayed selected after the page moved.")
+
+        seeAll.tap()
+        XCTAssertTrue(chips.waitToDisappear(timeout: UITestTimeouts.screen), "See All of the genre opened no list.")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        app.awaitScreen(tags.SCREEN_TEST_TAG)
+        XCTAssertTrue(app.buttons[selectedTag].waitToAppear(timeout: UITestTimeouts.screen), "The chip disappeared.")
+        XCTAssertTrue(app.buttons[selectedTag].isSelected, "The page lost the chip of the top row after the list was closed.")
     }
 }
 
