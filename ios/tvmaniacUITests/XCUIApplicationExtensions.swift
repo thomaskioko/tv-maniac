@@ -312,6 +312,12 @@ extension XCUIElement {
         staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
+    func isHeading() throws -> Bool {
+        let node = try XCTUnwrap(snapshot() as? NSObject)
+        let traits = try XCTUnwrap(node.value(forKey: "traits") as? UInt64)
+        return traits & UIAccessibilityTraits.header.rawValue != 0
+    }
+
     func pollForExistence(timeout: TimeInterval) -> Bool {
         let deadline = Date(timeIntervalSinceNow: timeout)
         repeat {

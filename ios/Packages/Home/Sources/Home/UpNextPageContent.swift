@@ -58,6 +58,7 @@ struct UpNextPageContent: View {
                             ChevronTitle(title: String(.label_start_watching))
                                 .accessibilityAddTraits(.isHeader)
                                 .testTag(UpNextTestTags.shared.START_WATCHING_TITLE)
+                                .id(UpNextTestTags.shared.START_WATCHING_TITLE)
 
                             ForEach(startWatchingSwift, id: \.showId, content: row)
                         }
@@ -77,8 +78,10 @@ struct UpNextPageContent: View {
             }
             .onChange(of: uiState.sortOption) { _, _ in
                 withAnimation {
-                    if let firstId = firstShowId {
+                    if let firstId = episodesSwift.first?.showId {
                         proxy.scrollTo(firstId, anchor: .top)
+                    } else {
+                        proxy.scrollTo(UpNextTestTags.shared.START_WATCHING_TITLE, anchor: .top)
                     }
                 }
             }

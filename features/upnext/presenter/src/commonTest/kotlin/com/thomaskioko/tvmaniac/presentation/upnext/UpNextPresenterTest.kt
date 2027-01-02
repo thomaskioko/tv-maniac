@@ -820,7 +820,7 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should list unstarted shows after the started ones given both are tracked`() = runTest {
+    fun `should keep unstarted shows apart from the started ones given both are tracked`() = runTest {
         val presenter = showOnScreen(
             createTestNextEpisode(showId = 1, showName = "Unstarted", lastWatchedAt = 3000L, isStarted = false),
             createTestNextEpisode(showId = 2, showName = "Started", lastWatchedAt = 1000L),
@@ -833,10 +833,10 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
     @Test
     fun `should sort each group given the sort option changes`() = runTest {
         val presenter = showOnScreen(
-            createTestNextEpisode(showId = 1, showName = "Started A", lastWatchedAt = 2000L, firstAired = 10L),
+            createTestNextEpisode(showId = 4, showName = "Unstarted B", lastWatchedAt = 1000L, firstAired = 20L, isStarted = false),
             createTestNextEpisode(showId = 2, showName = "Started B", lastWatchedAt = 1000L, firstAired = 20L),
             createTestNextEpisode(showId = 3, showName = "Unstarted A", lastWatchedAt = 2000L, firstAired = 10L, isStarted = false),
-            createTestNextEpisode(showId = 4, showName = "Unstarted B", lastWatchedAt = 1000L, firstAired = 20L, isStarted = false),
+            createTestNextEpisode(showId = 1, showName = "Started A", lastWatchedAt = 2000L, firstAired = 10L),
         )
 
         presenter.state.value.episodes.map { it.showName }.shouldContainExactly("Started A", "Started B")
@@ -870,10 +870,14 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
     fun `should ask to confirm the season given the menu of an unstarted show`() = runTest {
         val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Unstarted", isStarted = false))
 
-        presenter.dispatch(UpNextAction.EpisodeMenuItemClicked(episodeId = 100, item = EpisodeMenuItem.MarkSeason))
+        val item = presenter.state.value.startWatching.single().menuItems.map { it.item }.single { it == EpisodeMenuItem.MarkSeason }
+
+        presenter.dispatch(UpNextAction.EpisodeMenuItemClicked(episodeId = 100, item = item))
         testDispatcher.scheduler.runCurrent()
 
-        navigator.lastActivatedOverlay.shouldBeInstanceOf<MarkConfirmationRoute>().param.episodeId shouldBe 100L
+        val confirmation = navigator.lastActivatedOverlay.shouldBeInstanceOf<MarkConfirmationRoute>().param
+        confirmation.episodeId shouldBe 100L
+        confirmation.kind shouldBe MarkConfirmationKind.SEASON
     }
 
     @Test
@@ -883,11 +887,13 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
 
         presenter.dispatch(MarkWatched(showId = 1, episodeId = 100, seasonNumber = 1, episodeNumber = 1))
         testDispatcher.scheduler.runCurrent()
+        testDispatcher.scheduler.advanceTimeBy(799)
+        testDispatcher.scheduler.runCurrent()
 
         presenter.state.value.startWatching.single().watchedLabel shouldBe "Watched S01E01 · Episode 1"
         presenter.state.value.episodes.shouldBeEmpty()
 
-        testDispatcher.scheduler.advanceTimeBy(800)
+        testDispatcher.scheduler.advanceTimeBy(1)
         testDispatcher.scheduler.runCurrent()
 
         presenter.state.value.episodes.single().episodeId shouldBe 101L

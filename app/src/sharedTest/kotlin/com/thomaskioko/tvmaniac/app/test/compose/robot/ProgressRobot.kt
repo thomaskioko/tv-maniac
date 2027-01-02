@@ -2,7 +2,11 @@ package com.thomaskioko.tvmaniac.app.test.compose.robot
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
 import com.thomaskioko.tvmaniac.testtags.progress.ProgressTestTags
 import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags
@@ -57,7 +61,8 @@ internal class ProgressRobot(composeUi: ComposeUiTest) : BaseRobot<ProgressRobot
         val started = topOf(UpNextTestTags.episodeRow(startedShowId)).single()
         assertTrue("The started show is not above the title.", topOf(UpNextTestTags.START_WATCHING_TITLE).all { it > started })
 
-        scrollDownUntilTag(UpNextTestTags.PAGE_LIST_TEST_TAG, UpNextTestTags.START_WATCHING_TITLE)
+        scrollToUpNextEpisode(unstartedShowId)
+        composeUi.onNodeWithTag(UpNextTestTags.START_WATCHING_TITLE).assert(isHeading()).assertTextEquals("Start Watching")
         val title = topOf(UpNextTestTags.START_WATCHING_TITLE).single()
         val unstarted = topOf(UpNextTestTags.episodeRow(unstartedShowId)).single()
         assertTrue("The unstarted show is not below the title.", unstarted > title)
