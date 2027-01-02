@@ -25,7 +25,8 @@ class MoreShowsScreenTest: SnapshotTestCase {
                 hasNextPage: false,
                 loadError: nil,
                 retryLabel: "Retry",
-                inLibraryLabel: "In your library"
+                inLibraryLabel: "In your library",
+                backLabel: "Back"
             ),
             toast: .constant(nil),
             onItemAppear: { _ in },
@@ -50,7 +51,8 @@ class MoreShowsScreenTest: SnapshotTestCase {
                 hasNextPage: false,
                 loadError: nil,
                 retryLabel: "Retry",
-                inLibraryLabel: "In your library"
+                inLibraryLabel: "In your library",
+                backLabel: "Back"
             ),
             toast: .constant(nil),
             onItemAppear: { _ in },
@@ -72,7 +74,8 @@ class MoreShowsScreenTest: SnapshotTestCase {
                 hasNextPage: true,
                 loadError: nil,
                 retryLabel: "Retry",
-                inLibraryLabel: "In your library"
+                inLibraryLabel: "In your library",
+                backLabel: "Back"
             ),
             toast: .constant(nil),
             onItemAppear: { _ in },
@@ -94,7 +97,8 @@ class MoreShowsScreenTest: SnapshotTestCase {
                 hasNextPage: false,
                 loadError: "Failed to load more shows. Please try again.",
                 retryLabel: "Retry",
-                inLibraryLabel: "In your library"
+                inLibraryLabel: "In your library",
+                backLabel: "Back"
             ),
             toast: .constant(nil),
             onItemAppear: { _ in },
@@ -116,7 +120,8 @@ class MoreShowsScreenTest: SnapshotTestCase {
                 hasNextPage: false,
                 loadError: nil,
                 retryLabel: "Retry",
-                inLibraryLabel: "In your library"
+                inLibraryLabel: "In your library",
+                backLabel: "Back"
             ),
             toast: .constant(nil),
             onItemAppear: { _ in },
@@ -149,7 +154,8 @@ class MoreShowsScreenTest: SnapshotTestCase {
                     hasNextPage: false,
                     loadError: nil,
                     retryLabel: "Retry",
-                    inLibraryLabel: "In your library"
+                    inLibraryLabel: "In your library",
+                    backLabel: "Back"
                 ),
                 toast: .constant(nil),
                 onItemAppear: { _ in },

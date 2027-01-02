@@ -12,6 +12,7 @@ public struct MoreShowsScreen: View {
         public let loadError: String?
         public let retryLabel: String
         public let inLibraryLabel: String
+        public let backLabel: String
 
         public init(
             title: String,
@@ -20,7 +21,8 @@ public struct MoreShowsScreen: View {
             hasNextPage: Bool,
             loadError: String?,
             retryLabel: String,
-            inLibraryLabel: String
+            inLibraryLabel: String,
+            backLabel: String
         ) {
             self.title = title
             self.items = items
@@ -29,6 +31,7 @@ public struct MoreShowsScreen: View {
             self.loadError = loadError
             self.retryLabel = retryLabel
             self.inLibraryLabel = inLibraryLabel
+            self.backLabel = backLabel
         }
     }
 
@@ -78,74 +81,77 @@ public struct MoreShowsScreen: View {
 
     public var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            LazyVGrid(
-                columns: ImageDimens.posterGridColumns(widthSizeClass, spacing: theme.spacing.small),
-                spacing: theme.spacing.small
-            ) {
-                ForEach(state.items) { item in
-                    Button {
-                        onAction(item.showId)
-                    } label: {
-                        PosterCaptionView(
-                            title: item.title,
-                            posterUrl: item.posterUrl,
-                            date: item.year,
-                            isInLibrary: item.inLibrary,
-                            posterWidth: posterWidth
-                        )
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(spokenText(for: item))
-                    .testTag(cardTag?(item.showId))
-                    .onAppear {
-                        if let index = state.items.firstIndex(of: item) {
-                            onItemAppear(index)
-                            if state.hasNextPage, index >= state.items.count - 6 {
-                                onLoadMore()
+            if gridWidth > 0 {
+                LazyVGrid(
+                    columns: ImageDimens.posterGridColumns(widthSizeClass, spacing: theme.spacing.small),
+                    spacing: theme.spacing.small
+                ) {
+                    ForEach(state.items) { item in
+                        Button {
+                            onAction(item.showId)
+                        } label: {
+                            PosterCaptionView(
+                                title: item.title,
+                                posterUrl: item.posterUrl,
+                                date: item.year,
+                                isInLibrary: item.inLibrary,
+                                posterWidth: posterWidth
+                            )
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(spokenText(for: item))
+                        .testTag(cardTag?(item.showId))
+                        .onAppear {
+                            if let index = state.items.firstIndex(of: item) {
+                                onItemAppear(index)
+                                if state.hasNextPage, index >= state.items.count - 6 {
+                                    onLoadMore()
+                                }
                             }
                         }
                     }
                 }
-            }
-            .scrollTargetLayout()
-            .padding(.horizontal, ImageDimens.bodyMargin(widthSizeClass))
-            .padding(.vertical, theme.spacing.xSmall)
-            .onGeometryChange(for: CGFloat.self, of: \.size.width) { gridWidth = $0 }
-            .screenTag(gridTag)
+                .scrollTargetLayout()
+                .padding(.horizontal, ImageDimens.bodyMargin(widthSizeClass))
+                .padding(.vertical, theme.spacing.xSmall)
+                .screenTag(gridTag)
 
-            if !state.items.isEmpty, state.hasNextPage {
-                ProgressView()
-                    .tint(theme.colors.secondary)
-                    .padding(theme.spacing.large)
-                    .frame(maxWidth: .infinity)
-                    .id(state.items.count)
-                    .onAppear {
-                        onLoadMore()
-                    }
-            }
-
-            if let loadError = state.loadError {
-                VStack(spacing: theme.spacing.small) {
-                    Text(loadError)
-                        .textStyle(theme.typography.bodySmall)
-                        .foregroundStyle(.appError)
-                        .multilineTextAlignment(.center)
-
-                    Button(action: onRetry) {
-                        Text(state.retryLabel)
-                            .textStyle(theme.typography.labelLarge)
-                            .foregroundStyle(.appOnPrimary)
-                            .padding(.horizontal, theme.spacing.medium)
-                            .padding(.vertical, theme.spacing.xSmall)
-                            .background(.appSecondary)
-                            .clipShape(RoundedRectangle(cornerRadius: theme.shapes.medium))
-                    }
+                if !state.items.isEmpty, state.hasNextPage {
+                    ProgressView()
+                        .tint(theme.colors.secondary)
+                        .padding(theme.spacing.large)
+                        .frame(maxWidth: .infinity)
+                        .id(state.items.count)
+                        .onAppear {
+                            onLoadMore()
+                        }
                 }
-                .padding(theme.spacing.medium)
-                .frame(maxWidth: .infinity)
+
+                if let loadError = state.loadError {
+                    VStack(spacing: theme.spacing.small) {
+                        Text(loadError)
+                            .textStyle(theme.typography.bodySmall)
+                            .foregroundStyle(.appError)
+                            .multilineTextAlignment(.center)
+
+                        Button(action: onRetry) {
+                            Text(state.retryLabel)
+                                .textStyle(theme.typography.labelLarge)
+                                .foregroundStyle(.appOnPrimary)
+                                .padding(.horizontal, theme.spacing.medium)
+                                .padding(.vertical, theme.spacing.xSmall)
+                                .background(.appSecondary)
+                                .clipShape(RoundedRectangle(cornerRadius: theme.shapes.medium))
+                        }
+                    }
+                    .padding(theme.spacing.medium)
+                    .frame(maxWidth: .infinity)
+                }
             }
         }
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { gridWidth = $0 }
         .scrollPosition(id: $scrollPosition)
         .onChange(of: scrollPosition) { _, newPosition in
             guard let newPosition, state.hasNextPage, !state.isLoadingMore else { return }
@@ -166,6 +172,7 @@ public struct MoreShowsScreen: View {
                     Image(systemName: "chevron.left")
                 }
                 .tint(theme.colors.onSurface)
+                .accessibilityLabel(state.backLabel)
             }
         }
         .toastView(toast: $toast)
@@ -194,7 +201,8 @@ public struct MoreShowsScreen: View {
             hasNextPage: false,
             loadError: nil,
             retryLabel: "Retry",
-            inLibraryLabel: "In your library"
+            inLibraryLabel: "In your library",
+            backLabel: "Back"
         ),
         toast: .constant(nil),
         onItemAppear: { _ in },
@@ -220,7 +228,8 @@ public struct MoreShowsScreen: View {
             hasNextPage: true,
             loadError: nil,
             retryLabel: "Retry",
-            inLibraryLabel: "In your library"
+            inLibraryLabel: "In your library",
+            backLabel: "Back"
         ),
         toast: .constant(nil),
         onItemAppear: { _ in },

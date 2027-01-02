@@ -70,10 +70,7 @@ final class DiscoverMoreNavigationTests: XCTestCase {
             card.waitToAppear(timeout: UITestTimeouts.screen),
             "The Start Watching list never showed the show that the account saved and did not start."
         )
-        XCTAssertNotNil(
-            card.label.wholeMatch(of: /Test Unstarted Show, \d{4}, In your library/),
-            "The card did not show the title and the year of the show: \(card.label)"
-        )
+        XCTAssertEqual(card.label, "Test Unstarted Show, 2020, In your library")
     }
 
     func test_Discover_TrendingMoreOpensTheSectionPageAndItsChipsShowTheirRow() {

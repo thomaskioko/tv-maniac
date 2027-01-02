@@ -62,7 +62,8 @@ private extension MoreShowsState {
             hasNextPage: hasNextPage,
             loadError: appendError,
             retryLabel: String(.button_error_retry),
-            inLibraryLabel: String(.cd_in_library)
+            inLibraryLabel: String(.cd_in_library),
+            backLabel: String(.cd_back)
         )
     }
 }
