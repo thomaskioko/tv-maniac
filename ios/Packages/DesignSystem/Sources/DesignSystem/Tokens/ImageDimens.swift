@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Single source of truth for poster/image sizing. Aspect ratios are expressed as width / height
+/// Poster and image sizes from `tokens.json`, for a window width and the poster style of the user. Aspect ratios are expressed as width / height
 /// (so `height = width / aspect`, matching `PosterItemView`). Size-class-keyed values mirror the
 /// Android `Layout` tokens so both platforms resolve the same dimensions at the same width.
 public enum ImageDimens {

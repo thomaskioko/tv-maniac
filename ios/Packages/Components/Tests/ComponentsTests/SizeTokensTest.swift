@@ -24,14 +24,55 @@ final class SizeTokensTest: XCTestCase {
         assertStyle(type.labelSmall, size: 11, lineHeight: 16, tracking: 0.5)
     }
 
-    func test_shouldKeepTheWeightGivenEachKindOfTextStyle() {
+    func test_shouldKeepTheFontGivenEachTextStyle() {
         TvManiacTypographyScheme.configureForTesting()
         let type = TvManiacTypographyScheme.shared
 
         XCTAssertEqual(type.displayLarge.font, .workSans(.medium, size: 57, relativeTo: .largeTitle))
+        XCTAssertEqual(type.displayMedium.font, .workSans(.medium, size: 45, relativeTo: .largeTitle))
         XCTAssertEqual(type.displaySmall.font, .workSans(.extrabold, size: 36, relativeTo: .largeTitle))
+        XCTAssertEqual(type.headlineLarge.font, .workSans(.bold, size: 32, relativeTo: .title))
+        XCTAssertEqual(type.headlineMedium.font, .workSans(.bold, size: 28, relativeTo: .title))
+        XCTAssertEqual(type.headlineSmall.font, .workSans(.bold, size: 24, relativeTo: .title2))
         XCTAssertEqual(type.titleLarge.font, .workSans(.bold, size: 22, relativeTo: .title2))
+        XCTAssertEqual(type.titleMedium.font, .workSans(.bold, size: 16, relativeTo: .subheadline))
+        XCTAssertEqual(type.titleSmall.font, .workSans(.extrabold, size: 14, relativeTo: .subheadline))
+        XCTAssertEqual(type.bodyLarge.font, .workSans(.medium, size: 16, relativeTo: .body))
+        XCTAssertEqual(type.bodyMedium.font, .workSans(.medium, size: 14, relativeTo: .subheadline))
+        XCTAssertEqual(type.bodySmall.font, .workSans(.medium, size: 12, relativeTo: .caption))
         XCTAssertEqual(type.labelLarge.font, .workSans(.semibold, size: 14, relativeTo: .footnote))
+        XCTAssertEqual(type.labelMedium.font, .workSans(.semibold, size: 12, relativeTo: .caption))
+        XCTAssertEqual(type.labelSmall.font, .workSans(.semibold, size: 11, relativeTo: .caption2))
+    }
+
+    func test_shouldKeepTheComponentSizes() {
+        let spacing = TvManiacSpacingScheme.default
+        XCTAssertEqual(
+            [spacing.none, spacing.xxxSmall, spacing.xxSmall, spacing.xSmall, spacing.small],
+            [0, 2, 4, 8, 12]
+        )
+        XCTAssertEqual(
+            [spacing.medium, spacing.large, spacing.xLarge, spacing.xxLarge, spacing.xxxLarge],
+            [16, 24, 32, 48, 64]
+        )
+        let shapes = TvManiacShapeScheme.default
+        XCTAssertEqual([shapes.small, shapes.medium, shapes.large, shapes.extraLarge], [4, 8, 16, 24])
+        let shadows = TvManiacShadowScheme.default
+        XCTAssertEqual([shadows.small.radius, shadows.medium.radius, shadows.large.radius], [2, 4, 8])
+        XCTAssertEqual([shadows.small.x, shadows.medium.x, shadows.large.x], [0, 0, 0])
+        XCTAssertEqual([shadows.small.y, shadows.medium.y, shadows.large.y], [1, 2, 4])
+        XCTAssertEqual([TvManiacBorder.thin, TvManiacBorder.regular, TvManiacBorder.thick], [0.5, 1, 2])
+        XCTAssertEqual([TvManiacIconSize.medium, TvManiacIconSize.large], [20, 24])
+        XCTAssertEqual([TvManiacControlSize.small, TvManiacControlSize.medium, TvManiacControlSize.large], [28, 36, 56])
+        XCTAssertEqual([TvManiacMotion.medium, TvManiacMotion.slow], [0.2, 0.3])
+        XCTAssertEqual(
+            [TvManiacOpacity.faint, TvManiacOpacity.light, TvManiacOpacity.half],
+            [0.08, 0.3, 0.5]
+        )
+        XCTAssertEqual(
+            [TvManiacOpacity.muted, TvManiacOpacity.strong, TvManiacOpacity.heavy],
+            [0.7, 0.8, 0.85]
+        )
     }
 
     func test_shouldKeepTheLayoutSizesGivenEachWindowWidth() {

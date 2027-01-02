@@ -75,7 +75,7 @@ public struct PremiumOverlayModifier: ViewModifier {
                         path.addLine(to: CGPoint(x: size.height - startY, y: size.height))
                         startY += Self.lineSpacing
                     }
-                    context.stroke(path, with: .color(theme.colors.outline), lineWidth: TvManiacBorder.thin)
+                    context.stroke(path, with: .color(theme.colors.outline), lineWidth: 0.5)
                 }
             }
             .overlay {

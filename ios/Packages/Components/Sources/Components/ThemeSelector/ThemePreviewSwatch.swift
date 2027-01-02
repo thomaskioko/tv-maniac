@@ -49,7 +49,7 @@ public struct ThemePreviewSwatch: View {
                                 Circle()
                                     .stroke(
                                         isSelected ? accentColor : theme.colors.outline,
-                                        lineWidth: isSelected ? 3 : 1
+                                        lineWidth: isSelected ? 3 : TvManiacBorder.regular
                                     )
                             )
                     }
@@ -134,7 +134,7 @@ struct SystemThemeSwatch: View {
             Circle()
                 .stroke(
                     isSelected ? theme.colors.accent : theme.colors.outline,
-                    lineWidth: isSelected ? 3 : 1
+                    lineWidth: isSelected ? 3 : TvManiacBorder.regular
                 )
         )
     }
