@@ -30,6 +30,8 @@ import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.moreshows.nav.MoreShowsRoute
 import com.thomaskioko.tvmaniac.navigation.Navigator
+import com.thomaskioko.tvmaniac.sectionbrowse.nav.SectionBrowseRoute
+import com.thomaskioko.tvmaniac.sectionbrowse.nav.model.BrowseSection
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.shows.api.model.Category
@@ -126,10 +128,10 @@ public class DiscoverCatalogPresenter internal constructor(
     public fun dispatch(action: DiscoverCatalogAction) {
         when (action) {
             is CatalogShowClicked -> navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
-            TrendingMoreClicked -> navigator.navigateTo(MoreShowsRoute(Category.TRENDING_TODAY.id))
+            TrendingMoreClicked -> navigator.navigateTo(SectionBrowseRoute(BrowseSection.TRENDING))
             UpcomingMoreClicked -> navigator.navigateTo(MoreShowsRoute(Category.UPCOMING.id))
-            PopularMoreClicked -> navigator.navigateTo(MoreShowsRoute(Category.POPULAR.id))
-            TopRatedMoreClicked -> navigator.navigateTo(MoreShowsRoute(Category.TOP_RATED.id))
+            PopularMoreClicked -> navigator.navigateTo(SectionBrowseRoute(BrowseSection.POPULAR))
+            TopRatedMoreClicked -> navigator.navigateTo(SectionBrowseRoute(BrowseSection.TOP_RATED))
         }
     }
 
