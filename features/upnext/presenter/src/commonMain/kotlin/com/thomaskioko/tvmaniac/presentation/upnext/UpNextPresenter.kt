@@ -54,6 +54,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -90,6 +91,7 @@ public class UpNextPresenter internal constructor(
     private val uiMessageManager = UiMessageManager()
     private val loadingState = ObservableLoadingCounter()
     private val refreshingState = ObservableLoadingCounter()
+    private val userRefreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val episodeTracking = episodeTrackingFactory.create(childContext(key = "EpisodeTracking"), uiMessageManager)
 
     init {
@@ -103,6 +105,7 @@ public class UpNextPresenter internal constructor(
                 episodeIds = { result -> result.episodes.map { it.episodeId } },
                 viewKey = { it.sortOption },
             )
+            .keepMarkedPlaces(releases = userRefreshes)
             .map { (result, markedEpisodeIds) ->
                 val (started, notStarted) = result.episodes.partition { it.isStarted }
                 UpNextContent(
@@ -186,6 +189,7 @@ public class UpNextPresenter internal constructor(
     }
 
     private fun refreshUpNext(isUserInitiated: Boolean = false): Job {
+        if (isUserInitiated) userRefreshes.tryEmit(Unit)
         val counter = if (isUserInitiated) refreshingState else loadingState
         return coroutineScope.launch {
             syncContinueWatchingInteractor(SyncContinueWatchingInteractor.Param(forceRefresh = isUserInitiated))

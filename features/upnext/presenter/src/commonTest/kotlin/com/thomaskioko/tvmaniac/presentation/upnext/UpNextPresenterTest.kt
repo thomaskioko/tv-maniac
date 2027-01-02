@@ -936,7 +936,7 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should move the show to the started ones after the watched label given its first episode is marked`() = runTest {
+    fun `should show the next episode in the same group given the first episode of an unstarted show is marked`() = runTest {
         val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1", isStarted = false))
         episodeRepository.setMarkEpisodeWatchedBehavior { showEpisodes(nextEpisode) }
 
@@ -951,8 +951,88 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
         testDispatcher.scheduler.advanceTimeBy(1)
         testDispatcher.scheduler.runCurrent()
 
+        presenter.state.value.startWatching.single().episodeId shouldBe 101L
+        presenter.state.value.episodes.shouldBeEmpty()
+
+        presenter.dispatch(RefreshUpNext)
+        testDispatcher.scheduler.advanceUntilIdle()
+
         presenter.state.value.episodes.single().episodeId shouldBe 101L
         presenter.state.value.startWatching.shouldBeEmpty()
+    }
+
+    @Test
+    fun `should show the next episode in the same place given a show is marked`() = runTest {
+        val presenter = showThreeAndMarkTheLast()
+
+        presenter.state.value.episodes.map { it.episodeId }.shouldContainExactly(100L, 200L, 301L)
+    }
+
+    @Test
+    fun `should sort the marked show again given a refresh`() = runTest {
+        val presenter = showThreeAndMarkTheLast()
+
+        presenter.dispatch(RefreshUpNext)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.episodes.map { it.episodeId }.shouldContainExactly(301L, 100L, 200L)
+    }
+
+    @Test
+    fun `should sort the marked show again given the sort option changes`() = runTest {
+        val presenter = showThreeAndMarkTheLast()
+
+        presenter.dispatch(UpNextChangeSortOption(UpNextSortOrder.AIR_DATE))
+        testDispatcher.scheduler.advanceUntilIdle()
+        presenter.dispatch(UpNextChangeSortOption(UpNextSortOrder.LAST_WATCHED))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.episodes.map { it.episodeId }.shouldContainExactly(301L, 100L, 200L)
+    }
+
+    @Test
+    fun `should keep the marked show between the same shows given a show above it leaves`() = runTest {
+        val shows = (1L..4L).map { createTestNextEpisode(showId = it, showName = "Show $it", lastWatchedAt = 5000L - it) }
+        val presenter = showOnScreen(*shows.toTypedArray())
+        val marked = createTestNextEpisode(showId = 3, showName = "Show 3", lastWatchedAt = 9000L, episodeId = 301)
+        episodeRepository.setMarkEpisodeWatchedBehavior { showEpisodes(marked, shows[0], shows[1], shows[3]) }
+        presenter.dispatch(MarkWatched(showId = 3, episodeId = 300, seasonNumber = 1, episodeNumber = 1))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        showEpisodes(marked, shows[1], shows[3])
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.episodes.map { it.showId }.shouldContainExactly(2L, 3L, 4L)
+    }
+
+    @Test
+    fun `should keep the place of the marked show given a refresh while the watched label shows`() = runTest {
+        val first = createTestNextEpisode(showId = 1, showName = "Show 1", lastWatchedAt = 3000L)
+        val presenter = showOnScreen(first, createTestNextEpisode(showId = 2, showName = "Show 2", lastWatchedAt = 2000L))
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            showEpisodes(createTestNextEpisode(showId = 2, showName = "Show 2", lastWatchedAt = 9000L, episodeId = 201), first)
+        }
+        presenter.dispatch(MarkWatched(showId = 2, episodeId = 200, seasonNumber = 1, episodeNumber = 1))
+        testDispatcher.scheduler.runCurrent()
+        presenter.state.value.episodes.last().watchedLabel shouldBe "Watched S01E01 · Episode 1"
+
+        presenter.dispatch(RefreshUpNext)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.episodes.map { it.episodeId }.shouldContainExactly(100L, 201L)
+    }
+
+    private fun showThreeAndMarkTheLast(): UpNextPresenter {
+        val first = createTestNextEpisode(showId = 1, showName = "Show 1", lastWatchedAt = 3000L)
+        val second = createTestNextEpisode(showId = 2, showName = "Show 2", lastWatchedAt = 2000L)
+        val presenter = showOnScreen(first, second, createTestNextEpisode(showId = 3, showName = "Show 3", lastWatchedAt = 1000L))
+        episodeRepository.setMarkEpisodeWatchedBehavior {
+            showEpisodes(createTestNextEpisode(showId = 3, showName = "Show 3", lastWatchedAt = 9000L, episodeId = 301), first, second)
+        }
+
+        presenter.dispatch(MarkWatched(showId = 3, episodeId = 300, seasonNumber = 1, episodeNumber = 1))
+        testDispatcher.scheduler.advanceUntilIdle()
+        return presenter
     }
 
     private val nextEpisode = createTestNextEpisode(showId = 1, showName = "Show 1", episodeId = 101)
