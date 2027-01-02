@@ -15,6 +15,9 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 @SingleIn(AppScope::class)
@@ -28,43 +31,30 @@ public class DefaultCalendarDao(
 
     override fun observeEntriesBetweenDates(startDate: Long, endDate: Long): Flow<List<CalendarEntry>> =
         database.calendarQueries
-            .observeEntriesBetweenDates(startDate, endDate)
+            .observeEntriesBetweenDates(
+                startDate = startDate,
+                endDate = endDate,
+                startDay = startDate.toStoredDay(),
+                endDay = endDate.toStoredDay(),
+            )
             .asFlow()
             .mapToList(dispatchers.io)
             .map { entries ->
                 val nowMillis = dateTimeProvider.nowMillis()
-                entries.map { it.toCalendarEntry(nowMillis) }
+                entries.map { it.toCalendarEntry(nowMillis, dateTimeProvider.getTimeZone()) }
             }
-
-    override fun upsert(entry: CalendarEntry) {
-        val internalShowId = showIdResolver.showIdForTraktId(entry.showId) ?: return
-        database.calendarQueries.upsert(
-            show_id = internalShowId,
-            trakt_id = entry.episodeId,
-            season_number = entry.seasonNumber.toLong(),
-            episode_number = entry.episodeNumber.toLong(),
-            episode_title = entry.episodeTitle,
-            air_date = entry.airDate,
-            show_title = entry.showTitle,
-            show_poster_path = entry.showPosterPath,
-            network = entry.network,
-            runtime = entry.runtime?.toLong(),
-            overview = entry.overview,
-            rating = entry.rating,
-            votes = entry.votes?.toLong(),
-        )
-    }
 
     override fun upsertFromRemote(entry: RemoteCalendarEntry, posterPath: String?) {
         val internalShowId = showIdResolver.showIdForTmdbId(entry.tmdbId) ?: return
-        val airDateEpoch = Instant.parse(entry.firstAiredIso).toEpochMilliseconds()
+        val airDate = entry.dayWithoutAirTime?.atStartOfDayIn(TimeZone.UTC)
+            ?: Instant.parse(entry.firstAiredIso)
         database.calendarQueries.upsert(
             show_id = internalShowId,
             trakt_id = entry.episodeTraktId,
             season_number = entry.seasonNumber.toLong(),
             episode_number = entry.episodeNumber.toLong(),
             episode_title = entry.episodeTitle,
-            air_date = airDateEpoch,
+            air_date = airDate.toEpochMilliseconds(),
             show_title = entry.showTitle,
             show_poster_path = posterPath,
             network = null,
@@ -72,11 +62,17 @@ public class DefaultCalendarDao(
             overview = entry.overview,
             rating = entry.rating,
             votes = entry.votes?.toLong(),
+            has_air_time = entry.dayWithoutAirTime == null,
         )
     }
 
     override fun deleteEntriesInRange(startDate: Long, endDate: Long) {
-        database.calendarQueries.deleteEntriesInRange(startDate, endDate)
+        database.calendarQueries.deleteEntriesInRange(
+            startDate = startDate,
+            endDate = endDate,
+            startDay = startDate.toStoredDay(),
+            endDay = endDate.toStoredDay(),
+        )
     }
 
     override fun deleteOldEntries(cutoffDate: Long) {
@@ -86,10 +82,18 @@ public class DefaultCalendarDao(
     override fun deleteAll() {
         database.calendarQueries.deleteAll()
     }
+
+    private fun Long.toStoredDay(): Long =
+        Instant.fromEpochMilliseconds(this)
+            .toLocalDateTime(dateTimeProvider.getTimeZone())
+            .date
+            .atStartOfDayIn(TimeZone.UTC)
+            .toEpochMilliseconds()
 }
 
-private fun ObserveEntriesBetweenDates.toCalendarEntry(nowMillis: Long): CalendarEntry {
-    val firstAired = if (episode_id == null) air_date else first_aired
+private fun ObserveEntriesBetweenDates.toCalendarEntry(nowMillis: Long, timeZone: TimeZone): CalendarEntry {
+    val airDate = if (has_air_time) air_date else startOfStoredDay(air_date, timeZone)
+    val firstAired = if (episode_id == null) airDate else first_aired
     return CalendarEntry(
         showId = show_id.id,
         episodeId = episode_id?.id,
@@ -97,7 +101,8 @@ private fun ObserveEntriesBetweenDates.toCalendarEntry(nowMillis: Long): Calenda
         seasonNumber = season_number.toInt(),
         episodeNumber = episode_number.toInt(),
         episodeTitle = episode_title,
-        airDate = air_date,
+        airDate = airDate,
+        hasAirTime = has_air_time,
         showTitle = show_title,
         showPosterPath = show_poster_path,
         network = network,
@@ -110,3 +115,10 @@ private fun ObserveEntriesBetweenDates.toCalendarEntry(nowMillis: Long): Calenda
         isShowFollowed = is_show_followed == 1L,
     )
 }
+
+private fun startOfStoredDay(storedDay: Long, timeZone: TimeZone): Long =
+    Instant.fromEpochMilliseconds(storedDay)
+        .toLocalDateTime(TimeZone.UTC)
+        .date
+        .atStartOfDayIn(timeZone)
+        .toEpochMilliseconds()

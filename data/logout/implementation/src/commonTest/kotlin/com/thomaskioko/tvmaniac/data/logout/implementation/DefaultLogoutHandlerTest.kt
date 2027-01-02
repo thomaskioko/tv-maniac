@@ -413,6 +413,7 @@ internal class DefaultLogoutHandlerTest : BaseDatabaseTest() {
             overview = null,
             rating = null,
             votes = null,
+            has_air_time = true,
         )
 
         database.ratingsQueries.upsertShowUserRating(

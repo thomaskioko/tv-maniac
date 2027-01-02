@@ -34,6 +34,15 @@ class CalendarScreenTest: SnapshotTestCase {
                     airTime: "15:45",
                     additionalEpisodesCount: 1
                 ),
+                SwiftCalendarEpisodeItem(
+                    showId: 3,
+                    episodeId: 300,
+                    showTitle: "The Exam Game",
+                    posterUrl: nil,
+                    episodeInfo: "S01E18",
+                    airTime: nil,
+                    additionalEpisodesCount: 0
+                ),
             ]
         ),
     ]

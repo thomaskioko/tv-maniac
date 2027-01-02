@@ -682,6 +682,7 @@ internal class CalendarPresenterTest {
         episodeNumber = episodeNumber,
         episodeTitle = episodeTitle,
         airDate = airDate,
+        hasAirTime = true,
         showTitle = showTitle,
         showPosterPath = showPosterPath,
         network = network,

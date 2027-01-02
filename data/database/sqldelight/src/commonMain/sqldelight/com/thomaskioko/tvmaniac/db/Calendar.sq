@@ -1,5 +1,6 @@
 import com.thomaskioko.tvmaniac.db.Id;
 import com.thomaskioko.tvmaniac.db.ShowId;
+import kotlin.Boolean;
 import kotlin.String;
 
 CREATE TABLE IF NOT EXISTS calendar_entry (
@@ -17,6 +18,7 @@ CREATE TABLE IF NOT EXISTS calendar_entry (
     overview TEXT,
     rating REAL,
     votes INTEGER,
+    has_air_time INTEGER AS Boolean NOT NULL DEFAULT 1,
     UNIQUE(show_id, season_number, episode_number)
 );
 
@@ -36,9 +38,10 @@ INSERT OR REPLACE INTO calendar_entry(
     runtime,
     overview,
     rating,
-    votes
+    votes,
+    has_air_time
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 observeEntriesBetweenDates:
 SELECT
@@ -51,6 +54,7 @@ SELECT
     ce.episode_number,
     ce.episode_title,
     ce.air_date,
+    ce.has_air_time,
     ce.show_title,
     ce.show_poster_path,
     ce.network,
@@ -81,7 +85,10 @@ LEFT JOIN episode ON episode.id = (
       AND stored_episode.episode_number = ce.episode_number
     LIMIT 1
 )
-WHERE ce.air_date >= :startDate AND ce.air_date < :endDate
+WHERE (
+    (ce.has_air_time = 1 AND ce.air_date >= :startDate AND ce.air_date < :endDate)
+    OR (ce.has_air_time = 0 AND ce.air_date >= :startDay AND ce.air_date < :endDay)
+  )
   AND (
     EXISTS (
       SELECT 1 FROM followed_shows
@@ -105,7 +112,8 @@ WHERE air_date >= :startDate AND air_date < :endDate;
 
 deleteEntriesInRange:
 DELETE FROM calendar_entry
-WHERE air_date >= :startDate AND air_date < :endDate;
+WHERE (has_air_time = 1 AND air_date >= :startDate AND air_date < :endDate)
+  OR (has_air_time = 0 AND air_date >= :startDay AND air_date < :endDay);
 
 deleteOldEntries:
 DELETE FROM calendar_entry

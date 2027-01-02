@@ -18,6 +18,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.time.Instant
@@ -144,6 +145,30 @@ internal class SimklCalendarRemoteDataSourceTest {
 
         val success = result.shouldBeInstanceOf<ApiResponse.Success<List<RemoteCalendarEntry>>>()
         success.body.single().seasonNumber shouldBe 1
+    }
+
+    @Test
+    fun `should give the New York day given only the day is known`() = runTest {
+        val feed = """
+            {
+              "calendar": [
+                { "simkl_id": 1, "date": "2026-12-22T05:00:00Z", "has_time": false, "episode": { "season": 1, "episode": 1 } },
+                { "simkl_id": 1, "date": "2026-07-13T04:00:00Z", "has_time": false, "episode": { "season": 1, "episode": 2 } },
+                { "simkl_id": 1, "date": "2026-12-22T05:00:00Z", "has_time": true, "episode": { "season": 1, "episode": 3 } },
+                { "simkl_id": 1, "date": "2026-12-22T05:00:00Z", "episode": { "season": 1, "episode": 4 } }
+              ],
+              "metadata": { "1": { "title": "Breaking Bad", "ids": { "tmdb": "1396" } } }
+            }
+        """.trimIndent()
+        val source = buildSource(
+            engine = MockEngine { respond(feed, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json")) },
+            followedEntries = listOf(followedEntry(tmdbId = 1396L)),
+        )
+
+        val result = source.getCalendarEntries(startDate = "2026-04-19", days = 7)
+
+        val success = result.shouldBeInstanceOf<ApiResponse.Success<List<RemoteCalendarEntry>>>()
+        success.body.map { it.dayWithoutAirTime } shouldBe listOf(LocalDate(2026, 12, 22), LocalDate(2026, 7, 13), null, null)
     }
 
     @Test

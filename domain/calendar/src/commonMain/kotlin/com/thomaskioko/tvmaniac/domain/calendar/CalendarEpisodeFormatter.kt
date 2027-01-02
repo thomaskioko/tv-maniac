@@ -30,9 +30,10 @@ public class CalendarEpisodeFormatter(
         }.getOrNull()
     }
 
-    public fun formatFullAirDate(epochMillis: Long, timeZone: TimeZone): String? {
+    public fun formatFullAirDate(epochMillis: Long, hasAirTime: Boolean, timeZone: TimeZone): String? {
+        val pattern = if (hasAirTime) "EEEE, MMMM d, yyyy 'at' HH:mm" else "EEEE, MMMM d, yyyy"
         return runCatching {
-            formatterUtil.formatDateTime(epochMillis = epochMillis, pattern = "EEEE, MMMM d, yyyy 'at' HH:mm", timeZone = timeZone)
+            formatterUtil.formatDateTime(epochMillis = epochMillis, pattern = pattern, timeZone = timeZone)
         }.getOrNull()
     }
 }

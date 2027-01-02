@@ -36,6 +36,19 @@ internal class CalendarWeekCalculatorTest {
     }
 
     @Test
+    fun `should start the week in the new time zone given the time zone changes`() {
+        val calculator = createCalculator()
+        dateTimeProvider.setCurrentTime(Instant.parse("2026-12-22T12:00:00Z"))
+
+        val starts = listOf("America/Los_Angeles", "Europe/Berlin").map { zoneId ->
+            dateTimeProvider.setTimeZone(TimeZone.of(zoneId))
+            Instant.fromEpochMilliseconds(calculator.getWeekEpochRange(0).first).toString()
+        }
+
+        starts shouldBe listOf("2026-12-22T08:00:00Z", "2026-12-21T23:00:00Z")
+    }
+
+    @Test
     fun `should return offset week range given positive week offset`() {
         val calculator = createCalculator()
         val timeZone = dateTimeProvider.getTimeZone()

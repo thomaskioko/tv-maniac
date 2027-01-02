@@ -102,6 +102,26 @@ internal class ObserveCalendarInteractorTest {
     }
 
     @Test
+    fun `should give no air time given only the day is known`() = runTest {
+        val airDate = todayEpochMillis()
+        calendarRepository.setCalendarEntries(
+            listOf(
+                createTestEntry(showId = 1, airDate = airDate, hasAirTime = true),
+                createTestEntry(showId = 2, airDate = airDate, hasAirTime = false),
+            ),
+        )
+        val interactor = createInteractor()
+        val (startEpoch, endEpoch) = epochRange()
+
+        interactor(ObserveCalendarInteractor.Params(startEpoch, endEpoch))
+
+        interactor.flow.test {
+            val episodes = awaitItem().single().episodes
+            episodes.map { it.showId to (it.airTime == null) } shouldBe listOf(1L to false, 2L to true)
+        }
+    }
+
+    @Test
     fun `should format episode info with title given title is present`() = runTest {
         val airDate = todayEpochMillis()
         calendarRepository.setCalendarEntries(
@@ -363,6 +383,7 @@ internal class ObserveCalendarInteractorTest {
         episodeNumber: Int = 1,
         episodeTitle: String? = "Test Episode",
         airDate: Long = 0L,
+        hasAirTime: Boolean = true,
         showTitle: String = "Test Show",
         showPosterPath: String? = null,
         network: String? = "HBO",
@@ -381,6 +402,7 @@ internal class ObserveCalendarInteractorTest {
         episodeNumber = episodeNumber,
         episodeTitle = episodeTitle,
         airDate = airDate,
+        hasAirTime = hasAirTime,
         showTitle = showTitle,
         showPosterPath = showPosterPath,
         network = network,

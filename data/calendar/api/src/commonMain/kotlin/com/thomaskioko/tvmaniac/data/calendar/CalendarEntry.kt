@@ -8,6 +8,7 @@ public data class CalendarEntry(
     val episodeNumber: Int,
     val episodeTitle: String?,
     val airDate: Long,
+    val hasAirTime: Boolean,
     val showTitle: String,
     val showPosterPath: String?,
     val network: String?,

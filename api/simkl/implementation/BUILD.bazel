@@ -35,6 +35,7 @@ kmp_module(
         "io_ktor_ktor_client_darwin",
         "io_ktor_ktor_client_logging",
         "io_ktor_ktor_serialization_kotlinx_json",
+        "org_jetbrains_kotlinx_kotlinx_datetime",
         "org_jetbrains_kotlinx_kotlinx_serialization_core",
     ],
     metro = True,

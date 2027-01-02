@@ -34,6 +34,7 @@ kotlin {
                 api(projects.data.oauth.api)
                 api(projects.data.syncActivity.api)
                 api(projects.data.user.api)
+                implementation(libs.kotlinx.datetime)
                 implementation(projects.core.base)
                 implementation(libs.ktor.auth)
                 implementation(libs.ktor.logging)

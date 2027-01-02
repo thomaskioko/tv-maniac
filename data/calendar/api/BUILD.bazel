@@ -11,6 +11,7 @@ kmp_module(
     ],
     maven_deps = [
         "org_jetbrains_kotlinx_kotlinx_coroutines_core",
+        "org_jetbrains_kotlinx_kotlinx_datetime",
     ],
     visibility = ["//visibility:public"],
 )
