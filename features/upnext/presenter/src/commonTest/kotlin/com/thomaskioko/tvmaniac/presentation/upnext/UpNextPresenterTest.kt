@@ -507,6 +507,7 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
             uiModel.seasonNumber shouldBe 1L
             uiModel.episodeNumber shouldBe 1L
             uiModel.runtime shouldBe 60L
+            uiModel.formattedRuntime shouldBe "1h"
             uiModel.imageUrl shouldBe "/poster.jpg"
             uiModel.overview shouldBe "A great episode"
             uiModel.showName shouldBe "Test Show"
@@ -832,7 +833,7 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should count from the remaining episodes given the watched count includes specials`() = runTest {
+    fun `should count from the remaining episodes given the watched count is different`() = runTest {
         val presenter = showOnScreen(
             createTestNextEpisode(showId = 1, showName = "Show", remainingCount = 27, remainingRuntime = 1058),
         )
@@ -861,12 +862,15 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
                 remainingCount = 27,
                 remainingRuntime = 1058,
             ),
-            createTestNextEpisode(showId = 2, showName = "Other", episodeName = null, remainingCount = 30),
+            createTestNextEpisode(showId = 2, showName = "Other", episodeName = " ", remainingCount = 30, remainingRuntime = 60),
+            createTestNextEpisode(showId = 3, showName = "Third", episodeName = "Finale", remainingCount = 1),
         )
 
+        presenter.state.value.episodes.map { it.episodeName }.shouldContainExactly("Pilot", null, "Finale")
         presenter.state.value.episodes.map { it.contentDescription }.shouldContainExactly(
             "Show, S02E01, New Season, Pilot, 3 of 30 episodes watched, 17 hours 38 minutes left",
-            "Other, S01E01, 0 of 30 episodes watched",
+            "Other, S01E01, 0 of 30 episodes watched, 1 hour left",
+            "Third, S01E01, Finale, 29 of 30 episodes watched",
         )
     }
 

@@ -120,7 +120,6 @@ public struct ProgressEpisodeRow: View {
             posterRadius: 0
         )
         .frame(width: ProgressEpisodeRowConstants.imageWidth, height: ProgressEpisodeRowConstants.height)
-        .blurEffect()
         .clipped()
     }
 

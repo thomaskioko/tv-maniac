@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.compose.roborazzi
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -187,7 +188,7 @@ internal class EpisodeCardScreenshotTest {
 
     @Test
     fun progressEpisodeRowNotStarted() {
-        capture("ProgressEpisodeRow_NotStarted") { ProgressRow(watchedCount = 0L) }
+        capture("ProgressEpisodeRow_NotStarted") { ProgressRow(watchedCount = 0L, showProgressBar = false) }
     }
 
     @Test
@@ -207,9 +208,18 @@ internal class EpisodeCardScreenshotTest {
     @Test
     fun progressEpisodeRowGermanSmallPhone() {
         capture("ProgressEpisodeRow_GermanSmallPhone") {
-            Box(modifier = Modifier.width(320.dp)) {
-                ProgressRow(newSeasonLabel = "Neue Staffel", watchedCount = 8L, timeLeft = "Noch 117h 38m")
+            Box(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.width(320.dp)) {
+                    ProgressRow(newSeasonLabel = "Neue Staffel", watchedCount = 186L, totalCount = 456L, timeLeft = "Noch 117h 38m")
+                }
             }
+        }
+    }
+
+    @Test
+    fun progressEpisodeRowPoster() {
+        captureDetailed("ProgressEpisodeRow_Poster") {
+            CompositionLocalProvider(LocalBlurUnwatchedEnabled provides true) { ProgressRow(imageUrl = "/poster.jpg") }
         }
     }
 
@@ -311,19 +321,23 @@ internal class EpisodeCardScreenshotTest {
         watchedLabel: String? = null,
         newSeasonLabel: String? = null,
         episodeTitle: String? = "L'âme Perdue",
+        imageUrl: String? = null,
         watchedCount: Long = 3L,
+        totalCount: Long = 10L,
+        showProgressBar: Boolean = true,
         timeLeft: String = "5h 15m left",
     ) {
         ProgressEpisodeRow(
             episodeId = 2L,
             showName = "The Walking Dead: Daryl Dixon",
             episodeNumber = "S02E01",
-            remainingEpisodes = 7L,
+            remainingEpisodes = totalCount - watchedCount,
             runtime = "1h 16m",
             episodeTitle = episodeTitle,
-            imageUrl = null,
+            imageUrl = imageUrl,
             watchedCount = watchedCount,
-            totalCount = 10L,
+            totalCount = totalCount,
+            showProgressBar = showProgressBar,
             timeLeft = timeLeft,
             newSeasonLabel = newSeasonLabel,
             contentDescription = "",

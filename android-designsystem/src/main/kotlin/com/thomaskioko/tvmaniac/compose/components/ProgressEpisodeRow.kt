@@ -55,6 +55,7 @@ public fun ProgressEpisodeRow(
     imageUrl: String?,
     watchedCount: Long,
     totalCount: Long,
+    showProgressBar: Boolean,
     timeLeft: String?,
     newSeasonLabel: String?,
     contentDescription: String,
@@ -137,7 +138,7 @@ public fun ProgressEpisodeRow(
                             }
 
                             if (totalCount > 0) {
-                                ProgressLine(watchedCount = watchedCount, totalCount = totalCount, timeLeft = timeLeft)
+                                ProgressLine(watchedCount, totalCount, showProgressBar, timeLeft)
                             }
                         }
                     }
@@ -240,13 +241,14 @@ private fun EpisodeNumberLine(
 private fun ProgressLine(
     watchedCount: Long,
     totalCount: Long,
+    showProgressBar: Boolean,
     timeLeft: String?,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
     ) {
-        if (watchedCount > 0) {
+        if (showProgressBar) {
             LinearProgressIndicator(
                 progress = { watchedCount.toFloat() / totalCount.toFloat() },
                 modifier = Modifier
@@ -283,8 +285,9 @@ private fun ProgressEpisodeRowPreview() {
         imageUrl = null,
         watchedCount = 55L,
         totalCount = 62L,
+        showProgressBar = true,
         timeLeft = "5h 29m left",
-        newSeasonLabel = "New Season",
+        newSeasonLabel = null,
         contentDescription = "",
         watchedLabel = null,
         menuItems = persistentListOf(),

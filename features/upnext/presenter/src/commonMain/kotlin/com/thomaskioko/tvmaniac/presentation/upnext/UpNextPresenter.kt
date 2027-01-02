@@ -255,6 +255,7 @@ private fun UpNextEpisode.toUiModel(localizer: Localizer): UpNextEpisodeUiModel 
     val formattedEpisodeNumber = "S${season}E$episode"
     val isNewSeason = seasonNumber > 1 && episodeNumber == 1L
     val watchedCount = totalCount - remainingCount
+    val episodeTitle = episodeName?.takeIf { it.isNotBlank() }
     return UpNextEpisodeUiModel(
         showId = showId,
         showName = showName,
@@ -262,7 +263,7 @@ private fun UpNextEpisode.toUiModel(localizer: Localizer): UpNextEpisodeUiModel 
         showStatus = showStatus,
         showYear = showYear,
         episodeId = episodeId,
-        episodeName = episodeName,
+        episodeName = episodeTitle,
         seasonId = seasonId,
         seasonNumber = seasonNumber,
         episodeNumber = episodeNumber,
@@ -280,7 +281,7 @@ private fun UpNextEpisode.toUiModel(localizer: Localizer): UpNextEpisodeUiModel 
             showName,
             formattedEpisodeNumber,
             localizer.getString(StringResourceKey.LabelNewSeason).takeIf { isNewSeason },
-            episodeName?.takeIf { it.isNotBlank() },
+            episodeTitle,
             localizer.getPlural(PluralsResourceKey.EpisodesWatched, totalCount.toInt(), watchedCount.toInt(), totalCount.toInt()),
             localizer.spokenRuntime(remainingRuntime)?.let { localizer.getString(StringResourceKey.LabelTimeLeft, it) },
         ).joinToString(", "),

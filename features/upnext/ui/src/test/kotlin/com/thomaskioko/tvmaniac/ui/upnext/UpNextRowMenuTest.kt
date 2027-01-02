@@ -183,7 +183,7 @@ class UpNextRowMenuTest {
     private companion object {
         const val SHOW_ID = 1L
         const val EPISODE_ID = 2L
-        const val DESCRIPTION = "Show, S01E02, Episode"
+        const val DESCRIPTION = "Show, S01E02, Episode, 2 of 10 episodes watched, 6 hours left"
         const val NEXT_EPISODE_ID = 4L
     }
 }
