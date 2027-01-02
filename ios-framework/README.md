@@ -1281,6 +1281,7 @@ graph TB
   :features:discover:presenter -.-> :features:progress:nav
   :features:discover:presenter -.-> :features:search:nav
   :features:discover:presenter -.-> :features:season-details:nav
+  :features:discover:presenter -.-> :features:section-browse:nav
   :features:discover:presenter -.-> :features:show-details:nav
   :features:discover:presenter --> :i18n:api
   :features:discover:presenter --> :navigation:api

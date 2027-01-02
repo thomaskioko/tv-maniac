@@ -62,6 +62,7 @@ private extension SectionIcon {
     var systemImage: String {
         switch self {
         case .genre: "theatermasks"
+        default: "square.grid.2x2"
         }
     }
 }

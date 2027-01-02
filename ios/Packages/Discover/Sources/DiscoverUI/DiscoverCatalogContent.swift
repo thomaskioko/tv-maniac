@@ -19,9 +19,13 @@ public struct DiscoverCatalogContent: View {
     private let popularVisible: Bool
     private let topRatedVisible: Bool
     private let trendingCardTag: ((Int64) -> String)?
+    private let trendingMoreTag: String?
     private let upcomingCardTag: ((Int64) -> String)?
+    private let upcomingMoreTag: String?
     private let popularCardTag: ((Int64) -> String)?
+    private let popularMoreTag: String?
     private let topRatedCardTag: ((Int64) -> String)?
+    private let topRatedMoreTag: String?
     private let onShowClicked: (Int64) -> Void
     private let onTrendingMoreClicked: () -> Void
     private let onUpcomingMoreClicked: () -> Void
@@ -44,9 +48,13 @@ public struct DiscoverCatalogContent: View {
         popularVisible: Bool = true,
         topRatedVisible: Bool = true,
         trendingCardTag: ((Int64) -> String)? = nil,
+        trendingMoreTag: String? = nil,
         upcomingCardTag: ((Int64) -> String)? = nil,
+        upcomingMoreTag: String? = nil,
         popularCardTag: ((Int64) -> String)? = nil,
+        popularMoreTag: String? = nil,
         topRatedCardTag: ((Int64) -> String)? = nil,
+        topRatedMoreTag: String? = nil,
         onShowClicked: @escaping (Int64) -> Void,
         onTrendingMoreClicked: @escaping () -> Void,
         onUpcomingMoreClicked: @escaping () -> Void,
@@ -68,9 +76,13 @@ public struct DiscoverCatalogContent: View {
         self.popularVisible = popularVisible
         self.topRatedVisible = topRatedVisible
         self.trendingCardTag = trendingCardTag
+        self.trendingMoreTag = trendingMoreTag
         self.upcomingCardTag = upcomingCardTag
+        self.upcomingMoreTag = upcomingMoreTag
         self.popularCardTag = popularCardTag
+        self.popularMoreTag = popularMoreTag
         self.topRatedCardTag = topRatedCardTag
+        self.topRatedMoreTag = topRatedMoreTag
         self.onShowClicked = onShowClicked
         self.onTrendingMoreClicked = onTrendingMoreClicked
         self.onUpcomingMoreClicked = onUpcomingMoreClicked
@@ -89,7 +101,8 @@ public struct DiscoverCatalogContent: View {
                     captionLabels: captionLabels,
                     onClick: onShowClicked,
                     onMoreClicked: onTrendingMoreClicked,
-                    cardTag: trendingCardTag
+                    cardTag: trendingCardTag,
+                    moreTag: trendingMoreTag
                 )
             }
 
@@ -102,7 +115,8 @@ public struct DiscoverCatalogContent: View {
                     captionLabels: captionLabels,
                     onClick: onShowClicked,
                     onMoreClicked: onUpcomingMoreClicked,
-                    cardTag: upcomingCardTag
+                    cardTag: upcomingCardTag,
+                    moreTag: upcomingMoreTag
                 )
             }
 
@@ -115,7 +129,8 @@ public struct DiscoverCatalogContent: View {
                     captionLabels: captionLabels,
                     onClick: onShowClicked,
                     onMoreClicked: onPopularMoreClicked,
-                    cardTag: popularCardTag
+                    cardTag: popularCardTag,
+                    moreTag: popularMoreTag
                 )
             }
 
@@ -128,7 +143,8 @@ public struct DiscoverCatalogContent: View {
                     captionLabels: captionLabels,
                     onClick: onShowClicked,
                     onMoreClicked: onTopRatedMoreClicked,
-                    cardTag: topRatedCardTag
+                    cardTag: topRatedCardTag,
+                    moreTag: topRatedMoreTag
                 )
             }
         }

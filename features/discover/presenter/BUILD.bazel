@@ -28,6 +28,7 @@ kmp_module(
         "//features/progress/nav",
         "//features/search/nav",
         "//features/season-details/nav",
+        "//features/section-browse/nav",
         "//features/show-details/nav",
         "//i18n/api",
         "//navigation/api",

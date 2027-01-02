@@ -88,7 +88,7 @@ final class DiscoverMoreNavigationTests: XCTestCase {
         let chips = app.element(tags.CHIPS_TEST_TAG)
         let lastChip = app.buttons[tags.chip(rowId: "genre:\(FixtureData.lastGenreSlug)")]
         XCTAssertTrue(lastChip.waitToAppear(timeout: UITestTimeouts.screen), "The chips never showed the last genre.")
-        for _ in 0 ..< 5 where !lastChip.isHittable {
+        for _ in 0 ..< 5 where lastChip.frame.maxX > app.frame.maxX {
             chips.swipeLeft()
         }
         lastChip.tap()

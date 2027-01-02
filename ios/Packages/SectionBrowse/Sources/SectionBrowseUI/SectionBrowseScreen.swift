@@ -196,6 +196,11 @@ public struct SectionBrowseScreen: View {
             }
         }
         .scrollEdgeEffectHidden(for: .top)
+        .onChange(of: state.rows.map(\.id)) { _, ids in
+            if let tappedId, !ids.contains(tappedId) {
+                self.tappedId = nil
+            }
+        }
         .onChange(of: visibleRowIds, initial: true) { _, ids in
             if !ids.isEmpty {
                 onAction(.visibleRows(ids))
@@ -204,7 +209,7 @@ public struct SectionBrowseScreen: View {
     }
 
     private var status: EmptyStateView? {
-        if let loadError = state.loadError, state.rows.allSatisfy(\.shows.isEmpty) {
+        if let loadError = state.loadError, state.rows.allSatisfy({ $0.shows.isEmpty && !$0.isLoading }) {
             return EmptyStateView(
                 systemName: "exclamationmark.triangle",
                 title: loadError,

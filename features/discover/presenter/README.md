@@ -211,6 +211,10 @@ graph TB
     direction TB
     :features:season-details:nav[nav]:::multiplatform
   end
+  subgraph :features:section-browse
+    direction TB
+    :features:section-browse:nav[nav]:::multiplatform
+  end
   subgraph :features:show-details
     direction TB
     :features:show-details:nav[nav]:::multiplatform
@@ -379,6 +383,7 @@ graph TB
   :features:discover:presenter -.-> :features:progress:nav
   :features:discover:presenter -.-> :features:search:nav
   :features:discover:presenter -.-> :features:season-details:nav
+  :features:discover:presenter -.-> :features:section-browse:nav
   :features:discover:presenter -.-> :features:show-details:nav
   :features:discover:presenter --> :i18n:api
   :features:discover:presenter --> :navigation:api
@@ -391,6 +396,7 @@ graph TB
   :features:progress:nav --> :navigation:api
   :features:search:nav --> :navigation:api
   :features:season-details:nav --> :navigation:api
+  :features:section-browse:nav --> :navigation:api
   :features:show-details:nav --> :navigation:api
   :i18n:api --> :i18n:generator
 

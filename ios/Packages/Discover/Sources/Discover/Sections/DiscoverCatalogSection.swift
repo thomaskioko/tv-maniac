@@ -34,9 +34,13 @@ struct DiscoverCatalogSection: View {
             popularVisible: state.popularVisible,
             topRatedVisible: state.topRatedVisible,
             trendingCardTag: { DiscoverTestTags.shared.showCard(rowKey: DiscoverTestTags.shared.ROW_KEY_TRENDING, traktId: $0) },
+            trendingMoreTag: DiscoverTestTags.shared.moreButton(rowKey: DiscoverTestTags.shared.ROW_KEY_TRENDING),
             upcomingCardTag: { DiscoverTestTags.shared.showCard(rowKey: DiscoverTestTags.shared.ROW_KEY_UPCOMING, traktId: $0) },
+            upcomingMoreTag: DiscoverTestTags.shared.moreButton(rowKey: DiscoverTestTags.shared.ROW_KEY_UPCOMING),
             popularCardTag: { DiscoverTestTags.shared.showCard(rowKey: DiscoverTestTags.shared.ROW_KEY_POPULAR, traktId: $0) },
+            popularMoreTag: DiscoverTestTags.shared.moreButton(rowKey: DiscoverTestTags.shared.ROW_KEY_POPULAR),
             topRatedCardTag: { DiscoverTestTags.shared.showCard(rowKey: DiscoverTestTags.shared.ROW_KEY_TOP_RATED, traktId: $0) },
+            topRatedMoreTag: DiscoverTestTags.shared.moreButton(rowKey: DiscoverTestTags.shared.ROW_KEY_TOP_RATED),
             onShowClicked: { id in
                 presenter.dispatch(action: CatalogShowClicked(showId: id))
             },
