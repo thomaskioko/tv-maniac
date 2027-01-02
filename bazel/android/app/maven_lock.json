@@ -2271,7 +2271,7 @@
     "group": "io.github.thomaskioko.gradle.plugins",
     "module": "codegen-annotations-jvm",
     "sha256": "4526e671d802faa36f569fde7a00cfdfe48d43b92bfdc1122bbc0f3e964303a2",
-    "version": "0.9.1"
+    "version": "0.9.2"
   },
   {
     "deps": [
@@ -2281,7 +2281,7 @@
     "group": "io.github.thomaskioko.gradle.plugins",
     "module": "codegen-featureflag-annotations-jvm",
     "sha256": "5d2bc3649f51cf4ee68787acded6790e255b0bf8b8bbbf19ca773c670717cdcd",
-    "version": "0.9.1"
+    "version": "0.9.2"
   },
   {
     "deps": [
@@ -2808,6 +2808,6 @@
     "metadata": true,
     "module": "codegen-featureflag-annotations",
     "sha256": "72bf46cad4e664315f7c3fe456414527097fa22128941112cc1d60f37a32a691",
-    "version": "0.9.1"
+    "version": "0.9.2"
   }
 ]

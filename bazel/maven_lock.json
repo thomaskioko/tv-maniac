@@ -315,20 +315,20 @@
    "sha256": "57928d6e5a6edeb2abd3770a8f95ba44dce45f3b23b7a9dc2b309c581552a78b",
    "url": "https://repo1.maven.org/maven2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar"
   },
-  "com.google.devtools.ksp:symbol-processing-aa-embeddable:2.3.15:symbol-processing-aa-embeddable-2.3.15.jar": {
-   "file": "symbol-processing-aa-embeddable-2.3.15.jar",
-   "sha256": "3136b474bce369e8ce582850ba1564f4bb69be7e484f84f6edf22f93c9fe6b6c",
-   "url": "https://repo1.maven.org/maven2/com/google/devtools/ksp/symbol-processing-aa-embeddable/2.3.15/symbol-processing-aa-embeddable-2.3.15.jar"
+  "com.google.devtools.ksp:symbol-processing-aa-embeddable:2.3.16:symbol-processing-aa-embeddable-2.3.16.jar": {
+   "file": "symbol-processing-aa-embeddable-2.3.16.jar",
+   "sha256": "a06c9852c4bff8ffcc43532d0e8f2e77f4dea3b2a038eab36411e1ab867dfb2e",
+   "url": "https://repo1.maven.org/maven2/com/google/devtools/ksp/symbol-processing-aa-embeddable/2.3.16/symbol-processing-aa-embeddable-2.3.16.jar"
   },
-  "com.google.devtools.ksp:symbol-processing-api:2.3.15:symbol-processing-api-2.3.15.jar": {
-   "file": "symbol-processing-api-2.3.15.jar",
-   "sha256": "e163d606d942a37347c1dd9a9ccc65e6aeedbbc3de52c19e2cd93a394b94ca02",
-   "url": "https://repo1.maven.org/maven2/com/google/devtools/ksp/symbol-processing-api/2.3.15/symbol-processing-api-2.3.15.jar"
+  "com.google.devtools.ksp:symbol-processing-api:2.3.16:symbol-processing-api-2.3.16.jar": {
+   "file": "symbol-processing-api-2.3.16.jar",
+   "sha256": "ea63d2eb7469451adc34369c8742ca79b91fc0f61395c39429ef914a6401dc41",
+   "url": "https://repo1.maven.org/maven2/com/google/devtools/ksp/symbol-processing-api/2.3.16/symbol-processing-api-2.3.16.jar"
   },
-  "com.google.devtools.ksp:symbol-processing-common-deps:2.3.15:symbol-processing-common-deps-2.3.15.jar": {
-   "file": "symbol-processing-common-deps-2.3.15.jar",
+  "com.google.devtools.ksp:symbol-processing-common-deps:2.3.16:symbol-processing-common-deps-2.3.16.jar": {
+   "file": "symbol-processing-common-deps-2.3.16.jar",
    "sha256": "ed4cdfa6a9f0f4bbcc83e9c2e1156472118ad2caee095464fab3b2fbdf351f87",
-   "url": "https://repo1.maven.org/maven2/com/google/devtools/ksp/symbol-processing-common-deps/2.3.15/symbol-processing-common-deps-2.3.15.jar"
+   "url": "https://repo1.maven.org/maven2/com/google/devtools/ksp/symbol-processing-common-deps/2.3.16/symbol-processing-common-deps-2.3.16.jar"
   },
   "com.google.errorprone:error_prone_annotations:2.27.0:error_prone_annotations-2.27.0.jar": {
    "file": "error_prone_annotations-2.27.0.jar",
@@ -375,15 +375,15 @@
    "sha256": "df0e49f0e659f952b8be4958517f2eda3d3c358c55f401b9ff99db74a9c668e3",
    "url": "https://repo1.maven.org/maven2/com/squareup/okio/okio-iossimulatorarm64/3.17.0/okio-iossimulatorarm64-3.17.0.klib"
   },
-  "com.squareup:kotlinpoet-jvm:2.4.0:kotlinpoet-jvm-2.4.0.jar": {
-   "file": "kotlinpoet-jvm-2.4.0.jar",
-   "sha256": "e953c425aa2887b54dfa29b474915f7a50bf9f5d8cd243209dc9a039a8ab3af0",
-   "url": "https://repo1.maven.org/maven2/com/squareup/kotlinpoet-jvm/2.4.0/kotlinpoet-jvm-2.4.0.jar"
+  "com.squareup:kotlinpoet-jvm:2.5.0:kotlinpoet-jvm-2.5.0.jar": {
+   "file": "kotlinpoet-jvm-2.5.0.jar",
+   "sha256": "a259863e8ac8aaf18f6151a6aaebe9bcffe0ef4aa65aeff3f9ddc4eeafc6c0dc",
+   "url": "https://repo1.maven.org/maven2/com/squareup/kotlinpoet-jvm/2.5.0/kotlinpoet-jvm-2.5.0.jar"
   },
-  "com.squareup:kotlinpoet-ksp:2.4.0:kotlinpoet-ksp-2.4.0.jar": {
-   "file": "kotlinpoet-ksp-2.4.0.jar",
-   "sha256": "e0d616e024d0afe39137b941f472800c144f9ae7502d862bb2d147a074b36989",
-   "url": "https://repo1.maven.org/maven2/com/squareup/kotlinpoet-ksp/2.4.0/kotlinpoet-ksp-2.4.0.jar"
+  "com.squareup:kotlinpoet-ksp:2.5.0:kotlinpoet-ksp-2.5.0.jar": {
+   "file": "kotlinpoet-ksp-2.5.0.jar",
+   "sha256": "a54448786a1e5e24e44c72bd718d329fbc1cf3212135a43b994685c10fab014a",
+   "url": "https://repo1.maven.org/maven2/com/squareup/kotlinpoet-ksp/2.5.0/kotlinpoet-ksp-2.5.0.jar"
   },
   "commons-codec:commons-codec:1.15:commons-codec-1.15.jar": {
    "file": "commons-codec-1.15.jar",
@@ -435,35 +435,35 @@
    "sha256": "8d08eccde46efbb40be0b4e40c15c8995475458c409e2b4b060a4c4c43808b58",
    "url": "https://repo1.maven.org/maven2/dev/zacsweers/metro/runtime-iossimulatorarm64/1.6.1/runtime-iossimulatorarm64-1.6.1.klib"
   },
-  "io.github.thomaskioko.gradle.plugins:codegen-annotations-iosarm64:0.9.1:annotations-iosArm64Main-0.9.1.klib": {
-   "file": "annotations-iosArm64Main-0.9.1.klib",
+  "io.github.thomaskioko.gradle.plugins:codegen-annotations-iosarm64:0.9.2:annotations-iosArm64Main-0.9.2.klib": {
+   "file": "annotations-iosArm64Main-0.9.2.klib",
    "sha256": "0bca1454aec475162f134930322ab67e3594cbea9bad11cd3adbf81c90d8203f",
-   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-annotations-iosarm64/0.9.1/codegen-annotations-iosarm64-0.9.1.klib"
+   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-annotations-iosarm64/0.9.2/codegen-annotations-iosarm64-0.9.2.klib"
   },
-  "io.github.thomaskioko.gradle.plugins:codegen-annotations-iossimulatorarm64:0.9.1:annotations-iosSimulatorArm64Main-0.9.1.klib": {
-   "file": "annotations-iosSimulatorArm64Main-0.9.1.klib",
+  "io.github.thomaskioko.gradle.plugins:codegen-annotations-iossimulatorarm64:0.9.2:annotations-iosSimulatorArm64Main-0.9.2.klib": {
+   "file": "annotations-iosSimulatorArm64Main-0.9.2.klib",
    "sha256": "7ebf50871ee9f9b2984ff2acc054052dfc39c5498127ceae97d66d82e807a48c",
-   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-annotations-iossimulatorarm64/0.9.1/codegen-annotations-iossimulatorarm64-0.9.1.klib"
+   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-annotations-iossimulatorarm64/0.9.2/codegen-annotations-iossimulatorarm64-0.9.2.klib"
   },
-  "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations-iosarm64:0.9.1:featureflag-annotations-iosArm64Main-0.9.1.klib": {
-   "file": "featureflag-annotations-iosArm64Main-0.9.1.klib",
+  "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations-iosarm64:0.9.2:featureflag-annotations-iosArm64Main-0.9.2.klib": {
+   "file": "featureflag-annotations-iosArm64Main-0.9.2.klib",
    "sha256": "9f98fc4bae2050d08e6b941010551ccdc90d80789a5b1af22da6e4a3028581d7",
-   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-featureflag-annotations-iosarm64/0.9.1/codegen-featureflag-annotations-iosarm64-0.9.1.klib"
+   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-featureflag-annotations-iosarm64/0.9.2/codegen-featureflag-annotations-iosarm64-0.9.2.klib"
   },
-  "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations-iossimulatorarm64:0.9.1:featureflag-annotations-iosSimulatorArm64Main-0.9.1.klib": {
-   "file": "featureflag-annotations-iosSimulatorArm64Main-0.9.1.klib",
+  "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations-iossimulatorarm64:0.9.2:featureflag-annotations-iosSimulatorArm64Main-0.9.2.klib": {
+   "file": "featureflag-annotations-iosSimulatorArm64Main-0.9.2.klib",
    "sha256": "04c32f75b061523f12b72d7fff63dbc9db2f68ca138f9057f06939a5385857b8",
-   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-featureflag-annotations-iossimulatorarm64/0.9.1/codegen-featureflag-annotations-iossimulatorarm64-0.9.1.klib"
+   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-featureflag-annotations-iossimulatorarm64/0.9.2/codegen-featureflag-annotations-iossimulatorarm64-0.9.2.klib"
   },
-  "io.github.thomaskioko.gradle.plugins:codegen-featureflag-processor:0.9.1:codegen-featureflag-processor-0.9.1.jar": {
-   "file": "codegen-featureflag-processor-0.9.1.jar",
+  "io.github.thomaskioko.gradle.plugins:codegen-featureflag-processor:0.9.2:codegen-featureflag-processor-0.9.2.jar": {
+   "file": "codegen-featureflag-processor-0.9.2.jar",
    "sha256": "1f00f785ab90e8f5ddb9c16e084f1182d1ec067c5d4cabbfd4d4f79cff556bf6",
-   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-featureflag-processor/0.9.1/codegen-featureflag-processor-0.9.1.jar"
+   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-featureflag-processor/0.9.2/codegen-featureflag-processor-0.9.2.jar"
   },
-  "io.github.thomaskioko.gradle.plugins:codegen-processor:0.9.1:codegen-processor-0.9.1.jar": {
-   "file": "codegen-processor-0.9.1.jar",
+  "io.github.thomaskioko.gradle.plugins:codegen-processor:0.9.2:codegen-processor-0.9.2.jar": {
+   "file": "codegen-processor-0.9.2.jar",
    "sha256": "1321ea791a93f38344057102774cbddd4386411639d48e969b96ec9ff9d29408",
-   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-processor/0.9.1/codegen-processor-0.9.1.jar"
+   "url": "https://repo1.maven.org/maven2/io/github/thomaskioko/gradle/plugins/codegen-processor/0.9.2/codegen-processor-0.9.2.jar"
   },
   "io.ktor:ktor-client-auth-iosarm64:3.5.2:ktor-client-auth-iosArm64Main-3.5.2.klib": {
    "file": "ktor-client-auth-iosArm64Main-3.5.2.klib",
@@ -775,10 +775,10 @@
    "sha256": "9200d16967b221aaf6014e4eb0257316798a47bb2816723d3d9c646853d72e13",
    "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-native-utils/2.3.10/kotlin-native-utils-2.3.10.jar"
   },
-  "org.jetbrains.kotlin:kotlin-reflect:2.4.20:kotlin-reflect-2.4.20.jar": {
-   "file": "kotlin-reflect-2.4.20.jar",
-   "sha256": "b4aac2a4686ffdc110602ce153e4a90ffd7f37fa86fcca9d3b3aa39c08f8c2fc",
-   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-reflect/2.4.20/kotlin-reflect-2.4.20.jar"
+  "org.jetbrains.kotlin:kotlin-reflect:2.5.0:kotlin-reflect-2.5.0.jar": {
+   "file": "kotlin-reflect-2.5.0.jar",
+   "sha256": "ab765c9368e133d98b6de21f90c629248733b1a844147d0631321e4a79d8ca75",
+   "url": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-reflect/2.5.0/kotlin-reflect-2.5.0.jar"
   },
   "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.5.0:kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar": {
    "file": "kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar",
@@ -991,7 +991,7 @@
    "url": "https://repo1.maven.org/maven2/org/mobilenativefoundation/store/store5-iossimulatorarm64/5.1.0-beta01/store5-iossimulatorarm64-5.1.0-beta01.klib"
   }
  },
- "inputs_sha256": "8d9ed2f37c7b62a1c4d3b182497a6238e553864d5fc0efa94e18a629dbda36e0",
+ "inputs_sha256": "0418d4f2bbc64c33b8e59ad5a39170ecdb0191acf541dc98fa6630870af527aa",
  "platforms": {
   "ios_arm64": {
    "androidx.annotation:annotation": {
@@ -1568,17 +1568,17 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "0.9.1"
+    "version": "0.9.2"
    },
    "io.github.thomaskioko.gradle.plugins:codegen-annotations-iosarm64": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "io.github.thomaskioko.gradle.plugins:codegen-annotations-iosarm64:0.9.1:annotations-iosArm64Main-0.9.1.klib"
+     "io.github.thomaskioko.gradle.plugins:codegen-annotations-iosarm64:0.9.2:annotations-iosArm64Main-0.9.2.klib"
     ],
     "runtime_deps": [],
-    "version": "0.9.1"
+    "version": "0.9.2"
    },
    "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations": {
     "deps": [
@@ -1586,17 +1586,17 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "0.9.1"
+    "version": "0.9.2"
    },
    "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations-iosarm64": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations-iosarm64:0.9.1:featureflag-annotations-iosArm64Main-0.9.1.klib"
+     "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations-iosarm64:0.9.2:featureflag-annotations-iosArm64Main-0.9.2.klib"
     ],
     "runtime_deps": [],
-    "version": "0.9.1"
+    "version": "0.9.2"
    },
    "io.ktor:ktor-client-auth": {
     "deps": [
@@ -2881,17 +2881,17 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "0.9.1"
+    "version": "0.9.2"
    },
    "io.github.thomaskioko.gradle.plugins:codegen-annotations-iossimulatorarm64": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "io.github.thomaskioko.gradle.plugins:codegen-annotations-iossimulatorarm64:0.9.1:annotations-iosSimulatorArm64Main-0.9.1.klib"
+     "io.github.thomaskioko.gradle.plugins:codegen-annotations-iossimulatorarm64:0.9.2:annotations-iosSimulatorArm64Main-0.9.2.klib"
     ],
     "runtime_deps": [],
-    "version": "0.9.1"
+    "version": "0.9.2"
    },
    "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations": {
     "deps": [
@@ -2899,17 +2899,17 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "0.9.1"
+    "version": "0.9.2"
    },
    "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations-iossimulatorarm64": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations-iossimulatorarm64:0.9.1:featureflag-annotations-iosSimulatorArm64Main-0.9.1.klib"
+     "io.github.thomaskioko.gradle.plugins:codegen-featureflag-annotations-iossimulatorarm64:0.9.2:featureflag-annotations-iosSimulatorArm64Main-0.9.2.klib"
     ],
     "runtime_deps": [],
-    "version": "0.9.1"
+    "version": "0.9.2"
    },
    "io.ktor:ktor-client-auth": {
     "deps": [
@@ -3769,30 +3769,30 @@
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "com.google.devtools.ksp:symbol-processing-aa-embeddable:2.3.15:symbol-processing-aa-embeddable-2.3.15.jar"
+     "com.google.devtools.ksp:symbol-processing-aa-embeddable:2.3.16:symbol-processing-aa-embeddable-2.3.16.jar"
     ],
     "runtime_deps": [],
-    "version": "2.3.15"
+    "version": "2.3.16"
    },
    "com.google.devtools.ksp:symbol-processing-api": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "com.google.devtools.ksp:symbol-processing-api:2.3.15:symbol-processing-api-2.3.15.jar"
+     "com.google.devtools.ksp:symbol-processing-api:2.3.16:symbol-processing-api-2.3.16.jar"
     ],
     "runtime_deps": [],
-    "version": "2.3.15"
+    "version": "2.3.16"
    },
    "com.google.devtools.ksp:symbol-processing-common-deps": {
     "deps": [
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "com.google.devtools.ksp:symbol-processing-common-deps:2.3.15:symbol-processing-common-deps-2.3.15.jar"
+     "com.google.devtools.ksp:symbol-processing-common-deps:2.3.16:symbol-processing-common-deps-2.3.16.jar"
     ],
     "runtime_deps": [],
-    "version": "2.3.15"
+    "version": "2.3.16"
    },
    "com.google.errorprone:error_prone_annotations": {
     "deps": [],
@@ -3808,7 +3808,7 @@
     ],
     "files": [],
     "runtime_deps": [],
-    "version": "2.4.0"
+    "version": "2.5.0"
    },
    "com.squareup:kotlinpoet-jvm": {
     "deps": [
@@ -3816,10 +3816,10 @@
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "com.squareup:kotlinpoet-jvm:2.4.0:kotlinpoet-jvm-2.4.0.jar"
+     "com.squareup:kotlinpoet-jvm:2.5.0:kotlinpoet-jvm-2.5.0.jar"
     ],
     "runtime_deps": [],
-    "version": "2.4.0"
+    "version": "2.5.0"
    },
    "com.squareup:kotlinpoet-ksp": {
     "deps": [
@@ -3827,10 +3827,10 @@
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "com.squareup:kotlinpoet-ksp:2.4.0:kotlinpoet-ksp-2.4.0.jar"
+     "com.squareup:kotlinpoet-ksp:2.5.0:kotlinpoet-ksp-2.5.0.jar"
     ],
     "runtime_deps": [],
-    "version": "2.4.0"
+    "version": "2.5.0"
    },
    "commons-codec:commons-codec": {
     "deps": [],
@@ -3862,10 +3862,10 @@
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "io.github.thomaskioko.gradle.plugins:codegen-featureflag-processor:0.9.1:codegen-featureflag-processor-0.9.1.jar"
+     "io.github.thomaskioko.gradle.plugins:codegen-featureflag-processor:0.9.2:codegen-featureflag-processor-0.9.2.jar"
     ],
     "runtime_deps": [],
-    "version": "0.9.1"
+    "version": "0.9.2"
    },
    "io.github.thomaskioko.gradle.plugins:codegen-processor": {
     "deps": [
@@ -3875,10 +3875,10 @@
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "io.github.thomaskioko.gradle.plugins:codegen-processor:0.9.1:codegen-processor-0.9.1.jar"
+     "io.github.thomaskioko.gradle.plugins:codegen-processor:0.9.2:codegen-processor-0.9.2.jar"
     ],
     "runtime_deps": [],
-    "version": "0.9.1"
+    "version": "0.9.2"
    },
    "org.apache.commons:commons-lang3": {
     "deps": [],
@@ -4056,10 +4056,10 @@
      "org.jetbrains.kotlin:kotlin-stdlib"
     ],
     "files": [
-     "org.jetbrains.kotlin:kotlin-reflect:2.4.20:kotlin-reflect-2.4.20.jar"
+     "org.jetbrains.kotlin:kotlin-reflect:2.5.0:kotlin-reflect-2.5.0.jar"
     ],
     "runtime_deps": [],
-    "version": "2.4.20"
+    "version": "2.5.0"
    },
    "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable": {
     "deps": [],
