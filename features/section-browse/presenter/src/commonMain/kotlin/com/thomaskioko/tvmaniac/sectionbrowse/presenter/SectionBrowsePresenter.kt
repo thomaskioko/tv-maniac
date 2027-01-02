@@ -140,7 +140,7 @@ public class SectionBrowsePresenter internal constructor(
             is SectionShowClicked -> navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
             SectionBackClicked -> navigator.navigateBack()
             RefreshSection -> refreshRows()
-            RetrySection -> if (genresLoad.value != SectionRowLoad.Loading) loadGenres()
+            RetrySection -> retryPage()
             is SectionMessageShown -> messages.clearMessagesLike(action.id, state.value.message)
         }
     }
@@ -167,6 +167,13 @@ public class SectionBrowsePresenter internal constructor(
                     .filterIndexed { index, row -> row.key.id in ids || (lastVisible >= 0 && index == lastVisible + 1) }
                     .forEach { loadRowOnce(it.key) }
             }
+        }
+    }
+
+    private fun retryPage() {
+        if (genresLoad.value != SectionRowLoad.Loading) loadGenres()
+        coroutineScope.launch {
+            latestRows().filter { rowLoads.value[it.key.id] is SectionRowLoad.Failed }.forEach { loadRow(it.key) }
         }
     }
 

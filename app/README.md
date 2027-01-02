@@ -485,6 +485,7 @@ graph TB
     direction TB
     :features:section-browse:nav[nav]:::multiplatform
     :features:section-browse:presenter[presenter]:::multiplatform
+    :features:section-browse:ui[ui]:::android-library
   end
   subgraph :features:settings
     direction TB
@@ -802,6 +803,7 @@ graph TB
   :app -.-> :features:season-details:ui
   :app -.-> :features:section-browse:nav
   :app -.-> :features:section-browse:presenter
+  :app -.-> :features:section-browse:ui
   :app -.-> :features:settings:nav
   :app -.-> :features:settings:presenter
   :app -.-> :features:settings:ui
@@ -1991,6 +1993,14 @@ graph TB
   :features:section-browse:presenter -.-> :features:show-details:nav
   :features:section-browse:presenter --> :i18n:api
   :features:section-browse:presenter --> :navigation:api
+  :features:section-browse:ui -.-> :android-designsystem
+  :features:section-browse:ui --> :core:base
+  :features:section-browse:ui -.-> :core:test-tags
+  :features:section-browse:ui -.-> :core:view
+  :features:section-browse:ui --> :features:section-browse:presenter
+  :features:section-browse:ui -.-> :i18n:generator
+  :features:section-browse:ui --> :navigation:api
+  :features:section-browse:ui --> :navigation:ui
   :features:settings:nav --> :navigation:api
   :features:settings:presenter --> :core:appconfig:api
   :features:settings:presenter --> :core:base

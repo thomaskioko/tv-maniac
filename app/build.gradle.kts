@@ -81,6 +81,7 @@ dependencies {
     implementation(projects.features.myShows.ui)
     implementation(projects.features.onboarding.ui)
     implementation(projects.features.genreShows.ui)
+    implementation(projects.features.sectionBrowse.ui)
     implementation(projects.features.moreShows.ui)
     implementation(projects.features.lists.ui)
     implementation(projects.features.profile.ui)
