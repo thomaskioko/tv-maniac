@@ -4,3 +4,9 @@ filegroup(
     srcs = glob(["kotlin/**/*.kt"]),
     visibility = ["//bazel/android/app:__pkg__"],
 )
+
+filegroup(
+    name = "resources",
+    srcs = glob(["res/**"]),
+    visibility = ["//bazel/android/app:__pkg__"],
+)

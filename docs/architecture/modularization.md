@@ -69,6 +69,7 @@ graph TD
 | Data infrastructure | `data/database`, `data/datastore`, `data/request-manager` | Persistence and cache validation. |
 | Network | `api/*` | Ktor clients and authentication. |
 | Localization | `i18n/*` | Resources and the generated [`Localizer`](glossary.md#localizer). |
+| Design system | `:design-tokens`, `:android-designsystem` | The design values, and the Compose themes and components built on them. |
 | Core | `core/*` | Utilities, design system base, and test scaffolding. |
 
 ## Dependency Rules
@@ -103,7 +104,7 @@ A single Kotlin Multiplatform module under `domain/{name}/` containing interacto
 
 ### Design tokens module
 
-`design-tokens` holds the theme colors of both apps in `tokens.json`. The [design tokens plugin](https://thomaskioko.github.io/app-gradle-plugins/plugins/design-tokens/) writes them as Kotlin in this module and as Swift in the `Generated` folder of `ios/Packages/DesignSystem`. `android-designsystem` and `DesignSystem` turn the plain values into Compose and SwiftUI colors, so a feature never reads them directly.
+`design-tokens` holds the theme colors of both apps and the Android splash screen colors in `tokens.json`. The [design tokens plugin](https://thomaskioko.github.io/app-gradle-plugins/plugins/design-tokens/) writes them as Kotlin in this module and as Swift in the `Generated` folder of `ios/Packages/DesignSystem`. `android-designsystem` and `DesignSystem` turn the plain values into Compose and SwiftUI colors, so a feature never reads them directly.
 
 To change a color, edit `tokens.json`, run the task, and commit the JSON file with the generated files. CI fails when they do not match.
 

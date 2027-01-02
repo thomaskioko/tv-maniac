@@ -3872,6 +3872,7 @@ kmp_library(
     conventions = _CONVENTIONS,
     android = android_options(
         namespace = "com.thomaskioko.tvmaniac.design.tokens",
+        resource_files = ["//design-tokens/src/main:resources"],
     ),
     extra_srcs = {
         "androidMain": ["//design-tokens/src/main:androidMain"],
