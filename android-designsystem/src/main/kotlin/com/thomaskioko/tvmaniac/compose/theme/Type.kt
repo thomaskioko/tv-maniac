@@ -8,6 +8,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.thomaskioko.tvmaniac.android.designsystem.R
+import com.thomaskioko.tvmaniac.design.tokens.TypographyToken
+import com.thomaskioko.tvmaniac.design.tokens.TypographyTokens
 
 internal fun workSansFontFamily() = FontFamily(
     Font(R.font.work_sans_thin, weight = FontWeight.W100),
@@ -21,109 +23,27 @@ internal fun workSansFontFamily() = FontFamily(
 
 @Composable
 internal fun tvManiacTypography() = Typography(
-    displayLarge = TextStyle(
-        fontFamily = workSansFontFamily(),
-        fontWeight = FontWeight.Medium,
-        fontSize = 57.sp,
-        lineHeight = 64.sp,
-        letterSpacing = (-0.25).sp,
-    ),
-    displayMedium = TextStyle(
-        fontFamily = workSansFontFamily(),
-        fontWeight = FontWeight.Medium,
-        fontSize = 45.sp,
-        lineHeight = 52.sp,
-        letterSpacing = 0.sp,
-    ),
-    displaySmall = TextStyle(
-        fontFamily = workSansFontFamily(),
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 36.sp,
-        lineHeight = 44.sp,
-        letterSpacing = 0.sp,
-    ),
-    headlineLarge = TextStyle(
-        fontFamily = workSansFontFamily(),
-        fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        lineHeight = 40.sp,
-        letterSpacing = 0.sp,
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = workSansFontFamily(),
-        fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        lineHeight = 36.sp,
-        letterSpacing = 0.sp,
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = workSansFontFamily(),
-        fontWeight = FontWeight.Bold,
-        fontSize = 24.sp,
-        lineHeight = 32.sp,
-        letterSpacing = 0.sp,
-    ),
-    titleLarge = TextStyle(
-        fontFamily = workSansFontFamily(),
-        fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp,
-    ),
-    titleMedium = TextStyle(
-        fontFamily = workSansFontFamily(),
-        fontWeight = FontWeight.Bold,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.15.sp,
-    ),
-    titleSmall = TextStyle(
-        fontFamily = workSansFontFamily(),
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.1.sp,
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = workSansFontFamily(),
-        fontWeight = FontWeight.Medium,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.15.sp,
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = workSansFontFamily(),
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.25.sp,
-    ),
-    bodySmall = TextStyle(
-        fontFamily = workSansFontFamily(),
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.4.sp,
-    ),
-    labelLarge = TextStyle(
-        fontFamily = workSansFontFamily(),
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.1.sp,
-    ),
-    labelMedium = TextStyle(
-        fontFamily = workSansFontFamily(),
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp,
-    ),
-    labelSmall = TextStyle(
-        fontFamily = workSansFontFamily(),
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp,
-    ),
+    displayLarge = TypographyTokens.displayLarge.toTextStyle(),
+    displayMedium = TypographyTokens.displayMedium.toTextStyle(),
+    displaySmall = TypographyTokens.displaySmall.toTextStyle(),
+    headlineLarge = TypographyTokens.headlineLarge.toTextStyle(),
+    headlineMedium = TypographyTokens.headlineMedium.toTextStyle(),
+    headlineSmall = TypographyTokens.headlineSmall.toTextStyle(),
+    titleLarge = TypographyTokens.titleLarge.toTextStyle(),
+    titleMedium = TypographyTokens.titleMedium.toTextStyle(),
+    titleSmall = TypographyTokens.titleSmall.toTextStyle(),
+    bodyLarge = TypographyTokens.bodyLarge.toTextStyle(),
+    bodyMedium = TypographyTokens.bodyMedium.toTextStyle(),
+    bodySmall = TypographyTokens.bodySmall.toTextStyle(),
+    labelLarge = TypographyTokens.labelLarge.toTextStyle(),
+    labelMedium = TypographyTokens.labelMedium.toTextStyle(),
+    labelSmall = TypographyTokens.labelSmall.toTextStyle(),
+)
+
+private fun TypographyToken.toTextStyle(): TextStyle = TextStyle(
+    fontFamily = workSansFontFamily(),
+    fontWeight = FontWeight(fontWeight),
+    fontSize = fontSize.sp,
+    lineHeight = lineHeight.sp,
+    letterSpacing = letterSpacing.sp,
 )

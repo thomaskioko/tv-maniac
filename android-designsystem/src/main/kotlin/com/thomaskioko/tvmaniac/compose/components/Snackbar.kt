@@ -51,6 +51,8 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacMotion
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.design.tokens.ColorTokens
 import com.thomaskioko.tvmaniac.i18n.MR
@@ -136,11 +138,11 @@ public fun TvManiacSnackBarHost(
             visible = visible,
             modifier = Modifier.align(alignment),
             enter = slideInVertically(
-                animationSpec = tween(durationMillis = 300),
+                animationSpec = tween(durationMillis = TvManiacMotion.slowMillis),
                 initialOffsetY = { -it },
             ),
             exit = slideOutVertically(
-                animationSpec = tween(durationMillis = 300),
+                animationSpec = tween(durationMillis = TvManiacMotion.slowMillis),
                 targetOffsetY = { -it },
             ),
         ) {
@@ -215,7 +217,7 @@ internal fun TvManiacSnackBar(
     ) {
         if (loading) {
             CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(TvManiacIconSize.medium),
                 color = Color(ColorTokens.STATUS_CONTENT),
                 strokeWidth = 2.dp,
             )

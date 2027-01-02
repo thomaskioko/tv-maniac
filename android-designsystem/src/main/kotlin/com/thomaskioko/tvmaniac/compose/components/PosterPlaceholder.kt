@@ -24,6 +24,7 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 
@@ -37,7 +38,7 @@ public fun PosterPlaceholder(
     val brush = remember(placeholderColor) {
         Brush.verticalGradient(
             colors = listOf(
-                placeholderColor.copy(alpha = 0.8f),
+                placeholderColor.copy(alpha = TvManiacOpacity.strong),
                 placeholderColor,
             ),
         )
@@ -57,7 +58,7 @@ public fun PosterPlaceholder(
                 },
             imageVector = Icons.Outlined.Movie,
             contentDescription = title,
-            tint = TvManiacTheme.colorScheme.onScrim.copy(alpha = 0.8f),
+            tint = TvManiacTheme.colorScheme.onScrim.copy(alpha = TvManiacOpacity.strong),
         )
 
         title?.let {
@@ -72,7 +73,7 @@ public fun PosterPlaceholder(
                         width = Dimension.fillToConstraints
                     },
                 style = MaterialTheme.typography.bodyMedium,
-                color = TvManiacTheme.colorScheme.onScrim.copy(alpha = 0.8f),
+                color = TvManiacTheme.colorScheme.onScrim.copy(alpha = TvManiacOpacity.strong),
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

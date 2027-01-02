@@ -22,7 +22,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacControlSize
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
 
@@ -99,8 +101,8 @@ private fun SwitchRowIconChip(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.size(36.dp),
-        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f),
+        modifier = modifier.size(TvManiacControlSize.medium),
+        color = MaterialTheme.colorScheme.secondary.copy(alpha = TvManiacOpacity.subtle),
         shape = MaterialTheme.shapes.medium,
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -108,7 +110,7 @@ private fun SwitchRowIconChip(
                 imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(TvManiacIconSize.medium),
             )
         }
     }

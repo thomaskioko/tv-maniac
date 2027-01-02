@@ -14,13 +14,13 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.ImageType
 import com.thomaskioko.tvmaniac.compose.theme.Layout
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacElevation
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 
-private val PlaceholderIconSize = 24.dp
+private val PlaceholderIconSize = TvManiacIconSize.large
 
 @Composable
 public fun CompactShowRow(

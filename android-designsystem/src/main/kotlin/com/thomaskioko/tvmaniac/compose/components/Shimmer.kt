@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalInspectionMode
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 
 private const val SHIMMER_DURATION_MILLIS = 1200
 
@@ -29,7 +30,7 @@ private const val SHIMMER_DURATION_MILLIS = 1200
 @Composable
 public fun Modifier.shimmer(): Modifier {
     val animationsDisabled = LocalInspectionMode.current || rememberReduceMotionEnabled()
-    val baseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val baseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.faint)
     val highlightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f)
 
     if (animationsDisabled) {

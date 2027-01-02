@@ -26,9 +26,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacControlSize
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_expand_collapse
@@ -49,7 +50,7 @@ public fun SheetDragHandle(
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .height(56.dp)
+            .height(TvManiacControlSize.large)
             .background(Color.Transparent),
     ) {
         Row(
@@ -64,7 +65,7 @@ public fun SheetDragHandle(
                 tint = tint,
                 contentDescription = MR.strings.cd_expand_collapse.resolve(context),
                 modifier = Modifier
-                    .size(24.dp)
+                    .size(TvManiacIconSize.large)
                     .clickable { onClick() },
             )
 

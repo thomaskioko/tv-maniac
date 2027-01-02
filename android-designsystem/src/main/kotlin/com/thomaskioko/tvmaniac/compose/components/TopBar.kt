@@ -52,6 +52,7 @@ import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.extensions.iconButtonBackgroundScrim
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacElevation
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_back
@@ -318,7 +319,7 @@ internal fun RefreshCollapsableTopAppBar(
                 ) {
                     RefreshButton(
                         modifier = Modifier
-                            .size(20.dp)
+                            .size(TvManiacIconSize.medium)
                             .padding(TvManiacSpacing.xxxSmall),
                         isRefreshing = isRefreshing,
                         content = actionIcon ?: {},

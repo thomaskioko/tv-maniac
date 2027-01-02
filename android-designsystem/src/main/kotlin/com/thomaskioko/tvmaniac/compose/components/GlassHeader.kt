@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacMotion
 import com.thomaskioko.tvmaniac.design.tokens.ColorTokens
 
 public object GlassHeaderDefaults {
@@ -40,7 +41,7 @@ public object GlassHeaderDefaults {
     public val LogoBottom: Float = 0.76f
     public val LogoWidth: Float = 0.7f
     public val LogoHeightToHeaderWidth: Float = 0.25f
-    public val LogoFadeMillis: Int = 300
+    public val LogoFadeMillis: Int = TvManiacMotion.slowMillis
     public val ShadowRadius: Dp = 8.dp
     public val ShadowAlpha: Float = 0.45f
     public val TitleShadowAlpha: Float = 0.8f

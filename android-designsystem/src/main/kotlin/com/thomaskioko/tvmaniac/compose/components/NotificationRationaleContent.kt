@@ -30,6 +30,9 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacBorder
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacControlSize
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.notification_rationale_enable
@@ -138,9 +141,9 @@ private fun EpisodeDateSection() {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(TvManiacControlSize.large)
                     .border(
-                        width = 2.dp,
+                        width = TvManiacBorder.thick,
                         color = MaterialTheme.colorScheme.secondary,
                         shape = MaterialTheme.shapes.medium,
                     ),
@@ -183,7 +186,7 @@ private fun GradientDivider() {
                 Brush.horizontalGradient(
                     colors = listOf(
                         Color.Transparent,
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = TvManiacOpacity.light),
                         Color.Transparent,
                     ),
                 ),

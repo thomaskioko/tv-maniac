@@ -37,6 +37,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacBorder
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacMotion
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 
 @Composable
@@ -86,7 +90,7 @@ private fun SectionHeaderRow(
 ) {
     val rotation by animateFloatAsState(
         targetValue = if (collapsed) -180f else 0f,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = tween(durationMillis = TvManiacMotion.mediumMillis),
         label = "collapseRotation",
     )
 
@@ -123,7 +127,7 @@ private fun SectionHeaderRow(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = moreContentDescription,
                     tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(TvManiacIconSize.medium),
                 )
             }
         }
@@ -131,12 +135,12 @@ private fun SectionHeaderRow(
         Box(
             modifier = Modifier
                 .then(if (toggleTestTag != null) Modifier.testTag(toggleTestTag) else Modifier)
-                .size(24.dp)
+                .size(TvManiacIconSize.large)
                 .clip(CircleShape)
                 .clickable(onClick = onToggleCollapse)
                 .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    width = TvManiacBorder.regular,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = TvManiacOpacity.half),
                     shape = CircleShape,
                 ),
             contentAlignment = Alignment.Center,

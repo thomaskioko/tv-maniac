@@ -31,12 +31,13 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.thomaskioko.tvmaniac.compose.theme.LocalBackgroundTheme
 import com.thomaskioko.tvmaniac.compose.theme.LocalTvManiacColorScheme
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacMotion
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.core.theme.api.PageTint
 import com.thomaskioko.tvmaniac.core.theme.api.PageTintPicker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private const val TINT_FADE_MILLIS = 300
 private const val SAVED_TINTS = 32
 private const val SAMPLE_WIDTH = 48
 private const val SAMPLE_HEIGHT = 72
@@ -74,7 +75,7 @@ internal fun TintedPage(
     }
 
     val tint = tintKey?.let { savedTints[it] ?: loaded?.takeIf { (shown, _) -> shown.isDark == isDark }?.second }
-    val animationSpec = if (rememberReduceMotionEnabled()) snap<Color>() else tween(TINT_FADE_MILLIS)
+    val animationSpec = if (rememberReduceMotionEnabled()) snap<Color>() else tween(TvManiacMotion.slowMillis)
     val targetColors = remember(theme, tint) { (tint?.let(theme::tinted) ?: theme).pageColors() + theme.pillColors(tint) }
     val pageColors = key(isDark) {
         targetColors.map { animateColorAsState(targetValue = it, animationSpec = animationSpec, label = "pageTint").value }
@@ -139,7 +140,7 @@ private fun ColorScheme.tinted(tint: PageTint): ColorScheme {
 }
 
 private fun ColorScheme.pillColors(tint: PageTint?): List<Color> = listOf(
-    tint?.let { Color(it.pill) } ?: secondary.copy(alpha = 0.08f).compositeOver(background),
+    tint?.let { Color(it.pill) } ?: secondary.copy(alpha = TvManiacOpacity.faint).compositeOver(background),
     tint?.let { Color(it.onPill) } ?: secondary,
 )
 

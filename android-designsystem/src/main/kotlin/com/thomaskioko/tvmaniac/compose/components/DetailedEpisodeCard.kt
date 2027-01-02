@@ -56,7 +56,9 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.ImageDimens
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacBorder
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacElevation
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
@@ -376,14 +378,14 @@ private fun CardCheck(
                 Icon(
                     imageVector = Icons.Filled.Check,
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(TvManiacIconSize.small),
                     tint = TvManiacTheme.colorScheme.scrim,
                 )
             }
             else -> Box(
                 modifier = Modifier
                     .size(CHECK_SIZE)
-                    .border(2.dp, TvManiacTheme.colorScheme.onScrim, CircleShape),
+                    .border(TvManiacBorder.thick, TvManiacTheme.colorScheme.onScrim, CircleShape),
             )
         }
     }
@@ -398,7 +400,7 @@ private fun Score(rating: Double) {
         horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xxSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(imageVector = Icons.Filled.Star, contentDescription = null, modifier = Modifier.size(16.dp), tint = muted)
+        Icon(imageVector = Icons.Filled.Star, contentDescription = null, modifier = Modifier.size(TvManiacIconSize.small), tint = muted)
         Text(
             text = "%.1f".format(LocalConfiguration.current.locales[0], rating),
             style = MaterialTheme.typography.labelMedium,

@@ -45,6 +45,8 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.extensions.iconButtonBackgroundScrim
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacBorder
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
@@ -103,7 +105,7 @@ public fun FilledVerticalIconButton(
                     contentDescription = null,
                     tint = when {
                         enabled -> contentColor
-                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.subtle)
                     },
                 )
 
@@ -113,7 +115,7 @@ public fun FilledVerticalIconButton(
                     style = style,
                     color = when {
                         enabled -> contentColor
-                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.subtle)
                     },
                 )
             }
@@ -150,7 +152,7 @@ public fun FilledHorizontalIconButton(
                     contentDescription = null,
                     tint = when {
                         enabled -> MaterialTheme.colorScheme.onSecondary
-                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.subtle)
                     },
                 )
 
@@ -161,7 +163,7 @@ public fun FilledHorizontalIconButton(
                     style = style,
                     color = when {
                         enabled -> MaterialTheme.colorScheme.onSecondary
-                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.subtle)
                     },
                 )
             }
@@ -197,7 +199,7 @@ public fun FilledIconOnlyButton(
                 contentDescription = contentDescription,
                 tint = when {
                     enabled -> contentColor
-                    else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                    else -> MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.subtle)
                 },
             )
         },
@@ -262,7 +264,7 @@ public fun HorizontalOutlinedButton(
                     color = if (enabled) {
                         contentColor
                     } else {
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.subtle)
                     },
                     modifier = Modifier.padding(textPadding),
                 )
@@ -272,10 +274,10 @@ public fun HorizontalOutlinedButton(
             contentColor = MaterialTheme.colorScheme.onSecondary,
         ),
         border = BorderStroke(
-            width = 1.dp,
+            width = TvManiacBorder.regular,
             color = when {
                 enabled -> borderColor
-                else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                else -> MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.subtle)
             },
         ),
     )
@@ -308,7 +310,7 @@ public fun OutlinedVerticalIconButton(
                     style = MaterialTheme.typography.bodyMedium,
                     color = when {
                         enabled -> MaterialTheme.colorScheme.secondary
-                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.subtle)
                     },
                     modifier = Modifier.padding(top = TvManiacSpacing.xxxSmall),
                 )
@@ -318,10 +320,10 @@ public fun OutlinedVerticalIconButton(
             contentColor = MaterialTheme.colorScheme.onSecondary,
         ),
         border = BorderStroke(
-            width = 1.dp,
+            width = TvManiacBorder.regular,
             color = when {
                 enabled -> borderColor
-                else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                else -> MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.subtle)
             },
         ),
     )
@@ -356,10 +358,10 @@ public fun OutlinedVerticalIconButton(
             contentColor = MaterialTheme.colorScheme.onSecondary,
         ),
         border = BorderStroke(
-            width = 1.dp,
+            width = TvManiacBorder.regular,
             color = when {
                 enabled -> borderColor
-                else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                else -> MaterialTheme.colorScheme.onSurface.copy(alpha = TvManiacOpacity.subtle)
             },
         ),
     )
@@ -489,7 +491,7 @@ private fun TvManiacAlphaTextButtonPreview() {
             enabled = false,
             buttonColors = ButtonDefaults.buttonColors(
                 contentColor = MaterialTheme.colorScheme.onSecondary,
-                containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f),
+                containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = TvManiacOpacity.faint),
             ),
         ) {
             Text(
@@ -518,7 +520,7 @@ private fun TvManiacOutlinedButtonPreview() {
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(
                         MaterialTheme.colorScheme.secondary.copy(
-                            alpha = 0.8F,
+                            alpha = TvManiacOpacity.strong,
                         ),
                     ),
                 )

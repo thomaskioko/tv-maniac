@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 
 @Composable
@@ -43,12 +44,12 @@ public fun SheetActionItem(
         horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.medium),
     ) {
         Box(
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(TvManiacIconSize.large),
             contentAlignment = Alignment.Center,
         ) {
             if (showProgress) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(TvManiacIconSize.medium),
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -56,7 +57,7 @@ public fun SheetActionItem(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(TvManiacIconSize.large),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
                 )
             }

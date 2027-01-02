@@ -18,6 +18,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacControlSize
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
 import com.thomaskioko.tvmaniac.i18n.MR
@@ -38,7 +40,7 @@ public fun MarkWatchedButton(
     val haptics = LocalHapticFeedback.current
     Surface(
         modifier = modifier
-            .size(28.dp)
+            .size(TvManiacControlSize.small)
             .combinedClickable(
                 enabled = !isUpdating,
                 onClick = {
@@ -54,13 +56,13 @@ public fun MarkWatchedButton(
         Box(contentAlignment = Alignment.Center) {
             if (isUpdating) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(TvManiacIconSize.small),
                     strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.onPrimary,
                 )
             } else {
                 Icon(
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(TvManiacIconSize.small),
                     imageVector = Icons.Rounded.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,

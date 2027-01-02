@@ -35,6 +35,8 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.LocalLandscapeWidthScale
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacElevation
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
@@ -102,7 +104,7 @@ public fun PosterEpisodeCard(
                 Brush.verticalGradient(
                     listOf(
                         Color.Transparent,
-                        scrimColor.copy(alpha = 0.7f),
+                        scrimColor.copy(alpha = TvManiacOpacity.muted),
                     ),
                     startY = 0f,
                     endY = 400f,
@@ -131,7 +133,7 @@ public fun PosterEpisodeCard(
                 Text(
                     text = episodeNumber,
                     style = MaterialTheme.typography.labelLarge,
-                    color = TvManiacTheme.colorScheme.onScrim.copy(alpha = 0.8f),
+                    color = TvManiacTheme.colorScheme.onScrim.copy(alpha = TvManiacOpacity.strong),
                     maxLines = 1,
                 )
             }
@@ -148,7 +150,7 @@ public fun PosterEpisodeCard(
                     Icon(
                         imageVector = Icons.Filled.Check,
                         contentDescription = MR.strings.label_watched.resolve(LocalContext.current),
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(TvManiacIconSize.small),
                         tint = TvManiacTheme.colorScheme.scrim,
                     )
                 }

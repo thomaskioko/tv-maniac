@@ -24,8 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,6 +31,8 @@ import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacElevation
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacGradient
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import kotlinx.collections.immutable.ImmutableList
@@ -70,12 +70,7 @@ public fun ListCollageCard(
 
             val scrimColor = TvManiacTheme.colorScheme.scrim
             val scrim = remember(scrimColor) {
-                Brush.verticalGradient(
-                    listOf(
-                        Color.Transparent,
-                        scrimColor.copy(alpha = 0.85f),
-                    ),
-                )
+                TvManiacGradient.collage(scrimColor)
             }
             Box(
                 modifier = Modifier
@@ -100,7 +95,7 @@ public fun ListCollageCard(
                 Text(
                     text = itemCountLabel,
                     style = MaterialTheme.typography.bodySmall,
-                    color = TvManiacTheme.colorScheme.onScrim.copy(alpha = 0.85f),
+                    color = TvManiacTheme.colorScheme.onScrim.copy(alpha = TvManiacOpacity.heavy),
                     maxLines = 1,
                 )
             }
@@ -158,7 +153,7 @@ private fun CollagePlaceholder(modifier: Modifier = Modifier) {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.List,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = TvManiacOpacity.half),
             modifier = Modifier.size(40.dp),
         )
     }

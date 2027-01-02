@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.theme.ImageType
 import com.thomaskioko.tvmaniac.compose.theme.LocalPosterCornerRadius
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacElevation
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacIconSize
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
@@ -116,7 +117,7 @@ private fun LibraryOverlay(
             tint = TvManiacTheme.colorScheme.onScrim,
             modifier = Modifier
                 .padding(TvManiacSpacing.xSmall)
-                .size(20.dp),
+                .size(TvManiacIconSize.medium),
         )
     }
 }
