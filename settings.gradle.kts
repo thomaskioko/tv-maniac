@@ -74,6 +74,7 @@ develocity {
 
 include(
     ":android-designsystem",
+    ":design-tokens",
     ":features:calendar:ui",
     ":features:discover:ui",
     ":features:home:ui",

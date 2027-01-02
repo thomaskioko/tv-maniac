@@ -31,6 +31,7 @@ plugins {
     alias(libs.plugins.app.android) apply false
     alias(libs.plugins.app.application) apply false
     alias(libs.plugins.app.baseline.profile) apply false
+    alias(libs.plugins.app.design.tokens) apply false
     alias(libs.plugins.app.kmp) apply false
     alias(libs.plugins.app.nav) apply false
     alias(libs.plugins.app.presenter) apply false

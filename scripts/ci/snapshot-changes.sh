@@ -24,7 +24,7 @@ changed() {
 changed android \
   gradle/libs.versions.toml \
   ':(glob)features/*/ui/src/**' \
-  android-designsystem/src navigation/ui/src core/theme/api/src core/screenshot-tests/src \
+  android-designsystem/src design-tokens/src navigation/ui/src core/theme/api/src core/screenshot-tests/src \
   i18n/generator/src/commonMain/moko-resources i18n/generator/src/androidMain/kotlin \
   ':(glob)app/src/main/**/MainActivity.kt' ':(glob)app/src/*/res/**' \
   ':(glob,exclude)app/src/*/res/xml/**' ':(glob,exclude)**/BUILD.bazel'

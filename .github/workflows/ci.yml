@@ -793,6 +793,13 @@ jobs:
                     { git ls-files --error-unmatch -- "$file" > /dev/null && git diff --exit-code -- "$file"; } \
                       || { echo "::error::StringKeys.swift is not current. Run a build that generates the Moko strings and commit the file."; exit 1; }
 
+            -   name: Check Design Tokens
+                run: |
+                    bash scripts/ci/gradle.sh :design-tokens:generateDesignTokens
+                    changed=$(git status --porcelain -- design-tokens ios/Packages/DesignSystem/Sources/DesignSystem/Generated)
+                    [[ -z "$changed" ]] \
+                      || { echo "$changed"; echo "::error::The design token files are not current. Run ./gradlew :design-tokens:generateDesignTokens and commit the files."; exit 1; }
+
             -   name: Upload Test Reports
                 uses: actions/upload-artifact@v7
                 if: ${{ !cancelled() }}
