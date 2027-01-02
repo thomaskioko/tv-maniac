@@ -57,7 +57,7 @@ internal class CalendarEntryStateTest : BaseDatabaseTest() {
     fun `should list a saved episode on its day in each time zone given only the day is known`() = runTest(testDispatcher) {
         followShow()
         dateTimeProvider.setTimeZone(TimeZone.of("Pacific/Auckland"))
-        insertEntry(airDate = "2026-12-22T05:00:00Z", dayWithoutAirTime = AIR_DAY)
+        insertEntry(airDate = "2026-12-21T11:00:00Z", dayWithoutAirTime = AIR_DAY)
 
         listOf("America/Los_Angeles", "America/New_York", "Europe/Berlin", "Pacific/Auckland", "America/Los_Angeles").forEach { zoneId ->
             val timeZone = TimeZone.of(zoneId)
