@@ -4,23 +4,24 @@ import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.SyncError
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.toSyncError
-import com.thomaskioko.tvmaniac.data.upcomingshows.implementation.model.UpcomingParams
+import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingList
+import com.thomaskioko.tvmaniac.data.upcomingshows.implementation.model.UpcomingShowsKey
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
+import com.thomaskioko.tvmaniac.db.Id
+import com.thomaskioko.tvmaniac.db.TmdbId
 import com.thomaskioko.tvmaniac.requestmanager.testing.FakeRequestManagerRepository
 import com.thomaskioko.tvmaniac.shows.testing.FakeTvShowsDao
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowResponse
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowResult
 import com.thomaskioko.tvmaniac.tmdb.testing.FakeTmdbShowsNetworkDataSource
-import com.thomaskioko.tvmaniac.trakt.api.TimePeriod
-import com.thomaskioko.tvmaniac.trakt.api.TraktShowsRemoteDataSource
-import com.thomaskioko.tvmaniac.trakt.api.model.TraktGenreResponse
+import com.thomaskioko.tvmaniac.trakt.api.model.ShowIds
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktSearchResult
-import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowPeopleResponse
 import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowResponse
-import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowsResponse
-import com.thomaskioko.tvmaniac.trakt.api.model.TraktVideosResponse
-import com.thomaskioko.tvmaniac.trakt.api.model.TraktWatchedProgressResponse
+import com.thomaskioko.tvmaniac.trakt.testing.FakeTraktShowsRemoteDataSource
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,6 +32,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.mobilenativefoundation.store.store5.StoreReadRequest
 import org.mobilenativefoundation.store.store5.StoreReadResponse
+import org.mobilenativefoundation.store.store5.impl.extensions.fresh
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -47,26 +49,27 @@ internal class UpcomingShowsStoreTest : BaseDatabaseTest() {
         databaseRead = testDispatcher,
     )
 
-    private lateinit var tmdbSource: FakeTmdbShowsNetworkDataSource
+    private val requestManagerRepository = FakeRequestManagerRepository(isRecordingRequests = true)
+    private val dateTimeProvider = FakeDateTimeProvider()
+    private val traktSource = FakeTraktShowsRemoteDataSource()
+    private val tmdbSource = FakeTmdbShowsNetworkDataSource()
+    private lateinit var dao: DefaultUpcomingShowsDao
     private lateinit var store: UpcomingShowsStore
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        tmdbSource = FakeTmdbShowsNetworkDataSource()
+        dateTimeProvider.setFakeToday(year = 2026, month = 12, day = 29)
+        dao = DefaultUpcomingShowsDao(database = database, dispatchers = dispatchers)
         store = UpcomingShowsStore(
             tmdbRemoteDataSource = tmdbSource,
-            traktRemoteDataSource = UnusedTraktSource(),
-            requestManagerRepository = FakeRequestManagerRepository(initialRequestValid = false),
-            upcomingShowsDao = DefaultUpcomingShowsDao(
-                database = database,
-                showIdResolver = showIdResolver,
-                dispatchers = dispatchers,
-            ),
+            traktRemoteDataSource = traktSource,
+            requestManagerRepository = requestManagerRepository,
+            upcomingShowsDao = dao,
             tvShowsDao = FakeTvShowsDao(),
             showIdResolver = showIdResolver,
             formatterUtil = FakeFormatterUtil(),
-            dateTimeProvider = FakeDateTimeProvider(),
+            dateTimeProvider = dateTimeProvider,
             databaseTransactionRunner = ImmediateTransactionRunner,
             dispatchers = dispatchers,
         )
@@ -84,7 +87,7 @@ internal class UpcomingShowsStoreTest : BaseDatabaseTest() {
             ApiResponse.Error.NetworkFailure(kind = ApiResponse.Error.NetworkFailure.Kind.Timeout),
         )
 
-        val error = store.errorOfFreshRead(UPCOMING_PARAMS)
+        val error = store.errorOfFreshRead(NEXT_KEY)
 
         error.toSyncError().shouldBeInstanceOf<SyncError.Retryable.Timeout>()
     }
@@ -93,37 +96,112 @@ internal class UpcomingShowsStoreTest : BaseDatabaseTest() {
     fun `should fail with an offline error given no internet connection`() = runTest(testDispatcher) {
         tmdbSource.setUpcomingShows(ApiResponse.Error.OfflineError())
 
-        val error = store.errorOfFreshRead(UPCOMING_PARAMS)
+        val error = store.errorOfFreshRead(NEXT_KEY)
 
         error.toSyncError().shouldBeInstanceOf<SyncError.Retryable.Offline>()
     }
 
-    private suspend fun UpcomingShowsStore.errorOfFreshRead(params: UpcomingParams): Throwable =
-        stream(StoreReadRequest.fresh(params))
+    @Test
+    fun `should request the dates of the list given each list`() = runTest(testDispatcher) {
+        tmdbSource.setUpcomingShows(showResult())
+        val expectedDates = mapOf(
+            UpcomingList.Next to "2026-12-29".."2027-04-30",
+            UpcomingList.Month("2026-12") to "2026-12-29".."2026-12-31",
+            UpcomingList.Month("2027-02") to "2027-02-01".."2027-02-28",
+            UpcomingList.Month("2027-01") to "2027-01-01".."2027-01-31",
+        )
+
+        expectedDates.keys.forEach { list -> store.fresh(UpcomingShowsKey(list)) }
+
+        tmdbSource.upcomingShowsDates() shouldBe expectedDates.values.toList()
+    }
+
+    @Test
+    fun `should store only the shows that start in the month given other dates in the response`() = runTest(testDispatcher) {
+        addShowsToDatabase(1L..5L)
+        tmdbSource.setUpcomingShows(
+            showResult(1 to "2027-01-01", 2 to null, 3 to "", 4 to "2026-11-20", 5 to "2027-01-31"),
+        )
+
+        val shows = store.fresh(UpcomingShowsKey(UpcomingList.Month("2027-01")))
+
+        shows.map { it.showId to it.firstAirDate } shouldBe listOf(1L to "2027-01-01", 5L to "2027-01-31")
+    }
+
+    @Test
+    fun `should keep the other lists given the first page of a month is stored`() = runTest(testDispatcher) {
+        addShowsToDatabase(1L..2L)
+        val january = UpcomingList.Month("2027-01")
+        tmdbSource.setUpcomingShows(showResult(1 to "2027-01-15"))
+        store.fresh(NEXT_KEY)
+        store.fresh(UpcomingShowsKey(january))
+
+        tmdbSource.setUpcomingShows(showResult(2 to "2027-01-20"))
+        store.fresh(UpcomingShowsKey(january))
+
+        storedShowIds(UpcomingList.Next) shouldBe listOf(1L)
+        storedShowIds(january) shouldBe listOf(2L)
+    }
+
+    private suspend fun storedShowIds(list: UpcomingList): List<Long> =
+        dao.observeUpcomingShows(list = list, page = 1, today = dateTimeProvider.todayAsIsoDate()).first().map { it.showId }
+
+    private fun showResult(vararg shows: Pair<Int, String?>): ApiResponse<TmdbShowResult> = ApiResponse.Success(
+        TmdbShowResult(
+            page = 1,
+            totalPages = 1,
+            totalResults = shows.size,
+            results = shows.mapTo(arrayListOf()) { (id, firstAirDate) ->
+                TmdbShowResponse(
+                    id = id,
+                    name = "Show $id",
+                    overview = "",
+                    popularity = 1.0,
+                    voteAverage = 8.0,
+                    voteCount = 100,
+                    genreIds = arrayListOf(),
+                    originCountry = arrayListOf(),
+                    firstAirDate = firstAirDate,
+                )
+            },
+        ),
+    )
+
+    private fun addShowsToDatabase(ids: LongRange) {
+        ids.forEach { id ->
+            database.tvShowQueries.upsert(
+                tmdb_id = Id<TmdbId>(id),
+                name = "Show $id",
+                overview = "",
+                language = "en",
+                year = "2027",
+                ratings = 8.0,
+                vote_count = 100,
+                genres = listOf("Drama"),
+                status = null,
+                episode_numbers = null,
+                season_numbers = null,
+                poster_path = null,
+                backdrop_path = null,
+            )
+            traktSource.setSearchResults(
+                tmdbId = id,
+                results = listOf(TraktSearchResult(type = "show", show = TraktShowResponse(title = "Show $id", ids = ShowIds(trakt = id)))),
+            )
+        }
+    }
+
+    private suspend fun UpcomingShowsStore.errorOfFreshRead(key: UpcomingShowsKey): Throwable =
+        stream(StoreReadRequest.fresh(key))
             .first { it is StoreReadResponse.Error }
             .shouldBeInstanceOf<StoreReadResponse.Error.Exception>()
             .error
 
     private companion object {
-        private val UPCOMING_PARAMS = UpcomingParams(startDate = "2026-12-01", endDate = "2026-12-31", page = 1L)
+        private val NEXT_KEY = UpcomingShowsKey(list = UpcomingList.Next)
     }
 }
 
-private object ImmediateTransactionRunner : DatabaseTransactionRunner {
+internal object ImmediateTransactionRunner : DatabaseTransactionRunner {
     override fun <T> invoke(block: () -> T): T = block()
-}
-
-private class UnusedTraktSource : TraktShowsRemoteDataSource {
-    override suspend fun getTrendingShows(page: Int, limit: Int, genres: String?): ApiResponse<List<TraktShowsResponse>> = error("not configured")
-    override suspend fun getGenres(): ApiResponse<List<TraktGenreResponse>> = error("not configured")
-    override suspend fun getPopularShows(page: Int, limit: Int, genres: String?): ApiResponse<List<TraktShowResponse>> = error("not configured")
-    override suspend fun getFavoritedShows(page: Int, limit: Int, period: TimePeriod, genres: String?): ApiResponse<List<TraktShowsResponse>> = error("not configured")
-    override suspend fun getMostWatchedShows(page: Int, limit: Int, period: TimePeriod, genres: String?): ApiResponse<List<TraktShowsResponse>> = error("not configured")
-    override suspend fun getRelatedShows(showId: Long, page: Int, limit: Int): ApiResponse<List<TraktShowResponse>> = error("not configured")
-    override suspend fun getShowDetails(showId: Long): ApiResponse<TraktShowResponse> = error("not configured")
-    override suspend fun getShowByTmdbId(tmdbId: Long): ApiResponse<List<TraktSearchResult>> = error("not configured")
-    override suspend fun searchShows(query: String, page: Int, limit: Int): ApiResponse<List<TraktSearchResult>> = error("not configured")
-    override suspend fun getShowPeople(showId: Long): ApiResponse<TraktShowPeopleResponse> = error("not configured")
-    override suspend fun getShowVideos(showId: Long): ApiResponse<List<TraktVideosResponse>> = error("not configured")
-    override suspend fun getWatchedProgress(showId: Long): ApiResponse<TraktWatchedProgressResponse> = error("not configured")
 }

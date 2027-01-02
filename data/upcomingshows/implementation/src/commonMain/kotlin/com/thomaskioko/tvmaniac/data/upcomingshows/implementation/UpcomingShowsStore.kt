@@ -6,8 +6,8 @@ import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.usingDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.getOrThrow
 import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingShowsDao
-import com.thomaskioko.tvmaniac.data.upcomingshows.implementation.model.UpcomingParams
 import com.thomaskioko.tvmaniac.data.upcomingshows.implementation.model.UpcomingShowResult
+import com.thomaskioko.tvmaniac.data.upcomingshows.implementation.model.UpcomingShowsKey
 import com.thomaskioko.tvmaniac.db.DatabaseTransactionRunner
 import com.thomaskioko.tvmaniac.db.Id
 import com.thomaskioko.tvmaniac.db.ShowIdResolver
@@ -30,7 +30,6 @@ import kotlinx.coroutines.withContext
 import org.mobilenativefoundation.store.store5.Fetcher
 import org.mobilenativefoundation.store.store5.SourceOfTruth
 import org.mobilenativefoundation.store.store5.Store
-import org.mobilenativefoundation.store.store5.Validator
 
 @Inject
 public class UpcomingShowsStore(
@@ -44,16 +43,18 @@ public class UpcomingShowsStore(
     private val dateTimeProvider: DateTimeProvider,
     private val databaseTransactionRunner: DatabaseTransactionRunner,
     private val dispatchers: AppCoroutineDispatchers,
-) : Store<UpcomingParams, List<ShowEntity>> by storeBuilder(
-    fetcher = Fetcher.of { params: UpcomingParams ->
+) : Store<UpcomingShowsKey, List<ShowEntity>> by storeBuilder(
+    fetcher = Fetcher.of { key: UpcomingShowsKey ->
+        val dates = key.list.dates(today = dateTimeProvider.todayAsIsoDate())
         coroutineScope {
             val tmdbResult = tmdbRemoteDataSource.getUpComingShows(
-                page = params.page,
-                firstAirDate = params.startDate,
-                lastAirDate = params.endDate,
+                page = key.page,
+                firstAirDate = dates.start,
+                lastAirDate = dates.endInclusive,
             ).getOrThrow()
 
             tmdbResult.results
+                .filter { show -> show.firstAirDate?.let { it in dates } == true }
                 .map { tmdbShow ->
                     async {
                         val traktResult = runCatching {
@@ -73,22 +74,25 @@ public class UpcomingShowsStore(
                 .awaitAll()
         }
     },
-    sourceOfTruth = SourceOfTruth.of<UpcomingParams, List<UpcomingShowResult>, List<ShowEntity>>(
-        reader = { param -> upcomingShowsDao.observeUpcomingShows(param.page) },
-        writer = { params: UpcomingParams, response ->
+    sourceOfTruth = SourceOfTruth.of<UpcomingShowsKey, List<UpcomingShowResult>, List<ShowEntity>>(
+        reader = { key ->
+            upcomingShowsDao.observeUpcomingShows(list = key.list, page = key.page, today = dateTimeProvider.todayAsIsoDate())
+        },
+        writer = { key: UpcomingShowsKey, response ->
             withContext(dispatchers.databaseWrite) {
                 databaseTransactionRunner {
-                    if (params.page == 1L) {
-                        upcomingShowsDao.deleteUpcomingShows()
-                        requestManagerRepository.upsert(
-                            entityId = UPCOMING_SHOWS.requestId,
-                            requestType = UPCOMING_SHOWS.name,
-                        )
+                    if (key.page == 1L) {
+                        upcomingShowsDao.deleteUpcomingShows(key.list)
                     }
+                    requestManagerRepository.upsert(
+                        entityId = upcomingShowsRequestId(list = key.list, page = key.page),
+                        requestType = UPCOMING_SHOWS.name,
+                    )
 
                     response.forEachIndexed { index, result ->
                         val traktShow = result.traktShow ?: return@forEachIndexed
                         val showId = traktShow.ids.trakt
+                        val firstAirDate = result.tmdbShow.firstAirDate ?: return@forEachIndexed
                         val tmdbId = result.tmdbShow.id.toLong()
 
                         tvShowsDao.upsertMerging(result.toTvshow(showId, tmdbId, formatterUtil, dateTimeProvider))
@@ -97,12 +101,14 @@ public class UpcomingShowsStore(
 
                         upcomingShowsDao.upsert(
                             Upcoming_shows(
+                                list_key = key.list.key,
                                 show_id = internalShowId,
                                 tmdb_id = Id(tmdbId),
-                                page = Id(params.page),
+                                page = Id(key.page),
                                 name = result.tmdbShow.name,
                                 poster_path = result.tmdbShow.posterPath?.let { formatterUtil.formatTmdbPosterPath(it) },
                                 overview = result.tmdbShow.overview,
+                                first_air_date = firstAirDate,
                                 page_order = index.toLong(),
                             ),
                         )
@@ -114,15 +120,6 @@ public class UpcomingShowsStore(
         readDispatcher = dispatchers.databaseRead,
         writeDispatcher = dispatchers.databaseWrite,
     ),
-).validator(
-    Validator.by {
-        withContext(dispatchers.io) {
-            requestManagerRepository.isRequestValid(
-                requestType = UPCOMING_SHOWS.name,
-                threshold = UPCOMING_SHOWS.duration,
-            )
-        }
-    },
 ).build()
 
 private fun UpcomingShowResult.toTvshow(

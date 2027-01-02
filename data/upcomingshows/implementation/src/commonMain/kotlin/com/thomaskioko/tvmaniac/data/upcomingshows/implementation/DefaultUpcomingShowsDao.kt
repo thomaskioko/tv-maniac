@@ -5,9 +5,9 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.paging.QueryPagingSource
+import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingList
 import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingShowsDao
 import com.thomaskioko.tvmaniac.db.Id
-import com.thomaskioko.tvmaniac.db.ShowIdResolver
 import com.thomaskioko.tvmaniac.db.TvManiacDatabase
 import com.thomaskioko.tvmaniac.db.Upcoming_shows
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.Flow
 @ContributesBinding(AppScope::class)
 public class DefaultUpcomingShowsDao(
     database: TvManiacDatabase,
-    private val showIdResolver: ShowIdResolver,
     private val dispatchers: AppCoroutineDispatchers,
 ) : UpcomingShowsDao {
     private val upcomingShowsQueries = database.upcomingShowsQueries
@@ -28,20 +27,26 @@ public class DefaultUpcomingShowsDao(
     override fun upsert(show: Upcoming_shows) {
         upcomingShowsQueries.transaction {
             upcomingShowsQueries.insert(
+                list_key = show.list_key,
                 showId = show.show_id,
                 tmdbId = show.tmdb_id,
                 page = show.page,
                 name = show.name,
                 poster_path = show.poster_path,
                 overview = show.overview,
+                first_air_date = show.first_air_date,
                 page_order = show.page_order,
             )
         }
     }
 
-    override fun observeUpcomingShows(page: Long): Flow<List<ShowEntity>> =
+    override fun observeUpcomingShows(list: UpcomingList, page: Long, today: String): Flow<List<ShowEntity>> =
         upcomingShowsQueries
-            .entriesInPage(Id(page)) { showId, tmdbId, pageId, name, posterPath, overview, inLibrary, ratings, backdropPath ->
+            .entriesInPage(
+                list_key = list.key,
+                page = Id(page),
+                today = today,
+            ) { showId, tmdbId, pageId, name, posterPath, overview, inLibrary, ratings, backdropPath, firstAirDate ->
                 ShowEntity(
                     showId = showId.id,
                     tmdbId = tmdbId.id,
@@ -52,21 +57,24 @@ public class DefaultUpcomingShowsDao(
                     inLibrary = inLibrary == 1L,
                     voteAverage = ratings,
                     backdropPath = backdropPath,
+                    firstAirDate = firstAirDate,
                 )
             }
             .asFlow()
             .mapToList(dispatchers.io)
 
-    override fun getPagedUpcomingShows(): PagingSource<Int, ShowEntity> =
+    override fun getPagedUpcomingShows(list: UpcomingList, today: String): PagingSource<Int, ShowEntity> =
         QueryPagingSource(
-            countQuery = upcomingShowsQueries.count(),
+            countQuery = upcomingShowsQueries.count(list_key = list.key, today = today),
             transacter = upcomingShowsQueries,
             context = dispatchers.io,
             queryProvider = { limit, offset ->
                 upcomingShowsQueries.pagedUpcomingShows(
+                    list_key = list.key,
+                    today = today,
                     limit = limit,
                     offset = offset,
-                ) { showId, tmdbId, page, title, imageUrl, inLib, year ->
+                ) { showId, tmdbId, page, title, imageUrl, inLib, year, firstAirDate ->
                     ShowEntity(
                         showId = showId.id,
                         tmdbId = tmdbId.id,
@@ -75,21 +83,16 @@ public class DefaultUpcomingShowsDao(
                         posterPath = imageUrl,
                         inLibrary = inLib == 1L,
                         year = year,
+                        firstAirDate = firstAirDate,
                     )
                 }
             },
         )
 
-    override fun pageExists(page: Long): Boolean {
-        return upcomingShowsQueries.pageExists(Id(page)).executeAsOne()
-    }
+    override fun pageExists(list: UpcomingList, page: Long): Boolean =
+        upcomingShowsQueries.pageExists(list_key = list.key, page = Id(page)).executeAsOne()
 
-    override fun deleteUpcomingShow(id: Long) {
-        val showId = showIdResolver.showIdForTmdbId(id) ?: return
-        upcomingShowsQueries.delete(showId)
-    }
-
-    override fun deleteUpcomingShows() {
-        upcomingShowsQueries.transaction { upcomingShowsQueries.deleteAll() }
+    override fun deleteUpcomingShows(list: UpcomingList) {
+        upcomingShowsQueries.transaction { upcomingShowsQueries.deleteByList(list.key) }
     }
 }

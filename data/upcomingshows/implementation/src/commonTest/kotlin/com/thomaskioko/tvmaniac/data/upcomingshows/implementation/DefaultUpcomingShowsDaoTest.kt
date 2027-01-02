@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.data.upcomingshows.implementation
 import androidx.paging.PagingSource
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
+import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingList
 import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingShowsDao
 import com.thomaskioko.tvmaniac.database.test.BaseDatabaseTest
 import com.thomaskioko.tvmaniac.db.Id
@@ -15,6 +16,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -46,7 +48,7 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
     @BeforeTest
     fun setup() {
         Dispatchers.setMain(testDispatcher)
-        dao = DefaultUpcomingShowsDao(database, showIdResolver, coroutineDispatcher)
+        dao = DefaultUpcomingShowsDao(database, coroutineDispatcher)
         insertTestShows()
     }
 
@@ -62,7 +64,9 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
         val showId = addShow(showId = 999, name = "New Test Show", posterPath = "/new_test.jpg")
 
         val upcomingShow = Upcoming_shows(
+            list_key = "NEXT",
             show_id = showId,
+            first_air_date = TODAY,
             tmdb_id = Id(999),
             page = Id(1),
             name = "New Test Show",
@@ -75,7 +79,7 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
         dao.upsert(upcomingShow)
 
         // Then
-        dao.observeUpcomingShows(page = 1).test {
+        dao.observeUpcomingShows(list = UpcomingList.Next, today = TODAY, page = 1).test {
             val shows = awaitItem()
             shows.size shouldBe 3
             shows.any { it.showId == 999L } shouldBe true
@@ -88,7 +92,7 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
         // Given - shows exist from setup with show data populated
 
         // When & Then
-        dao.observeUpcomingShows(page = 1).test {
+        dao.observeUpcomingShows(list = UpcomingList.Next, today = TODAY, page = 1).test {
             val shows = awaitItem()
             shows.size shouldBe 2
 
@@ -114,7 +118,9 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
         // Given - insert a show without name (simulating pre-migration data)
         val showId = addShow(showId = 999, name = "Null Name Show", posterPath = "/test999.jpg")
         upcomingShowsQueries.insert(
+            list_key = "NEXT",
             showId = showId,
+            first_air_date = TODAY,
             tmdbId = Id<TmdbId>(999),
             page = Id<PageId>(1),
             name = null,
@@ -124,7 +130,7 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
         )
 
         // When & Then
-        dao.observeUpcomingShows(page = 1).test {
+        dao.observeUpcomingShows(list = UpcomingList.Next, today = TODAY, page = 1).test {
             val shows = awaitItem()
             // Should only return shows with non-null names (the 2 from setup)
             shows.size shouldBe 2
@@ -138,7 +144,9 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
         // Given - add shows to different pages
         val showId = addShow(showId = 999, name = "Page 2 Show", posterPath = "/page2.jpg")
         upcomingShowsQueries.insert(
+            list_key = "NEXT",
             showId = showId,
+            first_air_date = TODAY,
             tmdbId = Id<TmdbId>(999),
             page = Id<PageId>(2),
             name = "Page 2 Show",
@@ -148,14 +156,14 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
         )
 
         // When & Then
-        dao.observeUpcomingShows(page = 1).test {
+        dao.observeUpcomingShows(list = UpcomingList.Next, today = TODAY, page = 1).test {
             val page1Shows = awaitItem()
             page1Shows.size shouldBe 2 // Only page 1 shows
             page1Shows.all { it.page == 1L } shouldBe true
             cancelAndConsumeRemainingEvents()
         }
 
-        dao.observeUpcomingShows(page = 2).test {
+        dao.observeUpcomingShows(list = UpcomingList.Next, today = TODAY, page = 2).test {
             val page2Shows = awaitItem()
             page2Shows.size shouldBe 1 // Only page 2 show
             page2Shows.all { it.page == 2L } shouldBe true
@@ -166,10 +174,10 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
     @Test
     fun `stable query should handle empty results`() = runTest {
         // Given - clear all data
-        dao.deleteUpcomingShows()
+        dao.deleteUpcomingShows(UpcomingList.Next)
 
         // When & Then
-        dao.observeUpcomingShows(page = 1).test {
+        dao.observeUpcomingShows(list = UpcomingList.Next, today = TODAY, page = 1).test {
             val shows = awaitItem()
             shows.size shouldBe 0
             cancelAndConsumeRemainingEvents()
@@ -181,15 +189,15 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
         // Given - page 1 exists from setup
 
         // When & Then
-        dao.pageExists(1L) shouldBe true
-        dao.pageExists(999L) shouldBe false
+        dao.pageExists(UpcomingList.Next, 1L) shouldBe true
+        dao.pageExists(UpcomingList.Next, 999L) shouldBe false
     }
 
     @Test
     fun `stable query should be reactive to data changes`() = runTest {
         // Given - initial state from setup
 
-        dao.observeUpcomingShows(page = 1).test {
+        dao.observeUpcomingShows(list = UpcomingList.Next, today = TODAY, page = 1).test {
             // Initial shows
             val initialShows = awaitItem()
             initialShows.size shouldBe 2
@@ -197,7 +205,9 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
             // When - add a new show
             val showId = addShow(showId = 999, name = "New Reactive Show", posterPath = "/reactive.jpg")
             val newShow = Upcoming_shows(
+                list_key = "NEXT",
                 show_id = showId,
+                first_air_date = TODAY,
                 tmdb_id = Id<TmdbId>(999),
                 page = Id<PageId>(1),
                 name = "New Reactive Show",
@@ -217,32 +227,13 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should delete upcoming show by id`() = runTest {
-        // Given - shows exist from setup
-        dao.observeUpcomingShows(page = 1).test {
-            val initialShows = awaitItem()
-            initialShows.size shouldBe 2
-
-            // When
-            dao.deleteUpcomingShow(1L)
-
-            // Then
-            val updatedShows = awaitItem()
-            updatedShows.size shouldBe 1
-            updatedShows.none { it.showId == 1L } shouldBe true
-
-            cancelAndConsumeRemainingEvents()
-        }
-    }
-
-    @Test
     fun `should delete all upcoming shows`() = runTest {
-        dao.observeUpcomingShows(page = 1).test {
+        dao.observeUpcomingShows(list = UpcomingList.Next, today = TODAY, page = 1).test {
             val initialShows = awaitItem()
             initialShows.size shouldBe 2
 
             // When
-            dao.deleteUpcomingShows()
+            dao.deleteUpcomingShows(UpcomingList.Next)
 
             // Then
             val emptyShows = awaitItem()
@@ -257,7 +248,9 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
         val showId = addShow(showId = 888, name = "Empty Name Show", posterPath = "/empty.jpg")
         database.upcomingShowsQueries.transaction {
             database.upcomingShowsQueries.insert(
+                list_key = "NEXT",
                 showId = showId,
+                first_air_date = TODAY,
                 tmdbId = Id<TmdbId>(888),
                 page = Id<PageId>(1),
                 name = "",
@@ -268,7 +261,7 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
         }
 
         // When & Then
-        dao.observeUpcomingShows(page = 1).test {
+        dao.observeUpcomingShows(list = UpcomingList.Next, today = TODAY, page = 1).test {
             val shows = awaitItem()
             // Should include the show with empty name due to COALESCE
             val emptyNameShow = shows.find { it.showId == 888L }
@@ -295,7 +288,7 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
             backdrop_path = "/backdrop1.jpg",
         )
 
-        dao.observeUpcomingShows(page = 1).test {
+        dao.observeUpcomingShows(list = UpcomingList.Next, today = TODAY, page = 1).test {
             val show = awaitItem().single { it.showId == 1L }
             show.voteAverage shouldBe 7.46
             show.backdropPath shouldBe "/backdrop1.jpg"
@@ -305,11 +298,53 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
 
     @Test
     fun `should read the year of each show given a page of the full list`() = runTest(testDispatcher) {
-        val page = dao.getPagedUpcomingShows()
+        val page = dao.getPagedUpcomingShows(list = UpcomingList.Next, today = TODAY)
             .load(PagingSource.LoadParams.Refresh(key = null, loadSize = 20, placeholdersEnabled = false))
             .shouldBeInstanceOf<PagingSource.LoadResult.Page<Int, ShowEntity>>()
 
         page.data.associate { it.showId to it.year } shouldBe mapOf(1L to "2023-01-01", 2L to "2023-02-01")
+    }
+
+    @Test
+    fun `should keep the same show in each list given it is stored in two lists`() = runTest {
+        insertShow(list = december, showId = showId1, firstAirDate = TODAY)
+
+        dao.deleteUpcomingShows(UpcomingList.Next)
+
+        dao.observeUpcomingShows(list = UpcomingList.Next, page = 1, today = TODAY).first() shouldBe emptyList()
+        dao.observeUpcomingShows(list = december, page = 1, today = TODAY).first().map { it.showId } shouldBe listOf(1L)
+        dao.pageExists(UpcomingList.Next, page = 1) shouldBe false
+        dao.pageExists(december, page = 1) shouldBe true
+    }
+
+    @Test
+    fun `should return no show that started yesterday given it is stored`() = runTest(testDispatcher) {
+        insertShow(list = december, showId = showId1, firstAirDate = "2026-12-28")
+        insertShow(list = december, showId = showId2, firstAirDate = TODAY)
+
+        dao.observeUpcomingShows(list = december, page = 1, today = TODAY).first()
+            .associate { it.showId to it.firstAirDate } shouldBe mapOf(2L to TODAY)
+        val page = dao.getPagedUpcomingShows(list = december, today = TODAY)
+            .load(PagingSource.LoadParams.Refresh(key = null, loadSize = 20, placeholdersEnabled = true))
+            .shouldBeInstanceOf<PagingSource.LoadResult.Page<Int, ShowEntity>>()
+        page.data.associate { it.showId to it.firstAirDate } shouldBe mapOf(2L to TODAY)
+        page.itemsAfter shouldBe 0
+    }
+
+    private val december = UpcomingList.Month("2026-12")
+
+    private fun insertShow(list: UpcomingList, showId: Id<ShowId>, firstAirDate: String) {
+        upcomingShowsQueries.insert(
+            list_key = list.key,
+            showId = showId,
+            tmdbId = Id<TmdbId>(showId.id),
+            page = Id<PageId>(1),
+            name = "Test Show",
+            poster_path = null,
+            overview = null,
+            first_air_date = firstAirDate,
+            page_order = 0,
+        )
     }
 
     private fun addShow(showId: Long, name: String, posterPath: String): Id<ShowId> {
@@ -370,7 +405,9 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
 
         // Insert upcoming shows with show data
         upcomingShowsQueries.insert(
+            list_key = "NEXT",
             showId = showId1,
+            first_air_date = TODAY,
             tmdbId = Id<TmdbId>(1),
             page = Id<PageId>(1),
             name = "Test Show 1",
@@ -380,7 +417,9 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
         )
 
         upcomingShowsQueries.insert(
+            list_key = "NEXT",
             showId = showId2,
+            first_air_date = TODAY,
             tmdbId = Id<TmdbId>(2),
             page = Id<PageId>(1),
             name = "Test Show 2",
@@ -390,3 +429,5 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
         )
     }
 }
+
+private const val TODAY = "2026-12-29"
