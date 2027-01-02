@@ -18,7 +18,11 @@ internal class UpNextFlowTests : BaseAppFlowTest() {
         navigateToUpNext()
 
         // 1. Verify Episode Row & Meta
+        homeRobot
+            .assertTabNameDisplayed(HomeTestTags.PROGRESS_TAB, "Up Next")
+
         progressRobot
+            .assertTitleDisplayed("Up Next")
             .assertUpNextTabSelected()
             .assertUpNextPageDisplayed()
             .scrollToUpNextEpisode(breakingBadTmdbId)

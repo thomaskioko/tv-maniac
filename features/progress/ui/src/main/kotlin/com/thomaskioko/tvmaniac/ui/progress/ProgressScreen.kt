@@ -41,7 +41,6 @@ import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.home.nav.TabChild
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.label_discover_up_next
-import com.thomaskioko.tvmaniac.i18n.menu_item_progress
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.i18n.title_calendar
 import com.thomaskioko.tvmaniac.navigation.ui.LocalScreenContents
@@ -128,7 +127,7 @@ internal fun ProgressScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = MR.strings.menu_item_progress.resolve(LocalContext.current),
+                            text = MR.strings.label_discover_up_next.resolve(LocalContext.current),
                             modifier = Modifier.testTag(ProgressTestTags.PROGRESS_TITLE),
                             style = MaterialTheme.typography.titleLarge.copy(
                                 color = MaterialTheme.colorScheme.onSurface,

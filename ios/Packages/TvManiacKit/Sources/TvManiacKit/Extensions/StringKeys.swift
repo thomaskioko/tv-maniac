@@ -479,7 +479,6 @@ public enum StringKey: String {
     case menu_item_library
     case menu_item_my_shows
     case menu_item_profile
-    case menu_item_progress
     case menu_item_search
     case menu_item_settings
     case menu_mark_watched
