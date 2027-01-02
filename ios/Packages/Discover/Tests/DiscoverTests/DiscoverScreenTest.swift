@@ -32,6 +32,11 @@ class DiscoverScreenTest: SnapshotTestCase {
         SwiftShow(showId: 3, title: "The Wire", posterUrl: nil, inLibrary: false),
     ]
 
+    private let sampleUpcomingPosters: [SwiftShow] = [
+        SwiftShow(showId: 4, title: "Lanterns", posterUrl: nil, inLibrary: false, date: "Jan 15"),
+        SwiftShow(showId: 5, title: "Star Wars: Maul - Shadow Lord", posterUrl: nil, inLibrary: true, date: "Feb 3"),
+    ]
+
     private let sampleEpisodes: [SwiftNextEpisode] = [
         SwiftNextEpisode(
             showId: 1,
@@ -124,13 +129,13 @@ class DiscoverScreenTest: SnapshotTestCase {
     func test_DiscoverCatalogSection_Content() {
         let view = DiscoverCatalogContent(
             trendingTitle: "Trending Today",
-            upcomingTitle: "Upcoming",
+            upcomingTitle: "Coming Soon",
             popularTitle: "Popular",
             topRatedTitle: "Top Rated",
             seeAllLabel: "See All",
             captionLabels: .init(scoreFormat: { "Score \($0)" }, inLibrary: "In your library"),
             trendingShows: samplePosters,
-            upcomingShows: samplePosters,
+            upcomingShows: sampleUpcomingPosters,
             popularShows: samplePosters,
             topRatedShows: samplePosters,
             onShowClicked: { _ in },
@@ -146,13 +151,13 @@ class DiscoverScreenTest: SnapshotTestCase {
     func test_DiscoverCatalogSection_HiddenSection() {
         let view = DiscoverCatalogContent(
             trendingTitle: "Trending Today",
-            upcomingTitle: "Upcoming",
+            upcomingTitle: "Coming Soon",
             popularTitle: "Popular",
             topRatedTitle: "Top Rated",
             seeAllLabel: "See All",
             captionLabels: .init(scoreFormat: { "Score \($0)" }, inLibrary: "In your library"),
             trendingShows: samplePosters,
-            upcomingShows: samplePosters,
+            upcomingShows: sampleUpcomingPosters,
             popularShows: samplePosters,
             topRatedShows: samplePosters,
             upcomingVisible: false,

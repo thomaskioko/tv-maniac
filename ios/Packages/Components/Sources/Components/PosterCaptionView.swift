@@ -3,17 +3,23 @@ import SwiftUI
 
 public struct PosterCaptionLabels {
     private let scoreFormat: (_ score: String) -> String
+    private let dateFormat: (_ date: String) -> String
     private let inLibrary: String
 
-    public init(scoreFormat: @escaping (_ score: String) -> String, inLibrary: String) {
+    public init(
+        scoreFormat: @escaping (_ score: String) -> String,
+        dateFormat: @escaping (_ date: String) -> String = { $0 },
+        inLibrary: String
+    ) {
         self.scoreFormat = scoreFormat
+        self.dateFormat = dateFormat
         self.inLibrary = inLibrary
     }
 
     func spokenText(title: String, score: Double?, date: String?, isInLibrary: Bool) -> String {
         [
             title,
-            date ?? score.map { scoreFormat($0.scoreText) },
+            date.map(dateFormat) ?? score.map { scoreFormat($0.scoreText) },
             isInLibrary ? inLibrary : nil,
         ]
         .compactMap { $0 }

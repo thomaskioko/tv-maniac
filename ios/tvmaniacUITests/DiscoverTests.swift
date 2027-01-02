@@ -16,18 +16,23 @@ final class DiscoverTests: XCTestCase {
         let app = XCUIApplication.launchTvManiac()
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
 
-        let expectedCards = [
-            (row: DiscoverRow.trending, showId: FixtureData.breakingBadId, label: "Breaking Bad, Score 9.3"),
-            (row: DiscoverRow.upcoming, showId: FixtureData.betterCallSaulId, label: "Better Call Saul, Score 8.9"),
-        ]
-        for expected in expectedCards {
-            let card = app.element(DiscoverTestTags.shared.showCard(rowKey: expected.row.key, traktId: expected.showId))
-            XCTAssertTrue(
-                card.waitToAppear(timeout: UITestTimeouts.screen),
-                "The \(expected.row.key) row never showed the show from the saved responses."
-            )
-            XCTAssertEqual(card.label, expected.label, "The \(expected.row.key) card has the wrong label.")
-        }
+        let trendingCard = app.element(DiscoverTestTags.shared.showCard(
+            rowKey: DiscoverRow.trending.key,
+            traktId: FixtureData.breakingBadId
+        ))
+        XCTAssertTrue(trendingCard.waitToAppear(timeout: UITestTimeouts.screen), "The trending row never showed Breaking Bad.")
+        XCTAssertEqual(trendingCard.label, "Breaking Bad, Score 9.3")
+
+        let comingSoonCard = app.element(DiscoverTestTags.shared.showCard(
+            rowKey: DiscoverRow.upcoming.key,
+            traktId: FixtureData.betterCallSaulId
+        ))
+        XCTAssertTrue(comingSoonCard.waitToAppear(timeout: UITestTimeouts.screen), "The Coming Soon row never showed Better Call Saul.")
+        XCTAssertTrue(app.staticTexts["Coming Soon"].exists, "The row has no title.")
+        XCTAssertNotNil(
+            comingSoonCard.label.wholeMatch(of: #/Better Call Saul, Starts [A-Z][a-z]{2} \d{1,2}(, .*)?/#),
+            "The card reads \(comingSoonCard.label) and not a start date."
+        )
     }
 
     func test_Discover_OpensTheEpisodeScreenFromAnUpNextCard() {
