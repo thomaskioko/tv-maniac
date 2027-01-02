@@ -152,7 +152,11 @@ final class DiscoverTests: XCTestCase {
         XCTAssertEqual(trackingCard.frame.height, 120, accuracy: 1)
     }
 
-    private func assertTheSheetOpensGivenACardIsHeld(cardStyle: EpisodeCardStyleChoice, file: StaticString = #filePath, line: UInt = #line) {
+    private func assertTheSheetOpensGivenACardIsHeld(
+        cardStyle: EpisodeCardStyleChoice,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         let card = awaitUpNextCard(in: app, cardStyle: cardStyle)
@@ -175,7 +179,11 @@ final class DiscoverTests: XCTestCase {
         )
     }
 
-    private func assertTheRowScrollsGivenASwipeStartsOnACard(cardStyle: EpisodeCardStyleChoice, file: StaticString = #filePath, line: UInt = #line) {
+    private func assertTheRowScrollsGivenASwipeStartsOnACard(
+        cardStyle: EpisodeCardStyleChoice,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
         let card = awaitUpNextCard(in: app, cardStyle: cardStyle)
@@ -214,6 +222,11 @@ final class DiscoverTests: XCTestCase {
         }
         app.scrollUntilHittable(card)
         XCTAssertTrue(card.waitToStopMoving(timeout: UITestTimeouts.screen), "The up next card never stopped.")
+        switch cardStyle {
+        case .detailed: XCTAssertGreaterThanOrEqual(card.frame.height, 340)
+        case .compact: XCTAssertEqual(card.frame.height, 120, accuracy: 1)
+        case .poster: XCTAssertEqual(card.frame.height, 160, accuracy: 1)
+        }
         return card
     }
 

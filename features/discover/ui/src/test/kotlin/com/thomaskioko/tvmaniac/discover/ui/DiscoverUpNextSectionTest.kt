@@ -6,13 +6,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -130,13 +135,16 @@ class DiscoverUpNextSectionTest {
     }
 
     @Test
-    fun `should show no style icon given any card style`() {
+    fun `should show See All as the only button of the header given any card style`() {
         showSection()
 
         DiscoverCardStyle.entries.forEach { style ->
             state = state.copy(cardStyle = style)
 
-            composeTestRule.onNodeWithContentDescription("Toggle list style").assertDoesNotExist()
+            composeTestRule.onAllNodes(hasClickAction() and !isCard and !hasAnyAncestor(isCard))
+                .assertCountEquals(1)
+                .onFirst()
+                .assert(hasTestTag(DiscoverTestTags.moreButton(DiscoverTestTags.ROW_KEY_UP_NEXT)))
         }
     }
 
@@ -193,6 +201,8 @@ class DiscoverUpNextSectionTest {
 
         composeTestRule.onNodeWithTag(DiscoverTestTags.upNextCard(6L)).getUnclippedBoundsInRoot().height shouldBeLessThan tallest
     }
+
+    private val isCard = hasTestTag(DiscoverTestTags.upNextCard(SHOW_ID))
 
     private fun card() = composeTestRule.onNodeWithTag(DiscoverTestTags.upNextCard(SHOW_ID))
 

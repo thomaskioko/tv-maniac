@@ -89,7 +89,7 @@ private extension XCUIApplication {
         }
         XCTAssertTrue(
             button.exists && button.isHittable,
-            "Discover never showed the More button of the \(rowKey) row.",
+            "Discover never showed the See All button of the \(rowKey) row.",
             file: file,
             line: line
         )

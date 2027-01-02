@@ -98,6 +98,18 @@ class DiscoverScreenshotTest {
     }
 
     @Test
+    fun discoverCatalogSection() {
+        composeTestRule.captureMultiDevice("DiscoverCatalogSection") {
+            TvManiacBackground {
+                DiscoverCatalogSection(
+                    state = discoverCatalogContentSuccess,
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
     fun discoverScreenDataLoadedHiddenSection() {
         composeTestRule.captureMultiDevice("DiscoverScreenDataLoadedHiddenSection") {
             TvManiacBackground {
