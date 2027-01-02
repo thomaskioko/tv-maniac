@@ -22,6 +22,7 @@ dependencies {
 
     api(projects.core.theme.api)
     implementation(projects.core.testTags)
+    implementation(projects.designTokens)
     implementation(projects.i18n.generator)
 
     api(libs.coil.base)

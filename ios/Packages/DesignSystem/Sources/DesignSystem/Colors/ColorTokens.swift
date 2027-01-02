@@ -29,3 +29,9 @@ public extension Color {
         )
     }
 }
+
+extension Color {
+    init(token: UInt32) {
+        self.init(argb: Int32(bitPattern: token))
+    }
+}

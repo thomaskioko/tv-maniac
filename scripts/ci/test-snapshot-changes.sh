@@ -60,6 +60,7 @@ for file in \
   features/home/ui/src/test/kotlin/HomeScreenTest.kt \
   features/home/ui/src/test/screenshots/home.png \
   android-designsystem/src/main/kotlin/Poster.kt \
+  design-tokens/src/main/kotlin/Themes.kt \
   android-designsystem/src/main/res/font/title.ttf \
   navigation/ui/src/main/kotlin/ScreenContent.kt \
   core/theme/api/src/commonMain/kotlin/Theme.kt \

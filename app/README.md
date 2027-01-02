@@ -7,6 +7,7 @@
 graph TB
   :android-designsystem[android-designsystem]:::android-library
   :app[app]:::application
+  :design-tokens[design-tokens]:::android-library
   subgraph :api:simkl
     direction TB
     :api:simkl:api[api]:::multiplatform
@@ -558,6 +559,7 @@ graph TB
 
   :android-designsystem -.-> :core:test-tags
   :android-designsystem --> :core:theme:api
+  :android-designsystem -.-> :design-tokens
   :android-designsystem -.-> :i18n:generator
   :api:simkl:api --> :core:network-util:api
   :api:simkl:implementation --> :api:simkl:api

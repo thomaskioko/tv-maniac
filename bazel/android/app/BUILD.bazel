@@ -112,6 +112,7 @@ kmp_library(
     deps = {"androidMain": [
         "//core/test-tags",
         ":core_theme_api",
+        ":design-tokens",
         ":i18n_generator",
         "@android_app_maven//:androidx_annotation_annotation_jvm",
         "@android_app_maven//:androidx_collection_collection_jvm",
@@ -3863,6 +3864,37 @@ kmp_library(
         "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
         "@android_app_maven//:org_mobilenativefoundation_store_store5_android",
+    ]},
+)
+
+kmp_library(
+    name = "design-tokens",
+    module_name = "tv-maniac.design-tokens",
+    targets = ["android"],
+    conventions = _CONVENTIONS,
+    android = android_options(
+        namespace = "com.thomaskioko.tvmaniac.design.tokens",
+        resource_files = ["//design-tokens/src/main:resources"],
+    ),
+    extra_srcs = {
+        "androidMain": ["//design-tokens/src/main:androidMain"],
+    },
+    platform_srcs = {"androidMain": []},
+    kotlinc_opts = [
+        "-progressive",
+        "-Xconsistent-data-class-copy-visibility",
+        "-Xcontext-sensitive-resolution",
+        "-jvm-default=enable",
+        "-Xassertions=jvm",
+        "-Xreturn-value-checker=check",
+    ],
+    opt_ins = [
+        "kotlin.time.ExperimentalTime",
+        "kotlin.uuid.ExperimentalUuidApi",
+    ],
+    visibility = ["//visibility:private"],
+    deps = {"androidMain": [
+        "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
     ]},
 )
 
@@ -12145,6 +12177,7 @@ filegroup(
         ":data_watchlist-prefs_implementation",
         ":data_watchproviders_api",
         ":data_watchproviders_implementation",
+        ":design-tokens",
         ":domain_account-switcher",
         ":domain_backup",
         ":domain_calendar",
