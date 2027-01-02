@@ -170,6 +170,19 @@ internal class UpcomingShowsStoreTest : BaseDatabaseTest() {
     }
 
     @Test
+    fun `should show a show of the second page in the row given the second page loads and the first has none`() = runTest(testDispatcher) {
+        addShowsToDatabase(1L..2L)
+        traktSource.setSearchResults(tmdbId = 1L, results = emptyList())
+        tmdbSource.setUpcomingShows(showResult(1 to "2027-01-15", totalPages = 2), page = 1L)
+        tmdbSource.setUpcomingShows(showResult(2 to "2027-01-20", totalPages = 2), page = 2L)
+        store.fresh(NEXT_KEY)
+
+        store.fresh(NEXT_KEY.copy(page = 2L)).map { it.showId } shouldBe listOf(2L)
+
+        storedShowIds(UpcomingList.Next) shouldBe listOf(2L)
+    }
+
+    @Test
     fun `should remove a show from a later page and keep the first page given the later page loads again`() = runTest(testDispatcher) {
         addShowsToDatabase(1L..3L)
         tmdbSource.setUpcomingShows(showResult(1 to "2027-01-15"), page = 1L)

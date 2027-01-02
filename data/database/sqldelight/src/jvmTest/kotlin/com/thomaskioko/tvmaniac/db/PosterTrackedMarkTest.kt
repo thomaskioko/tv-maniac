@@ -43,7 +43,7 @@ class PosterTrackedMarkTest {
     fun `should mark a watched show as tracked and a dropped show as not tracked given the first upcoming page`() {
         insertIntoPagedList(table = "upcoming_shows", extraColumns = mapOf("list_key" to "NEXT", "first_air_date" to TODAY))
 
-        database.upcomingShowsQueries.entriesInPage(list_key = "NEXT", page = Id(1L), today = TODAY).executeAsList()
+        database.upcomingShowsQueries.entriesFromPage(list_key = "NEXT", page = Id(1L), today = TODAY).executeAsList()
             .associate { it.show_id.id to it.in_library } shouldBe expectedMarks
     }
 

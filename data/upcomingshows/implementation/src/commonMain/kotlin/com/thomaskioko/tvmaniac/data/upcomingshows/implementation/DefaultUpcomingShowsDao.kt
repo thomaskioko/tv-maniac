@@ -42,7 +42,7 @@ public class DefaultUpcomingShowsDao(
 
     override fun observeUpcomingShows(list: UpcomingList, page: Long, today: String): Flow<List<ShowEntity>> =
         upcomingShowsQueries
-            .entriesInPage(
+            .entriesFromPage(
                 list_key = list.key,
                 page = Id(page),
                 today = today,

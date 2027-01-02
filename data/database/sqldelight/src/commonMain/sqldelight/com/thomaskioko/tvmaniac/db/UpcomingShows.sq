@@ -45,7 +45,7 @@ INSERT OR REPLACE INTO upcoming_shows(
     :page_order
 );
 
-entriesInPage:
+entriesFromPage:
 SELECT
     tvshow.tmdb_id AS show_id,
     upcoming_shows.tmdb_id AS tmdb_id,
@@ -61,7 +61,11 @@ FROM upcoming_shows
 INNER JOIN tvshow ON tvshow.id = upcoming_shows.show_id
 INNER JOIN show_tracked ON show_tracked.show_id = tvshow.id
 WHERE upcoming_shows.list_key = :list_key
-  AND upcoming_shows.page = :page
+  AND upcoming_shows.page = (
+    SELECT MIN(stored.page)
+    FROM upcoming_shows AS stored
+    WHERE stored.list_key = :list_key AND stored.page >= :page AND stored.first_air_date >= :today
+  )
   AND upcoming_shows.first_air_date >= :today
   AND upcoming_shows.name IS NOT NULL
 ORDER BY upcoming_shows.page_order ASC;
