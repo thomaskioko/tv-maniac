@@ -118,9 +118,9 @@ To change a value, edit `tokens.json`, run the task, and commit the JSON file wi
 
 ### Catalog apps
 
-Each platform has a small app that shows the design values and the components in every theme, with no account and no network. Both apps have the same pages in the same order. They depend on the design system and never on a feature.
+Each platform has a small app that shows the design values and the poster card in every theme, with no account and no network. Both apps have the same pages in the same order. They depend on the design system and never on a feature.
 
-- **Android**: the `android-catalog` module. Connect one device or emulator, and run `./gradlew :android-catalog:installDebug`.
+- **Android**: the `android-catalog` module. Connect one device or emulator, and run `./gradlew :android-catalog:installDebug`, and open TvManiac Catalog.
 - **iOS**: the `ios/Packages/Catalog` package. Open `ios/tv-maniac.xcodeproj` and run the `TvManiacCatalog` scheme.
 
 To add a page, add an entry to `CatalogPage` on both platforms. The screenshot tests read that list, so the new page gets its images when you record them.
