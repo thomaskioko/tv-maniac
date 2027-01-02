@@ -18,6 +18,7 @@ public struct ProgressEpisodeRow: View {
     private let newSeasonLabel: String?
     private let contentDescription: String
     private let markWatchedLabel: String
+    private let markWatchedLongPressLabel: String
     private let watchedLabel: String?
     private let menuItems: [EpisodeRowMenuItem]
     private let testTag: String?
@@ -43,6 +44,7 @@ public struct ProgressEpisodeRow: View {
         newSeasonLabel: String?,
         contentDescription: String,
         markWatchedLabel: String,
+        markWatchedLongPressLabel: String,
         watchedLabel: String?,
         menuItems: [EpisodeRowMenuItem] = [],
         testTag: String? = nil,
@@ -67,6 +69,7 @@ public struct ProgressEpisodeRow: View {
         self.newSeasonLabel = newSeasonLabel
         self.contentDescription = contentDescription
         self.markWatchedLabel = markWatchedLabel
+        self.markWatchedLongPressLabel = markWatchedLongPressLabel
         self.watchedLabel = watchedLabel
         self.menuItems = menuItems
         self.testTag = testTag
@@ -139,8 +142,8 @@ public struct ProgressEpisodeRow: View {
             .padding(.horizontal, theme.spacing.xSmall)
             .padding(.vertical, theme.spacing.xxSmall)
             .frame(minWidth: ProgressEpisodeRowConstants.badgeMinWidth)
-            .background(.appSecondary, in: Capsule())
-            .overlay(Capsule().strokeBorder(.appSurface, lineWidth: ProgressEpisodeRowConstants.badgeBorder))
+            .background(.appSecondary, in: Capsule().inset(by: ProgressEpisodeRowConstants.badgeBorder))
+            .background(.appSurface, in: Capsule())
     }
 
     private var episodeDetails: some View {
@@ -252,7 +255,8 @@ public struct ProgressEpisodeRow: View {
                 Haptics.impact(isEnabled: hapticFeedbackEnabled)
                 onMarkWatched()
             },
-            onLongPress: onMarkWatchedLongPress
+            onLongPress: onMarkWatchedLongPress,
+            longPressLabel: markWatchedLongPressLabel
         )
         .accessibilityLabel(markWatchedLabel)
         .padding(.horizontal, theme.spacing.xSmall)
@@ -287,6 +291,7 @@ private enum ProgressEpisodeRowConstants {
                 newSeasonLabel: "New Season",
                 contentDescription: "The Walking Dead: Daryl Dixon, S02E01",
                 markWatchedLabel: "Mark watched",
+                markWatchedLongPressLabel: "Custom watch date",
                 watchedLabel: watchedLabel,
                 onClick: {},
                 onShowTitleClick: {},

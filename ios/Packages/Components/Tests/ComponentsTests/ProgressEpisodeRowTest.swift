@@ -12,6 +12,7 @@ class ProgressEpisodeRowTest: SnapshotTestCase {
             row(newSeasonLabel: "New Season")
             row(watchedCount: 0, showProgressBar: false)
             row(remainingEpisodes: 0, runtime: nil, episodeTitle: nil, watchedCount: 10, timeLeft: nil)
+            row(remainingEpisodes: 0, watchedCount: 0, totalCount: 0, timeLeft: nil)
         }
         .appPreview()
         .assertSnapshot(testName: "ProgressEpisodeRow_States")
@@ -49,6 +50,8 @@ class ProgressEpisodeRowTest: SnapshotTestCase {
         try withNodes(of: row()) { nodes in
             let labels = nodes.compactMap(\.accessibilityLabel).filter { !$0.isEmpty }
             XCTAssertEqual(labels, ["The Lion King, S06E01", "Mark watched"])
+            let check = try XCTUnwrap(nodes.first { $0.accessibilityLabel == "Mark watched" })
+            XCTAssertEqual(check.accessibilityCustomActions?.map(\.name), ["Custom watch date"])
         }
     }
 
@@ -85,10 +88,12 @@ class ProgressEpisodeRowTest: SnapshotTestCase {
             newSeasonLabel: newSeasonLabel,
             contentDescription: "The Lion King, S06E01",
             markWatchedLabel: "Mark watched",
+            markWatchedLongPressLabel: "Custom watch date",
             watchedLabel: watchedLabel,
             onClick: {},
             onShowTitleClick: {},
-            onMarkWatched: {}
+            onMarkWatched: {},
+            onMarkWatchedLongPress: {}
         )
     }
 }

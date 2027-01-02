@@ -59,9 +59,9 @@ private struct RowHost: View {
     var body: some View {
         ProgressEpisodeRow(
             showName: "The Lion King",
-            episodeNumber: "S06 | E01",
+            episodeNumber: "S06E01",
             remainingEpisodes: 7,
-            runtime: "45 min",
+            runtime: "45m",
             episodeTitle: "Circle of Life",
             imageUrl: nil,
             watchedCount: 3,
@@ -71,6 +71,7 @@ private struct RowHost: View {
             newSeasonLabel: nil,
             contentDescription: "",
             markWatchedLabel: "",
+            markWatchedLongPressLabel: "",
             watchedLabel: row.watchedLabel,
             menuItems: [EpisodeRowMenuItem(id: "OpenShow", label: "Open show")],
             onClick: {},

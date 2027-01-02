@@ -28,7 +28,7 @@ public struct PosterPlaceholder: View {
     }
 
     private var isSmall: Bool {
-        posterWidth <= 60
+        title != nil && posterWidth <= 60
     }
 
     public var body: some View {

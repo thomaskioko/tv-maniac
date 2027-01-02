@@ -63,7 +63,7 @@ final class ProgressTests: XCTestCase {
 
         let row = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
         XCTAssertTrue(row.waitToAppear(timeout: UITestTimeouts.screen), "Up Next never listed the show.")
-        for part in [FixtureData.breakingBadTitle, "S01E02", FixtureData.secondEpisodeTitle, "episodes watched", "left"] {
+        for part in [FixtureData.breakingBadTitle, "S01E02", FixtureData.secondEpisodeTitle, "1 of 9 episodes watched", "6 hours 23 minutes left"] {
             XCTAssertTrue(row.label.contains(part), "VoiceOver reads \(row.label), without \(part).")
         }
         XCTAssertEqual(app.element(UpNextTestTags.shared.watchedButton(showId: FixtureData.breakingBadId)).label, "Mark watched")
@@ -72,7 +72,7 @@ final class ProgressTests: XCTestCase {
             "The first sync never ended."
         )
 
-        row.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.2)).tap()
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.27)).tap()
 
         app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
     }
@@ -106,6 +106,37 @@ final class ProgressTests: XCTestCase {
         XCTAssertTrue(marked.waitUntilHittable(timeout: UITestTimeouts.screen), "The marked show is not in the list.")
         XCTAssertLessThan(marked.frame.minY, first.frame.minY, "The marked show is not the first one.")
         XCTAssertTrue(marked.label.contains("S01E02"), "The marked show is at \(marked.label), not at episode 2.")
+        let cover = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Watched S01E01")).firstMatch
+        XCTAssertFalse(cover.exists, "The marked show kept its old cover.")
+    }
+
+    func test_Progress_StaysWhereItIsWhenAnotherShowBecomesTheFirst() {
+        let app = XCUIApplication.launchTvManiac(
+            scenario: StubScenario.authenticatedTrakt,
+            arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        )
+        app.openTab(.progress)
+        XCTAssertTrue(
+            app.activityIndicators.firstMatch.waitToDisappear(timeout: UITestTimeouts.launch),
+            "The first sync never ended."
+        )
+        let button = app.element(UpNextTestTags.shared.watchedButton(showId: FixtureData.unstartedShowId))
+        for _ in 0 ..< 5 where !(button.exists && button.isHittable) {
+            app.swipeUp()
+        }
+        button.tap()
+        let marked = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.unstartedShowId))
+        XCTAssertTrue(marked.waitForLabel(containing: "S01E02", timeout: UITestTimeouts.launch), "The mark never ended.")
+
+        app.openTab(.myShows)
+        app.openTab(.progress)
+
+        XCTAssertFalse(marked.waitUntilHittable(timeout: 3), "The list went to the top.")
+        for _ in 0 ..< 5 where !(marked.exists && marked.isHittable) {
+            app.swipeDown()
+        }
+        let second = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
+        XCTAssertLessThan(marked.frame.minY, second.frame.minY, "The marked show is not the first one.")
     }
 
     func test_Progress_ListsAnUnstartedShowBelowStartWatching() throws {

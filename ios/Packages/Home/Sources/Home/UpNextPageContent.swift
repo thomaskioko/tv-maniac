@@ -56,7 +56,7 @@ struct UpNextPageContent: View {
                                 .testTag(UpNextTestTags.shared.START_WATCHING_TITLE)
                                 .id(UpNextTestTags.shared.START_WATCHING_TITLE)
 
-                            ForEach(startWatchingSwift, id: \.showId.description) { row($0, showProgressBar: false) }
+                            ForEach(startWatchingSwift, id: \.startWatchingId) { row($0, showProgressBar: false) }
                         }
                     } header: {
                         sortChipsRow
@@ -92,6 +92,7 @@ struct UpNextPageContent: View {
             newSeasonLabel: episode.isNewSeason ? String(.label_new_season) : nil,
             contentDescription: episode.contentDescription,
             markWatchedLabel: String(.label_episode_action_mark_watched),
+            markWatchedLongPressLabel: String(.label_settings_custom_watch_date),
             watchedLabel: episode.watchedLabel,
             menuItems: menuItems(for: episode.episodeId),
             testTag: UpNextTestTags.shared.episodeRow(showId: episode.showId),
@@ -157,5 +158,11 @@ struct UpNextPageContent: View {
             .containerRelativeFrame(.vertical)
         }
         .screenTag(UpNextTestTags.shared.EMPTY_STATE_TEST_TAG)
+    }
+}
+
+private extension SwiftNextEpisode {
+    var startWatchingId: String {
+        "start-watching-\(showId)"
     }
 }
