@@ -14,7 +14,7 @@ import com.thomaskioko.tvmaniac.discover.nav.scope.DiscoverChildScope
 import com.thomaskioko.tvmaniac.discover.presenter.model.DiscoverCardStyle
 import com.thomaskioko.tvmaniac.discover.presenter.model.NextEpisodeUiModel
 import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
-import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextResult
+import com.thomaskioko.tvmaniac.domain.continuewatching.model.keepOrderOf
 import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.episodeCode
 import com.thomaskioko.tvmaniac.domain.episode.formatAirDate
@@ -131,16 +131,6 @@ public class DiscoverUpNextPresenter internal constructor(
         canOpenSeason = true,
         canOpenShow = true,
     )
-}
-
-private fun UpNextResult.keepOrderOf(previous: UpNextResult): UpNextResult {
-    if (sortOption != previous.sortOption) return this
-
-    val places = previous.episodes.withIndex().associate { (place, episode) -> episode.showId to place }
-    val (known, new) = episodes.withIndex().partition { it.value.showId in places }
-    val ordered = known.map { it.value }.sortedBy { places.getValue(it.showId) }.toMutableList()
-    new.forEach { (place, episode) -> ordered.add(place.coerceAtMost(ordered.size), episode) }
-    return copy(episodes = ordered)
 }
 
 private fun EpisodeCardStyle.toDiscoverCardStyle(): DiscoverCardStyle = when (this) {

@@ -91,7 +91,7 @@ public class UpNextPresenter internal constructor(
     private val uiMessageManager = UiMessageManager()
     private val loadingState = ObservableLoadingCounter()
     private val refreshingState = ObservableLoadingCounter()
-    private val userRefreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val orderRequests = MutableSharedFlow<OrderRequest>(extraBufferCapacity = 1)
     private val episodeTracking = episodeTrackingFactory.create(childContext(key = "EpisodeTracking"), uiMessageManager)
 
     init {
@@ -105,7 +105,7 @@ public class UpNextPresenter internal constructor(
                 episodeIds = { result -> result.episodes.map { it.episodeId } },
                 viewKey = { it.sortOption },
             )
-            .keepMarkedPlaces(releases = userRefreshes)
+            .keepOrderAfterMark(orderRequests)
             .map { (result, markedEpisodeIds) ->
                 val (started, notStarted) = result.episodes.partition { it.isStarted }
                 UpNextContent(
@@ -144,8 +144,10 @@ public class UpNextPresenter internal constructor(
     public fun dispatch(action: UpNextAction) {
         when (action) {
             is UpNextEpisodeClicked -> navigator.navigateTo(EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = action.episodeId)))
-            is UpNextAction.EpisodeMenuItemClicked ->
-                rowTarget(action.episodeId)?.let { episodeTracking.onMenuItemClicked(it, action.item) }
+            is UpNextAction.EpisodeMenuItemClicked -> rowTarget(action.episodeId)?.let {
+                orderRequests.tryEmit(OrderRequest.Keep)
+                episodeTracking.onMenuItemClicked(it, action.item)
+            }
             is MarkWatched ->
                 episodeTarget(action.showId, action.episodeId, action.seasonNumber, action.episodeNumber)
                     ?.let(episodeTracking::onCheckClicked)
@@ -189,7 +191,7 @@ public class UpNextPresenter internal constructor(
     }
 
     private fun refreshUpNext(isUserInitiated: Boolean = false): Job {
-        if (isUserInitiated) userRefreshes.tryEmit(Unit)
+        if (isUserInitiated) orderRequests.tryEmit(OrderRequest.Sort)
         val counter = if (isUserInitiated) refreshingState else loadingState
         return coroutineScope.launch {
             syncContinueWatchingInteractor(SyncContinueWatchingInteractor.Param(forceRefresh = isUserInitiated))

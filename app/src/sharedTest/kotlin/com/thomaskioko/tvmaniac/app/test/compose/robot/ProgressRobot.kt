@@ -63,6 +63,10 @@ internal class ProgressRobot(composeUi: ComposeUiTest) : BaseRobot<ProgressRobot
 
         scrollToUpNextEpisode(unstartedShowId)
         composeUi.onNodeWithTag(UpNextTestTags.START_WATCHING_TITLE).assert(isHeading()).assertTextEquals("Start Watching")
+        assertUpNextEpisodeIsUnderStartWatching(unstartedShowId)
+    }
+
+    fun assertUpNextEpisodeIsUnderStartWatching(unstartedShowId: Long) = apply {
         val title = topOf(UpNextTestTags.START_WATCHING_TITLE).single()
         val unstarted = topOf(UpNextTestTags.episodeRow(unstartedShowId)).single()
         assertTrue("The unstarted show is not below the title.", unstarted > title)

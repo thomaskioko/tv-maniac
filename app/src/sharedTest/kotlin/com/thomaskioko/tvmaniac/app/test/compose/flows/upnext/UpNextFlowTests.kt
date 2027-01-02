@@ -59,7 +59,7 @@ internal class UpNextFlowTests : BaseAppFlowTest() {
     }
 
     @Test
-    fun givenUnstartedShowOnTraktWatchlist_whenUpNextOpened_thenShowsFirstEpisode() = runAppFlowTest {
+    fun givenUnstartedShowOnTraktWatchlist_whenFirstEpisodeMarked_thenShowsNextEpisodeInTheSamePlace() = runAppFlowTest {
         scenarios.stubAuthenticatedSync()
 
         navigateToUpNext()
@@ -69,6 +69,9 @@ internal class UpNextFlowTests : BaseAppFlowTest() {
             .assertStartWatchingTitleIsBetween(breakingBadTmdbId, unstartedTmdbId)
             .scrollToUpNextEpisode(unstartedTmdbId)
             .assertUpNextEpisodeMetaDisplayed(unstartedTmdbId, "S01E01")
+            .clickUpNextWatchedButton(unstartedTmdbId)
+            .assertUpNextEpisodeMetaDisplayed(unstartedTmdbId, "S01E02")
+            .assertUpNextEpisodeIsUnderStartWatching(unstartedTmdbId)
     }
 
     private fun AppFlowScope.navigateToUpNext() {
