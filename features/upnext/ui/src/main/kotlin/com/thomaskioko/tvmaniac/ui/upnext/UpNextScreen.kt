@@ -63,6 +63,7 @@ import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_back
 import com.thomaskioko.tvmaniac.i18n.label_discover_up_next
+import com.thomaskioko.tvmaniac.i18n.label_new_season
 import com.thomaskioko.tvmaniac.i18n.label_start_watching
 import com.thomaskioko.tvmaniac.i18n.label_upnext_empty
 import com.thomaskioko.tvmaniac.i18n.label_upnext_sort_air_date
@@ -354,6 +355,9 @@ private fun UpNextRow(
         imageUrl = episode.imageUrl,
         watchedCount = episode.watchedCount,
         totalCount = episode.totalCount,
+        timeLeft = episode.timeLeft,
+        newSeasonLabel = if (episode.isNewSeason) MR.strings.label_new_season.resolve(LocalContext.current) else null,
+        contentDescription = episode.contentDescription,
         watchedLabel = episode.watchedLabel,
         menuItems = menuItems,
         testTag = UpNextTestTags.episodeRow(episode.showId),

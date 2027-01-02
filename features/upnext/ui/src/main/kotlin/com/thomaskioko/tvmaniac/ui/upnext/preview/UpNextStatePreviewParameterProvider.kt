@@ -57,6 +57,8 @@ private fun previewEpisodes() = listOf(
         formattedEpisodeNumber = "S05E14",
         remainingEpisodes = 7,
         formattedRuntime = "47m",
+        contentDescription = "Breaking Bad, S05E14, Ozymandias, 55 of 62 episodes watched, 5 hours 29 minutes left",
+        timeLeft = "5h 29m left",
         imageUrl = null,
     ),
     UpNextEpisodeUiModel(
@@ -79,6 +81,8 @@ private fun previewEpisodes() = listOf(
         formattedEpisodeNumber = "S03E09",
         remainingEpisodes = 53,
         formattedRuntime = "52m",
+        contentDescription = "Game of Thrones, S03E09, The Rains of Castamere, 20 of 73 episodes watched, 45 hours 56 minutes left",
+        timeLeft = "45h 56m left",
         imageUrl = null,
     ),
     UpNextEpisodeUiModel(
@@ -101,6 +105,8 @@ private fun previewEpisodes() = listOf(
         formattedEpisodeNumber = "S01E01",
         remainingEpisodes = 34,
         formattedRuntime = "50m",
+        contentDescription = "Stranger Things, S01E01, Chapter One: The Vanishing of Will Byers, 0 of 34 episodes watched, 28 hours 20 minutes left",
+        timeLeft = "28h 20m left",
         imageUrl = null,
     ),
     UpNextEpisodeUiModel(
@@ -123,6 +129,8 @@ private fun previewEpisodes() = listOf(
         totalCount = 18,
         formattedEpisodeNumber = "S02E05",
         remainingEpisodes = 6,
-        formattedRuntime = "67m",
+        formattedRuntime = "1h 7m",
+        contentDescription = "House of the Dragon, S02E05, The Heirs of the Dragon, 12 of 18 episodes watched, 6 hours 42 minutes left",
+        timeLeft = "6h 42m left",
     ),
 ).toImmutableList()

@@ -18,12 +18,16 @@ import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.SyncContinueWatchingInteractor
 import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.holdWhileMarked
+import com.thomaskioko.tvmaniac.domain.episode.runtimeLabel
+import com.thomaskioko.tvmaniac.domain.episode.spokenRuntime
 import com.thomaskioko.tvmaniac.domain.episode.watchedLabel
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
+import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
+import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextEpisodeUiModel
@@ -196,7 +200,7 @@ public class UpNextPresenter internal constructor(
         state.value.run { episodes + startWatching }.firstOrNull { it.episodeId == episodeId }?.trackingTarget()
 
     private fun List<UpNextEpisode>.toUiModels(markedEpisodeIds: Set<Long>): ImmutableList<UpNextEpisodeUiModel> =
-        map { it.toUiModel().withWatchedLabel(markedEpisodeIds).withMenuItems() }.toImmutableList()
+        map { it.toUiModel(localizer).withWatchedLabel(markedEpisodeIds).withMenuItems() }.toImmutableList()
 
     private fun UpNextEpisodeUiModel.withWatchedLabel(markedEpisodeIds: Set<Long>): UpNextEpisodeUiModel =
         if (episodeId in markedEpisodeIds) copy(watchedLabel = localizer.watchedLabel(formattedEpisodeNumber, episodeName)) else this
@@ -245,13 +249,16 @@ private data class UpNextContent(
     val startWatching: ImmutableList<UpNextEpisodeUiModel>,
 )
 
-private fun UpNextEpisode.toUiModel(): UpNextEpisodeUiModel {
+private fun UpNextEpisode.toUiModel(localizer: Localizer): UpNextEpisodeUiModel {
     val season = seasonNumber.toString().padStart(2, '0')
     val episode = episodeNumber.toString().padStart(2, '0')
+    val formattedEpisodeNumber = "S${season}E$episode"
+    val isNewSeason = seasonNumber > 1 && episodeNumber == 1L
+    val watchedCount = totalCount - remainingCount
     return UpNextEpisodeUiModel(
         showId = showId,
         showName = showName,
-        imageUrl = stillPath ?: showPoster,
+        imageUrl = showPoster,
         showStatus = showStatus,
         showYear = showYear,
         episodeId = episodeId,
@@ -266,9 +273,19 @@ private fun UpNextEpisode.toUiModel(): UpNextEpisodeUiModel {
         episodeCount = episodeCount,
         watchedCount = watchedCount,
         totalCount = totalCount,
-        formattedEpisodeNumber = "S${season}E$episode",
-        remainingEpisodes = totalCount - watchedCount,
-        formattedRuntime = runtime?.let { "${it}m" },
+        formattedEpisodeNumber = formattedEpisodeNumber,
+        remainingEpisodes = remainingCount,
+        formattedRuntime = runtime?.let(::runtimeLabel),
+        contentDescription = listOfNotNull(
+            showName,
+            formattedEpisodeNumber,
+            localizer.getString(StringResourceKey.LabelNewSeason).takeIf { isNewSeason },
+            episodeName?.takeIf { it.isNotBlank() },
+            localizer.getPlural(PluralsResourceKey.EpisodesWatched, totalCount.toInt(), watchedCount.toInt(), totalCount.toInt()),
+            localizer.spokenRuntime(remainingRuntime)?.let { localizer.getString(StringResourceKey.LabelTimeLeft, it) },
+        ).joinToString(", "),
+        isNewSeason = isNewSeason,
+        timeLeft = runtimeLabel(remainingRuntime)?.let { localizer.getString(StringResourceKey.LabelTimeLeft, it) },
         rating = rating,
         voteCount = voteCount,
     )

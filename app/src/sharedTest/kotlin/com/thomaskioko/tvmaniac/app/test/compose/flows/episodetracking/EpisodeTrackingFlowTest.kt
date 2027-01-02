@@ -32,7 +32,7 @@ internal class EpisodeTrackingFlowTest : BaseAppFlowTest() {
 
         progressRobot
             .assertUpNextEpisodeMetaDisplayed(breakingBadTmdbId, "S01E03")
-            .assertUpNextProgressCountDisplayed(breakingBadTmdbId, "2/9")
+            .assertUpNextProgressCountDisplayed(breakingBadTmdbId, watched = 2, total = 9)
     }
 
     @Test
