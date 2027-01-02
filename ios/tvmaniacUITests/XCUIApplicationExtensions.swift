@@ -126,6 +126,46 @@ extension XCUIApplication {
         buttons[SettingsTestTags.shared.BACK_BUTTON_TEST_TAG].tap()
     }
 
+    func chooseEpisodeCardStyle(
+        _ style: EpisodeCardStyleChoice,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        openTab(.profile)
+        let settingsButton = buttons[ProfileTestTags.shared.SETTINGS_BUTTON_TEST_TAG]
+        XCTAssertTrue(
+            settingsButton.waitToAppear(timeout: UITestTimeouts.screen),
+            "Profile never showed its settings button.",
+            file: file,
+            line: line
+        )
+        settingsButton.tap()
+        awaitScreen(SettingsTestTags.shared.SCREEN_TEST_TAG, file: file, line: line)
+        openSettingsPage(SettingsTestTags.shared.GENERAL_LAYOUT_ROW_TEST_TAG, file: file, line: line)
+        openSettingsPage(SettingsTestTags.shared.EPISODE_CARD_STYLE_ROW_TEST_TAG, file: file, line: line)
+        let chip = buttons[SettingsTestTags.shared.episodeCardStyleChip(name: style.rawValue)]
+        XCTAssertTrue(
+            chip.waitToAppear(timeout: UITestTimeouts.screen),
+            "The row opened no episode cards page.",
+            file: file,
+            line: line
+        )
+        chip.tap()
+        XCTAssertTrue(
+            buttons.matching(identifier: chip.identifier)
+                .matching(NSPredicate(format: "selected == true"))
+                .firstMatch
+                .waitToAppear(timeout: UITestTimeouts.screen),
+            "The \(style.rawValue) chip was not selected.",
+            file: file,
+            line: line
+        )
+        leaveSettingsPage()
+        leaveSettingsPage()
+        leaveSettingsPage()
+        openTab(.discover)
+    }
+
     func searchField() -> XCUIElement {
         searchFields.firstMatch
     }
@@ -332,4 +372,10 @@ enum UITestTimeouts {
     static let screen: TimeInterval = 30
     static let refresh: TimeInterval = 5
     static let shortProbe: TimeInterval = 1
+}
+
+enum EpisodeCardStyleChoice: String {
+    case detailed = "DETAILED"
+    case compact = "COMPACT"
+    case poster = "POSTER"
 }

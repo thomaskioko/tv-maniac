@@ -12,7 +12,8 @@ import SwiftUI
             emptyResultsMessage: "No results found",
             retryButtonText: "Retry",
             showLessLabel: "Show less",
-            showMoreLabel: "Show more"
+            showMoreLabel: "Show more",
+            seeAllLabel: "See All"
         ),
         query: .constant(""),
         onShowClicked: { _ in },
@@ -32,7 +33,8 @@ import SwiftUI
             emptyResultsMessage: "No results found",
             retryButtonText: "Retry",
             showLessLabel: "Show less",
-            showMoreLabel: "Show more"
+            showMoreLabel: "Show more",
+            seeAllLabel: "See All"
         ),
         query: .constant("penguin"),
         onShowClicked: { _ in },
@@ -75,6 +77,7 @@ import SwiftUI
             retryButtonText: "Retry",
             showLessLabel: "Show less",
             showMoreLabel: "Show more",
+            seeAllLabel: "See All",
             selectedCategory: "Popular",
             categories: ["Popular", "Trending", "Top Rated"]
         ),
@@ -121,6 +124,7 @@ import SwiftUI
             retryButtonText: "Retry",
             showLessLabel: "Show less",
             showMoreLabel: "Show more",
+            seeAllLabel: "See All",
             selectedCategory: "Popular",
             categories: ["Popular", "Trending", "Top Rated"],
             recentSearchesTitle: "Recent searches",
@@ -170,7 +174,8 @@ import SwiftUI
             emptyResultsMessage: "No results found",
             retryButtonText: "Retry",
             showLessLabel: "Show less",
-            showMoreLabel: "Show more"
+            showMoreLabel: "Show more",
+            seeAllLabel: "See All"
         ),
         query: .constant("penguin"),
         onShowClicked: { _ in },
@@ -190,7 +195,8 @@ import SwiftUI
             emptyResultsMessage: "No results found",
             retryButtonText: "Retry",
             showLessLabel: "Show less",
-            showMoreLabel: "Show more"
+            showMoreLabel: "Show more",
+            seeAllLabel: "See All"
         ),
         query: .constant("xyzabc"),
         onShowClicked: { _ in },
@@ -210,7 +216,8 @@ import SwiftUI
             emptyResultsMessage: "No results found",
             retryButtonText: "Retry",
             showLessLabel: "Show less",
-            showMoreLabel: "Show more"
+            showMoreLabel: "Show more",
+            seeAllLabel: "See All"
         ),
         query: .constant(""),
         onShowClicked: { _ in },

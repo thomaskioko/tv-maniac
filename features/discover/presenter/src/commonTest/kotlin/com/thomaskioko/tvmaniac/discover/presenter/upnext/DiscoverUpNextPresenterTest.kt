@@ -10,7 +10,6 @@ import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.data.library.testing.FakeLibraryRepository
 import com.thomaskioko.tvmaniac.data.ratings.testing.FakeRatingsRepository
 import com.thomaskioko.tvmaniac.data.rewatch.testing.FakeRewatchRepository
-import com.thomaskioko.tvmaniac.datastore.api.DatastoreRepository
 import com.thomaskioko.tvmaniac.datastore.api.EpisodeCardStyle
 import com.thomaskioko.tvmaniac.datastore.testing.FakeDatastoreRepository
 import com.thomaskioko.tvmaniac.discover.presenter.model.DiscoverCardStyle
@@ -28,7 +27,6 @@ import com.thomaskioko.tvmaniac.episodetracking.testing.testEpisodeTrackingFacto
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
 import com.thomaskioko.tvmaniac.followedshows.testing.FakeFollowedShowsRepository
-import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
 import com.thomaskioko.tvmaniac.navigation.Navigator
@@ -49,7 +47,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -163,45 +160,14 @@ class DiscoverUpNextPresenterTest : BaseLocalizerTest() {
     }
 
     @Test
-    fun `should show the detailed style and its label given no style is saved`() = runTest {
+    fun `should show the detailed style given no style is saved`() = runTest {
         val presenter = showOnScreen(episode())
 
         presenter.state.value.cardStyle shouldBe DiscoverCardStyle.Detailed
-        presenter.state.value.cardStyleLabel shouldBe localizer.getString(StringResourceKey.CdToggleListStyle)
     }
 
     @Test
-    fun `should go through each style and back to the first given the style is toggled three times`() = runTest {
-        val presenter = showOnScreen(episode())
-
-        val styles = List(3) {
-            presenter.dispatch(DiscoverCardStyleToggled)
-            testDispatcher.scheduler.advanceUntilIdle()
-            presenter.state.value.cardStyle
-        }
-
-        styles shouldBe listOf(DiscoverCardStyle.Compact, DiscoverCardStyle.Poster, DiscoverCardStyle.Detailed)
-    }
-
-    @Test
-    fun `should skip no style given the style is toggled again before the first save ends`() = runTest {
-        val slowRepository = object : DatastoreRepository by datastoreRepository {
-            override suspend fun saveEpisodeCardStyle(style: EpisodeCardStyle) {
-                delay(100)
-                datastoreRepository.saveEpisodeCardStyle(style)
-            }
-        }
-        val presenter = showOnScreen(episode(), datastoreRepository = slowRepository)
-
-        presenter.dispatch(DiscoverCardStyleToggled)
-        presenter.dispatch(DiscoverCardStyleToggled)
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        presenter.state.value.cardStyle shouldBe DiscoverCardStyle.Poster
-    }
-
-    @Test
-    fun `should show the new style given show details saves one`() = runTest {
+    fun `should show the new style given one is saved`() = runTest {
         val presenter = showOnScreen(episode())
 
         datastoreRepository.saveEpisodeCardStyle(EpisodeCardStyle.COMPACT)
@@ -438,12 +404,9 @@ class DiscoverUpNextPresenterTest : BaseLocalizerTest() {
 
     private fun nextEpisode(): NextEpisodeWithShow = episode().copy(episodeId = 100L, episodeNumber = 2L)
 
-    private fun showOnScreen(
-        vararg episodes: NextEpisodeWithShow,
-        datastoreRepository: DatastoreRepository = this.datastoreRepository,
-    ): DiscoverUpNextPresenter {
+    private fun showOnScreen(vararg episodes: NextEpisodeWithShow): DiscoverUpNextPresenter {
         showEpisodes(*episodes)
-        val presenter = buildPresenter(datastoreRepository = datastoreRepository)
+        val presenter = buildPresenter()
         testDispatcher.scheduler.advanceUntilIdle()
         return presenter
     }
@@ -456,10 +419,7 @@ class DiscoverUpNextPresenterTest : BaseLocalizerTest() {
 
     private fun DiscoverUpNextPresenter.card(): NextEpisodeUiModel = state.value.nextEpisodes.single()
 
-    private fun buildPresenter(
-        navigator: Navigator = fakeNavigator,
-        datastoreRepository: DatastoreRepository = this.datastoreRepository,
-    ): DiscoverUpNextPresenter = DiscoverUpNextPresenter(
+    private fun buildPresenter(navigator: Navigator = fakeNavigator): DiscoverUpNextPresenter = DiscoverUpNextPresenter(
         componentContext = DefaultComponentContext(lifecycle = lifecycle),
         navigator = navigator,
         datastoreRepository = datastoreRepository,

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -22,12 +23,12 @@ import androidx.compose.ui.unit.height
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
 import com.thomaskioko.tvmaniac.discover.presenter.model.DiscoverCardStyle
 import com.thomaskioko.tvmaniac.discover.presenter.model.NextEpisodeUiModel
-import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverCardStyleToggled
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverEpisodeCheckClicked
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverEpisodeCheckLongPressed
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverEpisodeLongPressed
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverUpNextAction
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverUpNextState
+import com.thomaskioko.tvmaniac.discover.presenter.upnext.UpNextMoreClicked
 import com.thomaskioko.tvmaniac.discover.ui.section.DiscoverUpNextSection
 import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
 import com.thomaskioko.tvmaniac.testtags.episodetracking.EpisodeActionsTestTags
@@ -56,7 +57,7 @@ class DiscoverUpNextSectionTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private val actions = mutableListOf<DiscoverUpNextAction>()
-    private var state by mutableStateOf(DiscoverUpNextState(nextEpisodes = persistentListOf(episode()), cardStyleLabel = STYLE_LABEL))
+    private var state by mutableStateOf(DiscoverUpNextState(nextEpisodes = persistentListOf(episode())))
 
     @Test
     fun `should send the check tap and the check hold given a detailed card`() {
@@ -118,13 +119,25 @@ class DiscoverUpNextSectionTest {
     }
 
     @Test
-    fun `should change the style given the icon at the end of the title row is tapped`() {
+    fun `should open the full list given See All is tapped`() {
         showSection()
 
-        composeTestRule.onNodeWithContentDescription(STYLE_LABEL).assertIsDisplayed()
-        composeTestRule.onNodeWithTag(DiscoverTestTags.UP_NEXT_CARD_STYLE_BUTTON_TEST_TAG).performClick()
+        composeTestRule.onNodeWithTag(DiscoverTestTags.moreButton(DiscoverTestTags.ROW_KEY_UP_NEXT))
+            .assertTextEquals("See All")
+            .performClick()
 
-        actions.shouldContainExactly(DiscoverCardStyleToggled)
+        actions.shouldContainExactly(UpNextMoreClicked)
+    }
+
+    @Test
+    fun `should show no style icon given any card style`() {
+        showSection()
+
+        DiscoverCardStyle.entries.forEach { style ->
+            state = state.copy(cardStyle = style)
+
+            composeTestRule.onNodeWithContentDescription("Toggle list style").assertDoesNotExist()
+        }
     }
 
     @Test
@@ -220,6 +233,5 @@ class DiscoverUpNextSectionTest {
     private companion object {
         const val SHOW_ID = 1L
         const val EPISODE_ID = 2L
-        const val STYLE_LABEL = "Change card style"
     }
 }

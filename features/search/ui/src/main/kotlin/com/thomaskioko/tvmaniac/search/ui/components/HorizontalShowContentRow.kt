@@ -22,8 +22,8 @@ import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.i18n.MR
+import com.thomaskioko.tvmaniac.i18n.btn_see_all
 import com.thomaskioko.tvmaniac.i18n.resolve
-import com.thomaskioko.tvmaniac.i18n.str_more
 import com.thomaskioko.tvmaniac.search.presenter.model.ShowItem
 import com.thomaskioko.tvmaniac.testtags.search.SearchTestTags
 import kotlinx.collections.immutable.ImmutableList
@@ -49,12 +49,12 @@ internal fun HorizontalShowContentRow(
         BoxTextItems(
             title = title,
             subtitle = description,
-            label = MR.strings.str_more.resolve(LocalContext.current),
+            label = MR.strings.btn_see_all.resolve(LocalContext.current),
             onMoreClicked = onMoreClicked,
             moreModifier = Modifier.testTag(SearchTestTags.genreMoreButton(slug)),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.xSmall),
+                .padding(start = TvManiacSpacing.medium, top = TvManiacSpacing.xSmall, bottom = TvManiacSpacing.xSmall),
         )
 
         LazyRow(

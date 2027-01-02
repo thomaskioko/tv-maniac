@@ -122,7 +122,7 @@ public struct HorizontalShowContentView: View {
     VStack {
         HorizontalShowContentView(
             title: "Trending Today",
-            chevronStyle: .chevronOnly,
+            chevronStyle: .withTitle("See All"),
             cardStyle: .poster,
             items: [
                 .init(showId: 1234, title: "Arcane", posterUrl: nil, backdropUrl: nil, inLibrary: false),
@@ -144,7 +144,7 @@ public struct HorizontalShowContentView: View {
         HorizontalShowContentView(
             title: "Drama",
             subtitle: "Non-stop thrill and action",
-            chevronStyle: .chevronOnly,
+            chevronStyle: .withTitle("See All"),
             items: [
                 .init(showId: 2346, title: "One Piece", posterUrl: nil, backdropUrl: nil, inLibrary: false),
             ],

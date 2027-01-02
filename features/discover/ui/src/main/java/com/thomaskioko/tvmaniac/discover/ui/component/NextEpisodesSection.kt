@@ -9,23 +9,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -44,8 +36,8 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.discover.presenter.model.DiscoverCardStyle
 import com.thomaskioko.tvmaniac.discover.presenter.model.NextEpisodeUiModel
 import com.thomaskioko.tvmaniac.i18n.MR
+import com.thomaskioko.tvmaniac.i18n.btn_see_all
 import com.thomaskioko.tvmaniac.i18n.resolve
-import com.thomaskioko.tvmaniac.i18n.str_more
 import com.thomaskioko.tvmaniac.testtags.discover.DiscoverTestTags
 import com.thomaskioko.tvmaniac.testtags.episodetracking.EpisodeActionsTestTags
 import kotlinx.collections.immutable.ImmutableList
@@ -62,41 +54,24 @@ internal fun NextEpisodesSection(
     onEpisodeLongClick: (NextEpisodeUiModel) -> Unit,
     onSeeAllClick: () -> Unit = {},
     cardStyle: DiscoverCardStyle = DiscoverCardStyle.Detailed,
-    cardStyleLabel: String = "",
     updatingEpisodeIds: ImmutableSet<Long> = persistentSetOf(),
     onCheckClick: (NextEpisodeUiModel) -> Unit = {},
     onCheckLongClick: (NextEpisodeUiModel) -> Unit = {},
-    onCardStyleClick: () -> Unit = {},
 ) {
     Box(modifier = modifier) {
         AnimatedVisibility(
             visible = nextEpisodes.isNotEmpty(),
         ) {
             Column {
-                Box(
+                BoxTextItems(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = TvManiacSpacing.medium, end = TvManiacSpacing.xxSmall),
-                ) {
-                    BoxTextItems(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(end = TvManiacSpacing.xxLarge),
-                        title = title,
-                        label = MR.strings.str_more.resolve(LocalContext.current),
-                        onMoreClicked = onSeeAllClick,
-                        moreModifier = Modifier.testTag(DiscoverTestTags.moreButton(DiscoverTestTags.ROW_KEY_UP_NEXT)),
-                    )
-
-                    CardStyleButton(
-                        cardStyle = cardStyle,
-                        label = cardStyleLabel,
-                        onClick = onCardStyleClick,
-                        modifier = Modifier
-                            .matchParentSize()
-                            .wrapContentSize(Alignment.CenterEnd, unbounded = true),
-                    )
-                }
+                        .padding(start = TvManiacSpacing.medium),
+                    title = title,
+                    label = MR.strings.btn_see_all.resolve(LocalContext.current),
+                    onMoreClicked = onSeeAllClick,
+                    moreModifier = Modifier.testTag(DiscoverTestTags.moreButton(DiscoverTestTags.ROW_KEY_UP_NEXT)),
+                )
 
                 val lazyListState = rememberLazyListState()
 
@@ -142,29 +117,6 @@ internal fun NextEpisodesSection(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun CardStyleButton(
-    cardStyle: DiscoverCardStyle,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    IconButton(
-        onClick = onClick,
-        modifier = modifier.testTag(DiscoverTestTags.UP_NEXT_CARD_STYLE_BUTTON_TEST_TAG),
-    ) {
-        Icon(
-            imageVector = when (cardStyle) {
-                DiscoverCardStyle.Detailed -> Icons.AutoMirrored.Outlined.List
-                DiscoverCardStyle.Compact -> Icons.Outlined.Image
-                DiscoverCardStyle.Poster -> Icons.Outlined.GridView
-            },
-            contentDescription = label,
-            tint = MaterialTheme.colorScheme.onSurface,
-        )
     }
 }
 

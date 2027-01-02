@@ -77,7 +77,7 @@ class CastAndCrewViewTest: SnapshotTestCase {
         title: String = "Cast & crew",
         castLabel: String = "Cast",
         listStyleLabel: String = "Toggle list style",
-        seeAllLabel: String = "See all"
+        seeAllLabel: String = "See All"
     ) -> some View {
         CastAndCrewView(
             title: title,

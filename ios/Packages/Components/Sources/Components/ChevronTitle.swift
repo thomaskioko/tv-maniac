@@ -51,45 +51,39 @@ public struct ChevronTitle: View {
 
     @ViewBuilder
     private var chevronView: some View {
-        switch chevronStyle {
-        case .none:
-            EmptyView()
-        case .chevronOnly:
-            chevronButton(title: nil)
-        case let .withTitle(title):
+        if case let .withTitle(title) = chevronStyle {
             chevronButton(title: title)
         }
     }
 
-    private func chevronButton(title: String?) -> some View {
+    private func chevronButton(title: String) -> some View {
         Button(action: action) {
-            HStack {
-                if let title {
-                    Text(title)
-                        .textStyle(theme.typography.bodyMedium)
-                }
+            HStack(spacing: theme.spacing.xxSmall) {
+                Text(title)
+                    .textStyle(theme.typography.bodyMedium)
 
                 Image(systemName: "chevron.right")
                     .textStyle(theme.typography.bodyMedium)
             }
+            .padding(.vertical, theme.spacing.medium)
+            .contentShape(Rectangle())
         }
-        .foregroundStyle(.appAccent.opacity(0.8))
+        .padding(.vertical, -theme.spacing.medium)
+        .foregroundStyle(theme.colors.onSurfaceVariant)
         .testTag(moreTag)
     }
 }
 
 public enum ChevronStyle {
     case none
-    case chevronOnly
     case withTitle(String)
 }
 
 #Preview {
     VStack {
         ChevronTitle(title: "Coming Soon")
-        ChevronTitle(title: "Coming Soon", chevronStyle: .chevronOnly)
-        ChevronTitle(title: "Coming Soon", chevronStyle: .withTitle("More"))
+        ChevronTitle(title: "Coming Soon", chevronStyle: .withTitle("See All"))
         ChevronTitle(title: "Coming Soon", subtitle: "From Watchlist")
-        ChevronTitle(title: "Coming Soon", subtitle: "From Watchlist", chevronStyle: .chevronOnly)
+        ChevronTitle(title: "Coming Soon", subtitle: "From Watchlist", chevronStyle: .withTitle("See All"))
     }
 }

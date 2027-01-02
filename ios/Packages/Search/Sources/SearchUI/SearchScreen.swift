@@ -24,6 +24,7 @@ public struct SearchScreen: View {
         public let categoryTitle: String
         public let showLessLabel: String
         public let showMoreLabel: String
+        public let seeAllLabel: String
         public let canChangeCategory: Bool
         public let recentSearchesTitle: String
         public let clearRecentSearchesText: String
@@ -36,6 +37,7 @@ public struct SearchScreen: View {
             retryButtonText: String,
             showLessLabel: String,
             showMoreLabel: String,
+            seeAllLabel: String,
             selectedCategory: String = "",
             categories: [String] = [],
             categoryTitle: String = "Category",
@@ -53,6 +55,7 @@ public struct SearchScreen: View {
             self.categoryTitle = categoryTitle
             self.showLessLabel = showLessLabel
             self.showMoreLabel = showMoreLabel
+            self.seeAllLabel = seeAllLabel
             self.canChangeCategory = canChangeCategory
             self.recentSearchesTitle = recentSearchesTitle
             self.clearRecentSearchesText = clearRecentSearchesText
@@ -233,7 +236,7 @@ public struct SearchScreen: View {
                 HorizontalShowContentView(
                     title: genreRow.name,
                     subtitle: genreRow.subtitle,
-                    chevronStyle: .chevronOnly,
+                    chevronStyle: .withTitle(state.seeAllLabel),
                     items: genreRow.shows,
                     onClick: { id in
                         onShowClicked(id)

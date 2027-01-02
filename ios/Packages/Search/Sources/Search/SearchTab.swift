@@ -59,6 +59,7 @@ private extension SearchShowState {
             retryButtonText: String(.button_error_retry),
             showLessLabel: String(.label_library_filter_show_less),
             showMoreLabel: String(.label_library_filter_show_more),
+            seeAllLabel: String(.btn_see_all),
             selectedCategory: categoryLabels.first { $0.category == selectedCategory }?.label ?? "",
             categories: categoryLabels.map(\.label),
             categoryTitle: categoryTitle,

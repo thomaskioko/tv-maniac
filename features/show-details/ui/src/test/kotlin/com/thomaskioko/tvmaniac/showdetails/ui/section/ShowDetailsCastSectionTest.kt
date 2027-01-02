@@ -73,7 +73,7 @@ class ShowDetailsCastSectionTest {
         castLabel = "Cast",
         crewLabel = "Crew",
         listStyleLabel = "Toggle list style",
-        seeAllLabel = "See all",
+        seeAllLabel = "See All",
     )
 
     @Test
@@ -111,7 +111,7 @@ class ShowDetailsCastSectionTest {
         show(state)
 
         composeTestRule.onNodeWithTag(ShowDetailsTestTags.CAST_SEE_ALL_BUTTON_TEST_TAG)
-            .assertTextEquals("See all")
+            .assertTextEquals("See All")
             .assertHasClickAction()
             .assertTouchHeightIsEqualTo(48.dp)
             .performClick()

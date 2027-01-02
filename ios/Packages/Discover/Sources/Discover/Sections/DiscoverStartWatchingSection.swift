@@ -17,6 +17,7 @@ struct DiscoverStartWatchingSection: View {
     var body: some View {
         DiscoverStartWatchingContent(
             title: state.startWatchingTitle,
+            seeAllLabel: String(.btn_see_all),
             shows: state.startWatchingShowsSwift,
             moreTag: DiscoverTestTags.shared.moreButton(rowKey: DiscoverTestTags.shared.ROW_KEY_START_WATCHING),
             onShowClicked: { id in

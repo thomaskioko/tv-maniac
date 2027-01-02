@@ -5,6 +5,7 @@ import SwiftUI
 
 public struct DiscoverStartWatchingContent: View {
     private let title: String
+    private let seeAllLabel: String
     private let shows: [SwiftShow]
     private let moreTag: String?
     private let onShowClicked: (Int64) -> Void
@@ -12,12 +13,14 @@ public struct DiscoverStartWatchingContent: View {
 
     public init(
         title: String,
+        seeAllLabel: String,
         shows: [SwiftShow],
         moreTag: String? = nil,
         onShowClicked: @escaping (Int64) -> Void,
         onMoreClicked: @escaping () -> Void
     ) {
         self.title = title
+        self.seeAllLabel = seeAllLabel
         self.shows = shows
         self.moreTag = moreTag
         self.onShowClicked = onShowClicked
@@ -27,7 +30,7 @@ public struct DiscoverStartWatchingContent: View {
     public var body: some View {
         HorizontalShowContentView(
             title: title,
-            chevronStyle: .chevronOnly,
+            chevronStyle: .withTitle(seeAllLabel),
             cardStyle: .poster,
             libraryImageOverlay: "clock.fill",
             items: shows,
@@ -41,6 +44,7 @@ public struct DiscoverStartWatchingContent: View {
 #Preview("Start Watching - Empty") {
     DiscoverStartWatchingContent(
         title: "Start Watching",
+        seeAllLabel: "See All",
         shows: [],
         onShowClicked: { _ in },
         onMoreClicked: {}
@@ -51,6 +55,7 @@ public struct DiscoverStartWatchingContent: View {
 #Preview("Start Watching - Content") {
     DiscoverStartWatchingContent(
         title: "Start Watching",
+        seeAllLabel: "See All",
         shows: [
             SwiftShow(showId: 1, title: "Breaking Bad", posterUrl: nil, inLibrary: true),
             SwiftShow(showId: 2, title: "Game of Thrones", posterUrl: nil, inLibrary: true),

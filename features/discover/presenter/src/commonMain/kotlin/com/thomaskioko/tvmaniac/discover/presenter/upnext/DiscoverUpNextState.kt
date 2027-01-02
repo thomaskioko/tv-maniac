@@ -10,6 +10,5 @@ import kotlinx.collections.immutable.persistentSetOf
 public data class DiscoverUpNextState(
     val nextEpisodes: ImmutableList<NextEpisodeUiModel> = persistentListOf(),
     val cardStyle: DiscoverCardStyle = DiscoverCardStyle.Detailed,
-    val cardStyleLabel: String = "",
     val updatingEpisodeIds: ImmutableSet<Long> = persistentSetOf(),
 )

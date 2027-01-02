@@ -10,6 +10,4 @@ public data class DiscoverEpisodeCheckClicked(val episodeId: Long) : DiscoverUpN
 
 public data class DiscoverEpisodeCheckLongPressed(val episodeId: Long) : DiscoverUpNextAction
 
-public data object DiscoverCardStyleToggled : DiscoverUpNextAction
-
 public data object UpNextMoreClicked : DiscoverUpNextAction
