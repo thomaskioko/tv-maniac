@@ -39,7 +39,7 @@ public struct PosterCaptionView: View {
         date: String? = nil,
         isInLibrary: Bool = false,
         libraryImageOverlay: String = "square.stack.fill",
-        posterWidth: CGFloat = 120
+        posterWidth: CGFloat
     ) {
         self.title = title
         self.posterUrl = posterUrl
@@ -105,14 +105,15 @@ private extension Double {
 
 private enum DimensionConstants {
     static let titleLines = 2
-    static let mutedAlpha: Double = 0.7
+    static let mutedAlpha: Double = 0.85
 }
 
 #Preview {
+    let width = ImageType.poster.width(.compact)
     HStack(alignment: .top) {
-        PosterCaptionView(title: "Loki", posterUrl: nil, score: 8.2)
-        PosterCaptionView(title: "Star Wars: Maul - Shadow Lord", posterUrl: nil, score: 7.5, isInLibrary: true)
-        PosterCaptionView(title: "No Score", posterUrl: nil)
+        PosterCaptionView(title: "Loki", posterUrl: nil, score: 8.2, posterWidth: width)
+        PosterCaptionView(title: "Star Wars: Maul - Shadow Lord", posterUrl: nil, score: 7.5, isInLibrary: true, posterWidth: width)
+        PosterCaptionView(title: "No Score", posterUrl: nil, posterWidth: width)
     }
     .appPreview()
 }

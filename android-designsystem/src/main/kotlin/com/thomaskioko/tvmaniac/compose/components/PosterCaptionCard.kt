@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
 import com.thomaskioko.tvmaniac.compose.theme.ImageType
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.i18n.MR
@@ -93,7 +92,7 @@ private fun Caption(text: String, hasStar: Boolean) {
             Icon(
                 imageVector = Icons.Filled.Star,
                 contentDescription = null,
-                modifier = Modifier.size(with(LocalDensity.current) { STAR_SIZE.toDp() }),
+                modifier = Modifier.size(with(LocalDensity.current) { MaterialTheme.typography.bodySmall.fontSize.toDp() }),
                 tint = muted,
             )
         }
@@ -108,8 +107,7 @@ private fun Caption(text: String, hasStar: Boolean) {
 }
 
 private const val TITLE_LINES = 2
-private const val MUTED_ALPHA = 0.7f
-private val STAR_SIZE = 12.sp
+private const val MUTED_ALPHA = 0.85f
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)

@@ -25,7 +25,7 @@ final class DiscoverTests: XCTestCase {
                 card.waitToAppear(timeout: UITestTimeouts.screen),
                 "The \(row.key) row never showed the show from the saved responses."
             )
-            XCTAssertTrue(card.label.hasPrefix("Breaking Bad, Score "), "The \(row.key) card has the label \(card.label).")
+            XCTAssertEqual(card.label, "Breaking Bad, Score 9.3", "The \(row.key) card has the wrong label.")
         }
     }
 
