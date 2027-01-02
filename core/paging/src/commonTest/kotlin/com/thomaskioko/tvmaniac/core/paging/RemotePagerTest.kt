@@ -59,6 +59,29 @@ class RemotePagerTest {
         pages.cancel()
     }
 
+    @Test
+    fun `should show all stored shows given the next page still loads`() = runTest(dispatcher) {
+        (1L..PAGES).forEach { stored.add(it) }
+        val pages = launch {
+            pages(beforeStore = { page -> if (page > PAGES) awaitCancellation() }).collectLatest { presenter.collectFrom(it) }
+        }
+        advanceUntilIdle()
+        repeat(PAGES) {
+            presenter[presenter.size - 1]
+            advanceUntilIdle()
+        }
+
+        stored.addToLibrary()
+        advanceUntilIdle()
+        repeat(PAGES) {
+            presenter[it * ROWS_IN_PAGE]
+            advanceUntilIdle()
+        }
+
+        presenter[PAGES * ROWS_IN_PAGE - 1]?.inLibrary shouldBe true
+        pages.cancel()
+    }
+
     private fun pages(beforeStore: suspend (page: Long) -> Unit = {}): Flow<PagingData<ShowEntity>> = remotePagingFlow(
         config = CommonPagingConfig.pagingConfig,
         logger = FakeLogger(),

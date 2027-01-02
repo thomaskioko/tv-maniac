@@ -69,9 +69,16 @@ private class AppendAwarePagingSource<T : Any>(
     override fun getRefreshKey(state: PagingState<Int, T>): Int? = source.getRefreshKey(state)
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> {
-        if (params is LoadParams.Append) isAppending.first { !it }
+        val wasAppending = isAppending.value
         val result = source.load(params)
-        val isLastPage = result is LoadResult.Page && result.nextKey == null
-        return if (isLastPage && isAppending.value) result.copy(nextKey = result.itemsBefore + result.data.size) else result
+        val endsDuringAppend = wasAppending && result is LoadResult.Page && result.nextKey == null
+        return when {
+            !endsDuringAppend || result.itemsBefore == LoadResult.Page.COUNT_UNDEFINED -> result
+            params is LoadParams.Append && result.data.isEmpty() -> {
+                isAppending.first { !it }
+                source.load(params)
+            }
+            else -> result.copy(nextKey = result.itemsBefore + result.data.size)
+        }
     }
 }
