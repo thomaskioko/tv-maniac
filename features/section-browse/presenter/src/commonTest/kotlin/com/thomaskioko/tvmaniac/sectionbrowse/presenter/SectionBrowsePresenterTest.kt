@@ -313,7 +313,7 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
 
         presenter.state.test {
             advanceUntilIdle()
-            presenter.dispatch(VisibleRowsChanged(listOf("genre:action")))
+            presenter.dispatch(VisibleRowsChanged(listOf("genre:comedy")))
             advanceUntilIdle()
             expectMostRecentItem().rows[2].error shouldBe "mapped:boom"
 
@@ -330,7 +330,7 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
 
             expectMostRecentItem().isRefreshing shouldBe false
             genreRepository.refreshedGenreSlugs().count { it == "action" } shouldBe 1
-            genreRepository.refreshedGenreSlugs().toSet() shouldBe setOf("action", "comedy")
+            genreRepository.refreshedGenreSlugs().toSet() shouldBe setOf("action", "comedy", "drama")
             trendingRepository.fetches().contains(true) shouldBe true
         }
     }

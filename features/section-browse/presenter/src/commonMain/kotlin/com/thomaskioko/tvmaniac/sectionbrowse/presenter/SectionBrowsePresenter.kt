@@ -50,7 +50,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @NavDestination(
     route = SectionBrowseRoute::class,
@@ -98,8 +100,10 @@ public class SectionBrowsePresenter internal constructor(
     init {
         observeSectionRowsInteractor(section.toSectionKind())
         loadRow(SectionRowKey.All)
-        loadGenres()
-        loadFirstGenre()
+        coroutineScope.launch {
+            loadFirstGenre()
+            loadGenres()
+        }
         loadVisibleRows()
     }
 
@@ -150,10 +154,8 @@ public class SectionBrowsePresenter internal constructor(
         }
     }
 
-    private fun loadFirstGenre() {
-        coroutineScope.launch {
-            latestRows().firstOrNull { it.key is SectionRowKey.Genre }?.let { loadRowOnce(it.key) }
-        }
+    private suspend fun loadFirstGenre() {
+        latestRows().firstOrNull { it.key is SectionRowKey.Genre }?.let { loadRowOnce(it.key) }
     }
 
     private fun loadVisibleRows() {
@@ -184,13 +186,16 @@ public class SectionBrowsePresenter internal constructor(
         if (!rowsInFlight.add(key.id)) return
         if (!forceRefresh) setRowLoad(key, SectionRowLoad.Loading)
         coroutineScope.launch {
-            fetchSectionRowInteractor(FetchSectionRowInteractor.Params(section.toSectionKind(), key, forceRefresh))
-                .collectLoad(
-                    counter = if (forceRefresh) refreshCounter else loadCounter,
-                    isEmpty = { rows -> rows.none { it.key == key && it.shows.isNotEmpty() } },
-                    onLoad = { setRowLoad(key, it) },
-                )
-            rowsInFlight.remove(key.id)
+            try {
+                fetchSectionRowInteractor(FetchSectionRowInteractor.Params(section.toSectionKind(), key, forceRefresh))
+                    .collectLoad(
+                        counter = if (forceRefresh) refreshCounter else loadCounter,
+                        isEmpty = { rows -> rows.none { it.key == key && it.shows.isNotEmpty() } },
+                        onLoad = { setRowLoad(key, it) },
+                    )
+            } finally {
+                rowsInFlight.remove(key.id)
+            }
         }
     }
 
@@ -215,7 +220,7 @@ public class SectionBrowsePresenter internal constructor(
             when (status) {
                 InvokeStarted -> Unit
                 InvokeSuccess -> {
-                    if (!isEmpty(latestRows())) storedRows.filterNotNull().first { !isEmpty(it) }
+                    if (!isEmpty(latestRows())) withTimeoutOrNull(STORED_ROWS_WAIT) { storedRows.filterNotNull().first { !isEmpty(it) } }
                     onLoad(SectionRowLoad.Loaded)
                 }
                 is InvokeError -> {
@@ -253,5 +258,6 @@ public class SectionBrowsePresenter internal constructor(
     private companion object {
         private const val SOURCE_ID = "Section"
         private val VISIBLE_ROWS_WAIT = 250.milliseconds
+        private val STORED_ROWS_WAIT = 1.seconds
     }
 }

@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.genre.model.GenreWithShowsEntity
 import com.thomaskioko.tvmaniac.genre.model.TraktGenreEntity
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -121,7 +122,10 @@ public class FakeGenreRepository : GenreRepository {
 
     override suspend fun fetchTraktGenres(forceRefresh: Boolean) {
         genresFetchError?.let { throw it }
-        genresOnFetch?.let { genresResult.value = it }
+        genresOnFetch?.forEach { genre ->
+            genresResult.update { it + genre }
+            delay(1)
+        }
     }
 
     override suspend fun fetchGenreShows(slug: String, category: GenreShowCategory, forceRefresh: Boolean) {
