@@ -170,7 +170,7 @@ To open one Swift package and render its SwiftUI previews, do the following:
 2. In Xcode, select **Editor > Canvas > Legacy Preview Execution**. The default preview execution fails with "Failed to launch app in reasonable time", because the Kotlin framework is static.
 3. Build the package, or open a preview such as `Loading` in `SearchScreenPreviews.swift`.
 
-The pre-action builds the Kotlin framework, links it into the folder that previews build against, and copies its string bundle next to the link (see `ios-framework/build.gradle.kts`). The link applies to simulator builds only. A post-action (`scripts/copy-preview-bundles.sh`) copies the string bundle into each preview framework in `PackageFrameworks/`, where moko looks for it. No step is needed before Xcode, also after `./gradlew clean`.
+The pre-action builds the Kotlin framework. app-gradle-plugins then links it into the folder that previews build against, and copies its string bundle next to the link (see [SwiftUI previews](https://thomaskioko.github.io/app-gradle-plugins/plugins/multiplatform/#swiftui-previews)). The link applies to simulator builds only. A post-action (`scripts/copy-preview-bundles.sh`) copies the string bundle into each preview framework in `PackageFrameworks/`, where moko looks for it. No step is needed before Xcode, also after `./gradlew clean`.
 
 ## iOS Toolchain (macOS Only)
 
