@@ -1589,7 +1589,7 @@
     "group": "app.cash.sqldelight",
     "module": "android-driver",
     "sha256": "50c92e248d48f85a67390469254261a3bcd2295bf4f031f442396610b012ffeb",
-    "version": "2.3.2"
+    "version": "2.4.1"
   },
   {
     "deps": [
@@ -1600,8 +1600,8 @@
     "extension": "jar",
     "group": "app.cash.sqldelight",
     "module": "async-extensions-jvm",
-    "sha256": "11e54f95912455dff97ff0fbb5d8b200a4f3f6d02fd155a9d5722f43ef56cc11",
-    "version": "2.3.2"
+    "sha256": "6c111a0149aa60e1ff5ee247c9af1604cc8fa47fcfeec2eef5cd50287b8e202d",
+    "version": "2.4.1"
   },
   {
     "deps": [
@@ -1613,8 +1613,8 @@
     "extension": "jar",
     "group": "app.cash.sqldelight",
     "module": "coroutines-extensions-jvm",
-    "sha256": "ad0f3966c7a6ec88f2ca580dc8c5b85b0ed3988699658cbf99f0fb449e0e107d",
-    "version": "2.3.2"
+    "sha256": "d3fe1181a7689f124d1cac9e4dca315369e606d915a61754f95a5b2d84f8a7fd",
+    "version": "2.4.1"
   },
   {
     "deps": [
@@ -1624,7 +1624,7 @@
     "group": "app.cash.sqldelight",
     "module": "runtime-jvm",
     "sha256": "9b01bc44676db299fd22440f3261569f6d8659bfbd3bd4da374ee38cbd4ab4b6",
-    "version": "2.3.2"
+    "version": "2.4.1"
   },
   {
     "deps": [
@@ -1668,8 +1668,8 @@
     "extension": "aar",
     "group": "com.arkivanov.decompose",
     "module": "decompose-android",
-    "sha256": "a75ef4903930940242e488ccf844fb8a047bfafe135fbcbee65863e5c70dcbae",
-    "version": "3.5.0"
+    "sha256": "0ea0ee0daa0f5ff10e8dc0e935eae776621dd93559cce132a213a28c35130559",
+    "version": "3.7.0"
   },
   {
     "deps": [
@@ -1701,8 +1701,8 @@
     "extension": "aar",
     "group": "com.arkivanov.decompose",
     "module": "extensions-compose-android",
-    "sha256": "f85963b3e162702d9f3fb9206154271b60e6493284aba71f147359d9398f4bec",
-    "version": "3.5.0"
+    "sha256": "b54cc630526a0951b07d78802af32f24c7fef3a7abe97dcd1a43cf4d7336c13d",
+    "version": "3.7.0"
   },
   {
     "deps": [
@@ -1713,8 +1713,8 @@
     "extension": "aar",
     "group": "com.arkivanov.essenty",
     "module": "back-handler-android",
-    "sha256": "30235629381cffcafb047fada252c40a331bada5ab868306e98acf2058817084",
-    "version": "2.5.0"
+    "sha256": "16e572ac67c5c90aefcc1c81abe5951e73b9a8ac9c101e4e413f8d522816a6b9",
+    "version": "2.7.1"
   },
   {
     "deps": [
@@ -1725,8 +1725,8 @@
     "extension": "aar",
     "group": "com.arkivanov.essenty",
     "module": "instance-keeper-android",
-    "sha256": "d424cce348c719cddbcdbea06e9688f624e6c3f0716cb493b22baf526ddd79f7",
-    "version": "2.5.0"
+    "sha256": "713a03228f906970ec81bf39acdea29b739c742aaa3ac71f24d83ff3f9fcfaa1",
+    "version": "2.7.1"
   },
   {
     "deps": [
@@ -1753,8 +1753,8 @@
     "extension": "aar",
     "group": "com.arkivanov.essenty",
     "module": "state-keeper-android",
-    "sha256": "07f2c82083a2771417a811b62cb27abeb100235d679d974ec218c274667651d0",
-    "version": "2.5.0"
+    "sha256": "b42df39a8a707a6ac6ad86a587cf3f021b72053b0ec41bbda4dadb559e55ee97",
+    "version": "2.7.1"
   },
   {
     "deps": [
@@ -1765,6 +1765,19 @@
     "module": "utils-internal-android",
     "sha256": "4054354e96fa83c072003aee3936fa75cc2275388dcab4a85096a22f7df90c36",
     "version": "2.7.1"
+  },
+  {
+    "deps": [
+      "com_squareup_okio_okio_jvm",
+      "it_krzeminski_snakeyaml_engine_kmp_jvm",
+      "org_jetbrains_kotlin_kotlin_stdlib",
+      "org_jetbrains_kotlinx_kotlinx_serialization_core_jvm"
+    ],
+    "extension": "jar",
+    "group": "com.charleskorn.kaml",
+    "module": "kaml-jvm",
+    "sha256": "2617129ac934b8c5152e6fc616222428809ede444fe7fa83231917bea141ea7f",
+    "version": "0.79.0"
   },
   {
     "deps": [],
@@ -2293,8 +2306,8 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-client-auth-jvm",
-    "sha256": "2001531f7486e49307470ebb0f948378fc81acde7de1358d653ce8d13fe8f8e6",
-    "version": "3.5.2"
+    "sha256": "1bfb37c95c2701b0c651ab49a85a255467b23a2c347311452734f81ae796c06d",
+    "version": "3.6.3"
   },
   {
     "deps": [
@@ -2307,8 +2320,8 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-client-content-negotiation-jvm",
-    "sha256": "373bc8db7ad8e9fdfe8d0b5829d6b2b526d6777bb93a131c7569d2e023e532e0",
-    "version": "3.5.2"
+    "sha256": "a72381c436216bcec6fbf2cd059a0249cd8accb5fb998c077ce1beb6e11179f8",
+    "version": "3.6.3"
   },
   {
     "deps": [
@@ -2325,8 +2338,8 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-client-core-jvm",
-    "sha256": "3e03d71c5c6370d128f483cf63cfe62628d5c0d1b1ac5e45dbe2a6825e696af4",
-    "version": "3.5.2"
+    "sha256": "c2190d43ff3866d1122d6ab7986e6e9e3566d8f9371a0a808160e296a32e1ec5",
+    "version": "3.6.3"
   },
   {
     "deps": [
@@ -2339,8 +2352,8 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-client-logging-jvm",
-    "sha256": "d562b5936866ffce378413e6d63286d91ad49e6a007c10cd4052f688d58ecce9",
-    "version": "3.5.2"
+    "sha256": "5ff74d078f158961ca97ae04ad8bb9c6857272afd7998cd035f73bb0d17d56df",
+    "version": "3.6.3"
   },
   {
     "deps": [
@@ -2354,8 +2367,8 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-client-okhttp-jvm",
-    "sha256": "4bf9175ddebef9dbe425f9e309c6acd6f160af60c370bee1d5a8905772b21f74",
-    "version": "3.5.2"
+    "sha256": "4c612f981a124c7d54e974ea29e717d0ca9c8c3dccfd7e294169b4ff8f6576cf",
+    "version": "3.6.3"
   },
   {
     "deps": [
@@ -2367,8 +2380,8 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-events-jvm",
-    "sha256": "7712ed1d51716180a9666fe88da5c5ef0e49123483ae2cd14ae3e9252ee71148",
-    "version": "3.5.2"
+    "sha256": "a568c4b923ec5dddc785af752c676ba86868bbb16b3027bc6fe5a805ad42b4bd",
+    "version": "3.6.3"
   },
   {
     "deps": [
@@ -2382,8 +2395,8 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-http-cio-jvm",
-    "sha256": "3c87a3e3b368994a485e2f62f59cbe2201d767094018b726e81ffbe9b4976554",
-    "version": "3.5.2"
+    "sha256": "2efa520f1e13f50175e39fcd85b2217a5895c0f775c95544b5222945b355b30c",
+    "version": "3.6.3"
   },
   {
     "deps": [
@@ -2396,8 +2409,8 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-http-jvm",
-    "sha256": "6afc8074f60732ed60cd904a3e52b46a98425b35a1b9446d2cfa457f2ee63b41",
-    "version": "3.5.2"
+    "sha256": "c0617fd63995206cc9f3015fb203649b65bccf0794f92ec1fd246333a1b49894",
+    "version": "3.6.3"
   },
   {
     "deps": [
@@ -2409,8 +2422,8 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-io-jvm",
-    "sha256": "b990b4319b711218fbcee2f98e1dcf289a25a17194837992efb5b970b3b6c64c",
-    "version": "3.5.2"
+    "sha256": "5bcea7e4d50082a584ca10d93d84afd9133a88ca419507ca2e1865e49858cb48",
+    "version": "3.6.3"
   },
   {
     "deps": [
@@ -2422,8 +2435,26 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-network-jvm",
-    "sha256": "f1d966faf5e9adf903a968480f6c1a4223d596583a972ebbaf3fa1fd7f9be75d",
-    "version": "3.5.2"
+    "sha256": "5ca35ae5818d11547707a587bd7b348a184363a5de37d2ef775155c11686980e",
+    "version": "3.6.3"
+  },
+  {
+    "deps": [
+      "com_charleskorn_kaml_kaml_jvm",
+      "io_ktor_ktor_http_jvm",
+      "io_ktor_ktor_io_jvm",
+      "org_jetbrains_kotlin_kotlin_stdlib",
+      "org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+      "org_jetbrains_kotlinx_kotlinx_datetime_jvm",
+      "org_jetbrains_kotlinx_kotlinx_serialization_core_jvm",
+      "org_jetbrains_kotlinx_kotlinx_serialization_json_jvm",
+      "org_slf4j_slf4j_api"
+    ],
+    "extension": "jar",
+    "group": "io.ktor",
+    "module": "ktor-openapi-schema-jvm",
+    "sha256": "a1e7077c209897208e6cde567bae905a369f104a3e0e4b06b1651f4c6431c68c",
+    "version": "3.6.3"
   },
   {
     "deps": [
@@ -2435,8 +2466,8 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-serialization-jvm",
-    "sha256": "b7c85d08714ce39e9c17a235038de6f9c2b121e5fb57ce90c5a349a65f61e9f6",
-    "version": "3.5.2"
+    "sha256": "4da4ef531d59b423efd3b8ea51d26726e9d91b15202a4d5291777a065956dea0",
+    "version": "3.6.3"
   },
   {
     "deps": [
@@ -2450,11 +2481,12 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-serialization-kotlinx-json-jvm",
-    "sha256": "b43e47d32083b95069d31cacd0d5286aae53927e7b55586d20c6bf554ffb6ab5",
-    "version": "3.5.2"
+    "sha256": "12979496c0dc732c9e95d1b67594717c862499754ad4dd860ca51a2d92ff4593",
+    "version": "3.6.3"
   },
   {
     "deps": [
+      "io_ktor_ktor_openapi_schema_jvm",
       "io_ktor_ktor_serialization_jvm",
       "org_jetbrains_kotlin_kotlin_stdlib",
       "org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
@@ -2464,8 +2496,8 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-serialization-kotlinx-jvm",
-    "sha256": "8e2d12d0cebeadb23b0c5211331a55716836a069510cc0b3184b87727c1be9ca",
-    "version": "3.5.2"
+    "sha256": "5e99275219a5e8498bfd43355750da1871aa1a713e91c8d13d03f299d6e3241b",
+    "version": "3.6.3"
   },
   {
     "deps": [
@@ -2477,8 +2509,8 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-sse-jvm",
-    "sha256": "c510904fe0e7dd6b9df2fa7c5474696fda64d7366129ce5fa9ace2ebf450d288",
-    "version": "3.5.2"
+    "sha256": "45931369af382c4f0ac655d8f864b1c5e10b94a2a7bdb0bf00abb858a962f0a7",
+    "version": "3.6.3"
   },
   {
     "deps": [
@@ -2491,8 +2523,8 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-utils-jvm",
-    "sha256": "5cb9c040d290aa31ce5e4930d825dda5d25625a8603074b29943c519d5b022bb",
-    "version": "3.5.2"
+    "sha256": "4979dbb798bca72d7a01b19da508a53335b353a903b762bcf24e4598768edc00",
+    "version": "3.6.3"
   },
   {
     "deps": [
@@ -2504,8 +2536,8 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-websocket-serialization-jvm",
-    "sha256": "7ffcac7ed3d723e0bd33b219b9e3df6d5953e5b810f66c4c8e686f571f5d8e6c",
-    "version": "3.5.2"
+    "sha256": "f8438449db5422106ed7ab16cdff6e6e233b1cf066497057787b8e4ab5225897",
+    "version": "3.6.3"
   },
   {
     "deps": [
@@ -2518,8 +2550,8 @@
     "extension": "jar",
     "group": "io.ktor",
     "module": "ktor-websockets-jvm",
-    "sha256": "f5aeb4e6ee108e815643e2cf06580d4ca1adc529f6cf4d306a89b69fb4880b4b",
-    "version": "3.5.2"
+    "sha256": "e71f1349153715051836db767c4d5a017c1fa2bc08c39687f3764469113d784a",
+    "version": "3.6.3"
   },
   {
     "deps": [],
@@ -2544,6 +2576,18 @@
     "version": "8.69.1"
   },
   {
+    "deps": [
+      "com_squareup_okio_okio_jvm",
+      "net_thauvin_erik_urlencoder_urlencoder_lib_jvm",
+      "org_jetbrains_kotlin_kotlin_stdlib"
+    ],
+    "extension": "jar",
+    "group": "it.krzeminski",
+    "module": "snakeyaml-engine-kmp-jvm",
+    "sha256": "733e1347e3ec909e8a7ee199e48a64d0180569461b3bc08c8a6bb1335f5ce1bd",
+    "version": "3.1.1"
+  },
+  {
     "deps": [],
     "extension": "jar",
     "group": "javax.inject",
@@ -2562,6 +2606,16 @@
     "module": "appauth",
     "sha256": "d9ff43b14f7ee8e81bc802148190ad808beb5389953e6e6ffa53cd5575ea611e",
     "version": "0.11.1"
+  },
+  {
+    "deps": [
+      "org_jetbrains_kotlin_kotlin_stdlib"
+    ],
+    "extension": "jar",
+    "group": "net.thauvin.erik.urlencoder",
+    "module": "urlencoder-lib-jvm",
+    "sha256": "8d0fd2aeb48d19dc49c563ebc00f274947e45f716c107535c12ead63decd688d",
+    "version": "1.6.0"
   },
   {
     "deps": [],
@@ -2685,8 +2739,8 @@
     "extension": "jar",
     "group": "org.jetbrains.kotlinx",
     "module": "kotlinx-io-bytestring-jvm",
-    "sha256": "8589de0b7c476bfdd02a24641685f609ade72f5e595cf2909c168acdba7e6ba4",
-    "version": "0.9.1"
+    "sha256": "1fbdd7ff70ea386a55846ce1fe3d8f6a80b315a9d75ab1098b5ee87e942b1a0c",
+    "version": "0.9.3"
   },
   {
     "deps": [
@@ -2696,8 +2750,8 @@
     "extension": "jar",
     "group": "org.jetbrains.kotlinx",
     "module": "kotlinx-io-core-jvm",
-    "sha256": "765d8851d8ca694706931331b92386844800867e041b720f1f193dbda874d370",
-    "version": "0.9.1"
+    "sha256": "a10e0a56aa4f0b3a1381d6747f493cd0fe0f1089a66175790f268c468327816e",
+    "version": "0.9.3"
   },
   {
     "deps": [
@@ -2799,8 +2853,8 @@
     "extension": "jar",
     "group": "org.slf4j",
     "module": "slf4j-api",
-    "sha256": "44508fd1576500688c790b190acdd16fec4f8c79a3e0b900afd70503cf055f55",
-    "version": "2.0.18"
+    "sha256": "7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439",
+    "version": "2.0.20"
   },
   {
     "extension": "jar",
