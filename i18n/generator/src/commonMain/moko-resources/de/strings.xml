@@ -8,7 +8,7 @@
     <string name="label_cancel">Abbrechen</string>
 
     <string name="label_tab_discover">Entdecken</string>
-    <string name="label_discover_upcoming">Kommende</string>
+    <string name="label_discover_upcoming">Demnächst</string>
     <string name="label_discover_trending_today">Heute im Trend</string>
     <string name="label_discover_popular">Beliebt</string>
     <string name="label_discover_top_rated">Bestbewertet</string>
@@ -163,6 +163,7 @@
     <string name="cd_clear_text">Text löschen</string>
     <string name="cd_search">Suche</string>
     <string name="cd_show_score">Bewertung %1$s</string>
+    <string name="cd_show_starts">Startet am %1$s</string>
     <string name="cd_in_library">In Ihrer Bibliothek</string>
     <string name="cd_toggle_list_style">Listenstil umschalten</string>
     <string name="cd_filter">Filtern</string>
@@ -233,7 +234,7 @@
     <string name="title_settings">Einstellungen</string>
     <string name="title_all_seasons">Alle Staffeln</string>
     <string name="title_category_featured">Empfohlen</string>
-    <string name="title_category_upcoming">Kommende</string>
+    <string name="title_category_upcoming">Demnächst</string>
     <string name="title_category_trending_today">Heute im Trend</string>
     <string name="title_category_popular">Beliebt</string>
     <string name="title_category_top_rated">Bestbewertet</string>
@@ -760,4 +761,5 @@
     <string name="onboarding_sign_in_title">Verbinden &amp; Synchronisieren</string>
     <string name="label_onboarding_continue_without_account">Ohne Konto fortfahren</string>
     <string name="cd_onboarding_step">Schritt %1$d von %2$d</string>
+    <string name="language_tag">de</string>
 </resources>

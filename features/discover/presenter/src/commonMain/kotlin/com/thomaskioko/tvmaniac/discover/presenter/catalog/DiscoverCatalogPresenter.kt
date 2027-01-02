@@ -21,6 +21,7 @@ import com.thomaskioko.tvmaniac.discover.api.TrendingShowsInteractor
 import com.thomaskioko.tvmaniac.discover.nav.DiscoverRoot
 import com.thomaskioko.tvmaniac.discover.nav.scope.DiscoverChildScope
 import com.thomaskioko.tvmaniac.discover.presenter.toShowList
+import com.thomaskioko.tvmaniac.discover.presenter.toUpcomingShowList
 import com.thomaskioko.tvmaniac.domain.discover.ObservePopularShowsInteractor
 import com.thomaskioko.tvmaniac.domain.discover.ObserveTopRatedShowsInteractor
 import com.thomaskioko.tvmaniac.domain.discover.ObserveTrendingShowsInteractor
@@ -36,6 +37,7 @@ import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.shows.api.model.Category
 import com.thomaskioko.tvmaniac.topratedshows.data.api.TopRatedShowsInteractor
+import com.thomaskioko.tvmaniac.util.api.FormatterUtil
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +49,11 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+
+private const val START_DATE_SKELETON = "MMMd"
 
 @ChildPresenter(scope = DiscoverChildScope::class, parentScope = DiscoverRoot::class)
 @Inject
@@ -65,6 +72,7 @@ public class DiscoverCatalogPresenter internal constructor(
     private val accountManager: AccountManager,
     private val datastoreRepository: DatastoreRepository,
     private val localizer: Localizer,
+    private val formatterUtil: FormatterUtil,
     private val errorToStringMapper: ErrorToStringMapper,
     private val logger: Logger,
 ) : ComponentContext by componentContext {
@@ -104,7 +112,7 @@ public class DiscoverCatalogPresenter internal constructor(
             isInitial = false,
             loading = trendingUpdating || upcomingUpdating || popularUpdating || topRatedUpdating,
             trendingShows = trending.toShowList(),
-            upcomingShows = upcoming.toShowList(),
+            upcomingShows = upcoming.toUpcomingShowList(::formatStartDate),
             popularShows = popular.toShowList(),
             topRatedShows = topRated.toShowList(),
             trendingTitle = localizer.getString(StringResourceKey.LabelDiscoverTrendingToday),
@@ -142,6 +150,12 @@ public class DiscoverCatalogPresenter internal constructor(
     public fun clearMessage(id: Long, shown: UiMessage?) {
         latestLoadMessages.value.clearMessagesLike(id, shown)
     }
+
+    private fun formatStartDate(isoDate: String): String = formatterUtil.formatLocalizedDate(
+        epochMillis = LocalDate.parse(isoDate).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+        skeleton = START_DATE_SKELETON,
+        languageTag = localizer.getString(StringResourceKey.LanguageTag),
+    )
 
     private fun observeAuthState() {
         coroutineScope.launch {

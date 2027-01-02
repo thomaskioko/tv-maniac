@@ -47,11 +47,11 @@ internal val discoverCatalogContentSuccess = DiscoverCatalogState(
     isInitial = false,
     loading = false,
     trendingShows = createDiscoverShowList(),
-    upcomingShows = createDiscoverShowList(),
+    upcomingShows = createDiscoverShowList().map { it.copy(score = null, date = "Jan 15") }.toImmutableList(),
     popularShows = createDiscoverShowList(),
     topRatedShows = createDiscoverShowList(),
     trendingTitle = "Trending Today",
-    upcomingTitle = "Upcoming",
+    upcomingTitle = "Coming Soon",
     popularTitle = "Popular",
     topRatedTitle = "Top Rated",
 )

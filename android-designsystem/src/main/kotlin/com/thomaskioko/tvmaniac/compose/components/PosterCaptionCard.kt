@@ -38,6 +38,7 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_in_library
 import com.thomaskioko.tvmaniac.i18n.cd_show_score
+import com.thomaskioko.tvmaniac.i18n.cd_show_starts
 
 @Composable
 public fun PosterCaptionCard(
@@ -54,7 +55,8 @@ public fun PosterCaptionCard(
     val scoreText = score?.let { "%.1f".format(LocalConfiguration.current.locales[0], it) }
     val spokenText = listOfNotNull(
         title,
-        date ?: scoreText?.let { stringResource(MR.strings.cd_show_score.resourceId, it) },
+        date?.let { stringResource(MR.strings.cd_show_starts.resourceId, it) }
+            ?: scoreText?.let { stringResource(MR.strings.cd_show_score.resourceId, it) },
         if (isInLibrary) stringResource(MR.strings.cd_in_library.resourceId) else null,
     ).joinToString()
 

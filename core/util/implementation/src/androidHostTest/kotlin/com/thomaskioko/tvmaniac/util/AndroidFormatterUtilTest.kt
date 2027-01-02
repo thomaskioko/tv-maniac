@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.util
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.kotest.matchers.equals.shouldBeEqual
+import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -135,4 +136,30 @@ internal class AndroidFormatterUtilTest {
         pattern = "MMM d, yyyy 'at' HH:mm",
         timeZone = TimeZone.of(id),
     )
+
+    @Test
+    fun `should return the stored day given the time zone of New York`() {
+        val deviceTimeZone = java.util.TimeZone.getDefault()
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/New_York"))
+        try {
+            localizedDates("en").first() shouldBe "Jan 15"
+        } finally {
+            java.util.TimeZone.setDefault(deviceTimeZone)
+        }
+    }
+
+    @Test
+    fun `should return a day and a month name in the language given a language tag`() {
+        localizedDates("en") shouldBe listOf("Jan 15", "January", "January 2027")
+        localizedDates("de") shouldBe listOf("15. Jan.", "Januar", "Januar 2027")
+        localizedDates("fr") shouldBe listOf("15 janv.", "janvier", "janvier 2027")
+    }
+
+    private fun localizedDates(languageTag: String): List<String> = listOf("MMMd", "MMMM", "yMMMM").map { skeleton ->
+        formatterUtil.formatLocalizedDate(
+            epochMillis = LocalDateTime(2027, 1, 15, 0, 0).toInstant(TimeZone.UTC).toEpochMilliseconds(),
+            skeleton = skeleton,
+            languageTag = languageTag,
+        )
+    }
 }

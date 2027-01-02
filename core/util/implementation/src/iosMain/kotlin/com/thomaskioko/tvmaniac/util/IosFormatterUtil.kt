@@ -87,4 +87,12 @@ public class IosFormatterUtil : FormatterUtil {
         formatter.timeZone = timeZone.toNSTimeZone()
         return formatter.stringFromDate(date)
     }
+
+    override fun formatLocalizedDate(epochMillis: Long, skeleton: String, languageTag: String): String {
+        val formatter = NSDateFormatter()
+        formatter.locale = NSLocale.localeWithLocaleIdentifier(languageTag)
+        formatter.timeZone = TimeZone.UTC.toNSTimeZone()
+        formatter.setLocalizedDateFormatFromTemplate(skeleton)
+        return formatter.stringFromDate(NSDate.dateWithTimeIntervalSince1970(epochMillis / 1000.0))
+    }
 }

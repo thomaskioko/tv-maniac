@@ -38,6 +38,7 @@ import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.shows.api.model.Category
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import com.thomaskioko.tvmaniac.topratedshows.data.api.TopRatedShowsInteractor
+import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
@@ -216,6 +217,25 @@ class DiscoverCatalogPresenterTest : BaseLocalizerTest() {
         }
     }
 
+    @Test
+    fun `should show the start date of an upcoming show and the score of a trending show given both have a date and a score`() = runTest {
+        val shows = listOf(showList().first().copy(voteAverage = 7.46, firstAirDate = "2027-01-15"))
+        trendingShowsRepository.setTrendingShows(shows)
+        upcomingShowsRepository.setUpcomingShows(shows)
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            var state = awaitItem()
+            while (state.trendingShows.isEmpty() || state.upcomingShows.isEmpty()) {
+                state = awaitItem()
+            }
+
+            state.trendingShows.map { it.score to it.date } shouldBe listOf(7.5 to null)
+            state.upcomingShows.map { it.score to it.date } shouldBe listOf(null to "2027-01-15T00:00:00Z MMMd en")
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
     private fun buildPresenter(
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
         navigator: Navigator = NoOpNavigator(),
@@ -234,6 +254,7 @@ class DiscoverCatalogPresenterTest : BaseLocalizerTest() {
         accountManager = accountManager,
         datastoreRepository = datastoreRepository,
         localizer = fakeLocalizer,
+        formatterUtil = FakeFormatterUtil(),
         errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
         logger = FakeLogger(),
     ).also { lifecycle.resume() }

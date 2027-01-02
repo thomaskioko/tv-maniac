@@ -64,6 +64,7 @@ import com.thomaskioko.tvmaniac.topratedshows.data.api.TopRatedShowsInteractor
 import com.thomaskioko.tvmaniac.upnext.api.model.NextEpisodeWithShow
 import com.thomaskioko.tvmaniac.upnext.testing.FakeUpNextRepository
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
+import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -675,6 +676,7 @@ class DiscoverShowsPresenterTest : BaseLocalizerTest() {
                     accountManager = accountManager,
                     datastoreRepository = datastoreRepository,
                     localizer = fakeLocalizer,
+                    formatterUtil = FakeFormatterUtil(),
                     errorToStringMapper = ErrorToStringMapper { throwable, _ -> throwable.message ?: "Test error" },
                     logger = FakeLogger(),
                 )

@@ -48,6 +48,11 @@ internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot<DiscoverRobot
         assertDisplayed(cardTag)
     }
 
+    fun assertUpcomingShowStartDateDisplayed(showId: Long) = apply {
+        val card = hasTestTag(DiscoverTestTags.showCard(DiscoverTestTags.ROW_KEY_UPCOMING, showId))
+        awaitMatcherAtLeastOne(card and hasContentDescription("Starts ", substring = true))
+    }
+
     fun assertUpNextCardDisplayed(traktId: Long) = apply {
         val cardTag = DiscoverTestTags.upNextCard(traktId)
 

@@ -29,4 +29,7 @@ public class FakeFormatterUtil : FormatterUtil {
 
     override fun formatDateTime(epochMillis: Long, pattern: String, timeZone: TimeZone): String =
         formattedDateTime ?: Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(timeZone).toString()
+
+    override fun formatLocalizedDate(epochMillis: Long, skeleton: String, languageTag: String): String =
+        "${Instant.fromEpochMilliseconds(epochMillis)} $skeleton $languageTag"
 }

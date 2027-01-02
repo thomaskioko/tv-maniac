@@ -188,7 +188,7 @@ internal val defaultState = SettingsState(
 internal val previewDiscoverSectionToggles: ImmutableList<DiscoverSectionToggle> = persistentListOf(
     DiscoverSectionToggle(SettingsDiscoverSection.START_WATCHING, "Start Watching", visible = true),
     DiscoverSectionToggle(SettingsDiscoverSection.TRENDING_TODAY, "Trending Today", visible = true),
-    DiscoverSectionToggle(SettingsDiscoverSection.UPCOMING, "Upcoming", visible = false),
+    DiscoverSectionToggle(SettingsDiscoverSection.UPCOMING, "Coming Soon", visible = false),
     DiscoverSectionToggle(SettingsDiscoverSection.POPULAR, "Popular", visible = true),
     DiscoverSectionToggle(SettingsDiscoverSection.TOP_RATED, "Top Rated", visible = true),
 )
