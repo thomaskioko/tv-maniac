@@ -22,6 +22,7 @@ public data class UpNextEpisode(
     val totalCount: Long = 0,
     val rating: Double? = null,
     val voteCount: Long? = null,
+    val isStarted: Boolean = true,
 )
 
 public fun NextEpisodeWithShow.toUpNextEpisode(): UpNextEpisode? {
@@ -52,5 +53,6 @@ public fun NextEpisodeWithShow.toUpNextEpisode(): UpNextEpisode? {
         totalCount = totalCount,
         rating = rating,
         voteCount = voteCount,
+        isStarted = isStarted,
     )
 }

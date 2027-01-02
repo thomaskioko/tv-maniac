@@ -67,9 +67,7 @@ final class ShowDetailsTests: XCTestCase {
             title.waitToAppear(timeout: UITestTimeouts.screen),
             "Show details never read the title of the show."
         )
-        let snapshot = try XCTUnwrap(title.snapshot() as? NSObject)
-        let traits = try XCTUnwrap(snapshot.value(forKey: "traits") as? UInt64)
-        XCTAssertNotEqual(traits & UIAccessibilityTraits.header.rawValue, 0, "The title is not a heading. Its traits are \(traits).")
+        XCTAssertTrue(try title.isHeading(), "The title is not a heading.")
     }
 
     func test_ShowDetails_OpensTheEpisodeScreenFromAContinueTrackingCard() {

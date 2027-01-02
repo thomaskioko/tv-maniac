@@ -819,6 +819,87 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
         presenter.state.value.episodes.single().episodeId shouldBe 101L
     }
 
+    @Test
+    fun `should keep unstarted shows apart from the started ones given both are tracked`() = runTest {
+        val presenter = showOnScreen(
+            createTestNextEpisode(showId = 1, showName = "Unstarted", lastWatchedAt = 3000L, isStarted = false),
+            createTestNextEpisode(showId = 2, showName = "Started", lastWatchedAt = 1000L),
+        )
+
+        presenter.state.value.episodes.map { it.showName }.shouldContainExactly("Started")
+        presenter.state.value.startWatching.map { it.showName }.shouldContainExactly("Unstarted")
+    }
+
+    @Test
+    fun `should sort each group given the sort option changes`() = runTest {
+        val presenter = showOnScreen(
+            createTestNextEpisode(showId = 4, showName = "Unstarted B", lastWatchedAt = 1000L, firstAired = 20L, isStarted = false),
+            createTestNextEpisode(showId = 2, showName = "Started B", lastWatchedAt = 1000L, firstAired = 20L),
+            createTestNextEpisode(showId = 3, showName = "Unstarted A", lastWatchedAt = 2000L, firstAired = 10L, isStarted = false),
+            createTestNextEpisode(showId = 1, showName = "Started A", lastWatchedAt = 2000L, firstAired = 10L),
+        )
+
+        presenter.state.value.episodes.map { it.showName }.shouldContainExactly("Started A", "Started B")
+        presenter.state.value.startWatching.map { it.showName }.shouldContainExactly("Unstarted A", "Unstarted B")
+
+        presenter.dispatch(UpNextChangeSortOption(UpNextSortOrder.AIR_DATE))
+        testDispatcher.scheduler.runCurrent()
+
+        presenter.state.value.episodes.map { it.showName }.shouldContainExactly("Started B", "Started A")
+        presenter.state.value.startWatching.map { it.showName }.shouldContainExactly("Unstarted B", "Unstarted A")
+    }
+
+    @Test
+    fun `should not be empty given only unstarted shows are tracked`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Unstarted", isStarted = false))
+
+        presenter.state.value.episodes.shouldBeEmpty()
+        presenter.state.value.isEmpty shouldBe false
+    }
+
+    @Test
+    fun `should open the watch date sheet given a hold on the check button of an unstarted show`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Unstarted", isStarted = false))
+
+        presenter.dispatch(MarkWatchedLongPressed(showId = 1, episodeId = 100, seasonNumber = 1, episodeNumber = 1))
+
+        navigator.lastActivatedOverlay.shouldBeInstanceOf<WatchDateSelectionRoute>().param.episodeId shouldBe 100L
+    }
+
+    @Test
+    fun `should ask to confirm the season given the menu of an unstarted show`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Unstarted", isStarted = false))
+
+        val item = presenter.state.value.startWatching.single().menuItems.map { it.item }.single { it == EpisodeMenuItem.MarkSeason }
+
+        presenter.dispatch(UpNextAction.EpisodeMenuItemClicked(episodeId = 100, item = item))
+        testDispatcher.scheduler.runCurrent()
+
+        val confirmation = navigator.lastActivatedOverlay.shouldBeInstanceOf<MarkConfirmationRoute>().param
+        confirmation.episodeId shouldBe 100L
+        confirmation.kind shouldBe MarkConfirmationKind.SEASON
+    }
+
+    @Test
+    fun `should move the show to the started ones after the watched label given its first episode is marked`() = runTest {
+        val presenter = showOnScreen(createTestNextEpisode(showId = 1, showName = "Show 1", isStarted = false))
+        episodeRepository.setMarkEpisodeWatchedBehavior { showEpisodes(nextEpisode) }
+
+        presenter.dispatch(MarkWatched(showId = 1, episodeId = 100, seasonNumber = 1, episodeNumber = 1))
+        testDispatcher.scheduler.runCurrent()
+        testDispatcher.scheduler.advanceTimeBy(799)
+        testDispatcher.scheduler.runCurrent()
+
+        presenter.state.value.startWatching.single().watchedLabel shouldBe "Watched S01E01 · Episode 1"
+        presenter.state.value.episodes.shouldBeEmpty()
+
+        testDispatcher.scheduler.advanceTimeBy(1)
+        testDispatcher.scheduler.runCurrent()
+
+        presenter.state.value.episodes.single().episodeId shouldBe 101L
+        presenter.state.value.startWatching.shouldBeEmpty()
+    }
+
     private val nextEpisode = createTestNextEpisode(showId = 1, showName = "Show 1", episodeId = 101)
 
     private fun showEpisodes(vararg episodes: NextEpisodeWithShow) {
@@ -920,6 +1001,7 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
         lastWatchedAt: Long? = null,
         firstAired: Long? = null,
         episodeId: Long = showId * 100,
+        isStarted: Boolean = true,
     ): NextEpisodeWithShow = NextEpisodeWithShow(
         showId = showId,
         episodeId = episodeId,
@@ -940,5 +1022,6 @@ internal class UpNextPresenterTest : BaseLocalizerTest() {
         episodeCount = 10L,
         watchedCount = 5L,
         totalCount = 30L,
+        isStarted = isStarted,
     )
 }

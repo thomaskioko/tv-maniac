@@ -13,6 +13,14 @@ struct UpNextPageContent: View {
         uiState.episodes.map { $0.toSwift() }
     }
 
+    private var startWatchingSwift: [SwiftNextEpisode] {
+        uiState.startWatching.map { $0.toSwift() }
+    }
+
+    private var firstShowId: Int64? {
+        episodesSwift.first?.showId ?? startWatchingSwift.first?.showId
+    }
+
     init(presenter: UpNextPresenter, uiState: UpNextState) {
         self.presenter = presenter
         self.uiState = uiState
@@ -44,45 +52,15 @@ struct UpNextPageContent: View {
             ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: theme.spacing.small, pinnedViews: [.sectionHeaders]) {
                     Section {
-                        ForEach(episodesSwift, id: \.showId) { episode in
-                            ProgressEpisodeRow(
-                                showName: episode.showName,
-                                episodeNumber: episode.episodeNumber,
-                                remainingEpisodes: Int64(episode.remainingEpisodes),
-                                runtime: episode.runtime,
-                                episodeTitle: episode.episodeTitle,
-                                imageUrl: episode.imageUrl,
-                                watchedCount: episode.watchedCount,
-                                totalCount: episode.totalCount,
-                                watchedLabel: episode.watchedLabel,
-                                menuItems: menuItems(for: episode.episodeId),
-                                testTag: UpNextTestTags.shared.episodeRow(showId: episode.showId),
-                                markWatchedTestTag: UpNextTestTags.shared.watchedButton(showId: episode.showId),
-                                watchedRowTag: EpisodeActionsTestTags.shared.watchedRow(episodeId: episode.episodeId),
-                                onClick: {
-                                    presenter.dispatch(action: UpNextEpisodeClicked(episodeId: episode.episodeId))
-                                },
-                                onShowTitleClick: {
-                                    presenter.dispatch(action: OpenShow(showId: episode.showId))
-                                },
-                                onMarkWatched: {
-                                    presenter.dispatch(action: MarkWatched(
-                                        showId: episode.showId,
-                                        episodeId: episode.episodeId,
-                                        seasonNumber: episode.seasonNumber,
-                                        episodeNumber: episode.episodeNumberValue
-                                    ))
-                                },
-                                onMarkWatchedLongPress: {
-                                    presenter.dispatch(action: MarkWatchedLongPressed(
-                                        showId: episode.showId,
-                                        episodeId: episode.episodeId,
-                                        seasonNumber: episode.seasonNumber,
-                                        episodeNumber: episode.episodeNumberValue
-                                    ))
-                                },
-                                isUpdating: uiState.updatingEpisodeIds.contains(KotlinLong(value: episode.episodeId))
-                            )
+                        ForEach(episodesSwift, id: \.showId, content: row)
+
+                        if !startWatchingSwift.isEmpty {
+                            ChevronTitle(title: String(.label_start_watching))
+                                .accessibilityAddTraits(.isHeader)
+                                .testTag(UpNextTestTags.shared.START_WATCHING_TITLE)
+                                .id(UpNextTestTags.shared.START_WATCHING_TITLE)
+
+                            ForEach(startWatchingSwift, id: \.showId, content: row)
                         }
                     } header: {
                         sortChipsRow
@@ -91,9 +69,9 @@ struct UpNextPageContent: View {
                 }
                 .screenTag(UpNextTestTags.shared.PAGE_LIST_TEST_TAG)
             }
-            .onChange(of: episodesSwift.first?.showId) { _, _ in
+            .onChange(of: firstShowId) { _, _ in
                 withAnimation {
-                    if let firstId = episodesSwift.first?.showId {
+                    if let firstId = firstShowId {
                         proxy.scrollTo(firstId, anchor: .top)
                     }
                 }
@@ -102,14 +80,57 @@ struct UpNextPageContent: View {
                 withAnimation {
                     if let firstId = episodesSwift.first?.showId {
                         proxy.scrollTo(firstId, anchor: .top)
+                    } else {
+                        proxy.scrollTo(UpNextTestTags.shared.START_WATCHING_TITLE, anchor: .top)
                     }
                 }
             }
         }
     }
 
+    private func row(_ episode: SwiftNextEpisode) -> some View {
+        ProgressEpisodeRow(
+            showName: episode.showName,
+            episodeNumber: episode.episodeNumber,
+            remainingEpisodes: Int64(episode.remainingEpisodes),
+            runtime: episode.runtime,
+            episodeTitle: episode.episodeTitle,
+            imageUrl: episode.imageUrl,
+            watchedCount: episode.watchedCount,
+            totalCount: episode.totalCount,
+            watchedLabel: episode.watchedLabel,
+            menuItems: menuItems(for: episode.episodeId),
+            testTag: UpNextTestTags.shared.episodeRow(showId: episode.showId),
+            markWatchedTestTag: UpNextTestTags.shared.watchedButton(showId: episode.showId),
+            watchedRowTag: EpisodeActionsTestTags.shared.watchedRow(episodeId: episode.episodeId),
+            onClick: {
+                presenter.dispatch(action: UpNextEpisodeClicked(episodeId: episode.episodeId))
+            },
+            onShowTitleClick: {
+                presenter.dispatch(action: OpenShow(showId: episode.showId))
+            },
+            onMarkWatched: {
+                presenter.dispatch(action: MarkWatched(
+                    showId: episode.showId,
+                    episodeId: episode.episodeId,
+                    seasonNumber: episode.seasonNumber,
+                    episodeNumber: episode.episodeNumberValue
+                ))
+            },
+            onMarkWatchedLongPress: {
+                presenter.dispatch(action: MarkWatchedLongPressed(
+                    showId: episode.showId,
+                    episodeId: episode.episodeId,
+                    seasonNumber: episode.seasonNumber,
+                    episodeNumber: episode.episodeNumberValue
+                ))
+            },
+            isUpdating: uiState.updatingEpisodeIds.contains(KotlinLong(value: episode.episodeId))
+        )
+    }
+
     private func menuItems(for episodeId: Int64) -> [EpisodeRowMenuItem] {
-        let episode = Array(uiState.episodes).first { $0.episodeId?.int64Value == episodeId }
+        let episode = (Array(uiState.episodes) + Array(uiState.startWatching)).first { $0.episodeId?.int64Value == episodeId }
         return (episode?.menuItems ?? []).toRowMenuItems { item in
             presenter.dispatch(action: UpNextActionEpisodeMenuItemClicked(episodeId: episodeId, item: item))
         }

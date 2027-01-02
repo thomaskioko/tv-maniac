@@ -20,7 +20,8 @@ internal class UpNextStatePreviewParameterProvider : PreviewParameterProvider<Up
         UpNextState(
             isLoading = false,
             sortOption = UpNextSortOrder.LAST_WATCHED,
-            episodes = previewEpisodes(),
+            episodes = previewEpisodes().filter { it.watchedCount > 0 }.toImmutableList(),
+            startWatching = previewEpisodes().filter { it.watchedCount == 0L }.toImmutableList(),
         ),
         UpNextState(
             isLoading = false,

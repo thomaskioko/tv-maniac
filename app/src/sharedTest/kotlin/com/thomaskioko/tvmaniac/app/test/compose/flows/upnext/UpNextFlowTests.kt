@@ -66,6 +66,7 @@ internal class UpNextFlowTests : BaseAppFlowTest() {
 
         progressRobot
             .assertUpNextTabSelected()
+            .assertStartWatchingTitleIsBetween(breakingBadTmdbId, unstartedTmdbId)
             .scrollToUpNextEpisode(unstartedTmdbId)
             .assertUpNextEpisodeMetaDisplayed(unstartedTmdbId, "S01E01")
     }

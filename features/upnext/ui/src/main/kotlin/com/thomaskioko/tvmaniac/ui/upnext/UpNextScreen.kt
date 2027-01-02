@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -39,10 +40,13 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.components.BoxTextItems
 import com.thomaskioko.tvmaniac.compose.components.EmptyStateView
 import com.thomaskioko.tvmaniac.compose.components.EpisodeRowMenuItem
 import com.thomaskioko.tvmaniac.compose.components.LoadingIndicator
@@ -59,6 +63,7 @@ import com.thomaskioko.tvmaniac.core.base.ActivityScope
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_back
 import com.thomaskioko.tvmaniac.i18n.label_discover_up_next
+import com.thomaskioko.tvmaniac.i18n.label_start_watching
 import com.thomaskioko.tvmaniac.i18n.label_upnext_empty
 import com.thomaskioko.tvmaniac.i18n.label_upnext_sort_air_date
 import com.thomaskioko.tvmaniac.i18n.label_upnext_sort_last_watched
@@ -74,12 +79,15 @@ import com.thomaskioko.tvmaniac.presentation.upnext.UpNextEpisodeClicked
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextMessageShown
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextPresenter
 import com.thomaskioko.tvmaniac.presentation.upnext.UpNextState
+import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextEpisodeUiModel
 import com.thomaskioko.tvmaniac.presentation.upnext.model.UpNextSortOrder
 import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags
 import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags.SCREEN_TEST_TAG
 import com.thomaskioko.tvmaniac.ui.upnext.preview.UpNextStatePreviewParameterProvider
 import io.github.thomaskioko.codegen.annotations.ScreenUi
 import io.github.thomaskioko.codegen.annotations.TabUi
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 
@@ -281,62 +289,99 @@ private fun UpNextLoadedContent(
             .testTag(UpNextTestTags.PAGE_LIST_TEST_TAG)
             .fillMaxSize(),
     ) {
-        items(
-            items = state.episodes,
-            key = { it.showId },
-            contentType = { "UpNextItem" },
-        ) { episode ->
-            val menuItems = episode.menuItems.map { model ->
-                EpisodeRowMenuItem(model.item.name, model.label, model.isDestructive, model.startsGroup) {
-                    episode.episodeId?.let { onAction(UpNextAction.EpisodeMenuItemClicked(it, model.item)) }
-                }
-            }.toImmutableList()
+        episodeRows(state.episodes, state.updatingEpisodeIds, onAction)
 
-            ProgressEpisodeRow(
-                modifier = Modifier.animateItem(),
-                episodeId = episode.episodeId,
-                showName = episode.showName,
-                episodeNumber = episode.formattedEpisodeNumber,
-                remainingEpisodes = episode.remainingEpisodes,
-                runtime = episode.formattedRuntime,
-                episodeTitle = episode.episodeName,
-                imageUrl = episode.imageUrl,
-                watchedCount = episode.watchedCount,
-                totalCount = episode.totalCount,
-                watchedLabel = episode.watchedLabel,
-                menuItems = menuItems,
-                testTag = UpNextTestTags.episodeRow(episode.showId),
-                markWatchedTestTag = UpNextTestTags.watchedButton(episode.showId),
-                onClick = { episode.episodeId?.let { onAction(UpNextEpisodeClicked(it)) } },
-                onShowTitleClick = { onAction(OpenShow(episode.showId)) },
-                onMarkWatched = {
-                    onAction(
-                        MarkWatched(
-                            showId = episode.showId,
-                            episodeId = episode.episodeId!!,
-                            seasonNumber = episode.seasonNumber!!,
-                            episodeNumber = episode.episodeNumber!!,
-                        ),
-                    )
-                },
-                onMarkWatchedLongPress = {
-                    onAction(
-                        MarkWatchedLongPressed(
-                            showId = episode.showId,
-                            episodeId = episode.episodeId!!,
-                            seasonNumber = episode.seasonNumber!!,
-                            episodeNumber = episode.episodeNumber!!,
-                        ),
-                    )
-                },
-                isUpdating = episode.episodeId != null && episode.episodeId in state.updatingEpisodeIds,
-            )
+        if (state.startWatching.isNotEmpty()) {
+            item(key = UpNextTestTags.START_WATCHING_TITLE, contentType = "GroupTitle") {
+                BoxTextItems(
+                    title = MR.strings.label_start_watching.resolve(LocalContext.current),
+                    modifier = Modifier
+                        .animateItem()
+                        .padding(horizontal = TvManiacSpacing.xSmall, vertical = TvManiacSpacing.small)
+                        .testTag(UpNextTestTags.START_WATCHING_TITLE)
+                        .semantics(mergeDescendants = true) { heading() },
+                )
+            }
+            episodeRows(state.startWatching, state.updatingEpisodeIds, onAction)
         }
 
         item {
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
     }
+}
+
+private fun LazyListScope.episodeRows(
+    episodes: ImmutableList<UpNextEpisodeUiModel>,
+    updatingEpisodeIds: ImmutableSet<Long>,
+    onAction: (UpNextAction) -> Unit,
+) {
+    items(
+        items = episodes,
+        key = { it.showId },
+        contentType = { "UpNextItem" },
+    ) { episode ->
+        UpNextRow(
+            episode = episode,
+            updatingEpisodeIds = updatingEpisodeIds,
+            onAction = onAction,
+            modifier = Modifier.animateItem(),
+        )
+    }
+}
+
+@Composable
+private fun UpNextRow(
+    episode: UpNextEpisodeUiModel,
+    updatingEpisodeIds: ImmutableSet<Long>,
+    onAction: (UpNextAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val menuItems = episode.menuItems.map { model ->
+        EpisodeRowMenuItem(model.item.name, model.label, model.isDestructive, model.startsGroup) {
+            episode.episodeId?.let { onAction(UpNextAction.EpisodeMenuItemClicked(it, model.item)) }
+        }
+    }.toImmutableList()
+
+    ProgressEpisodeRow(
+        modifier = modifier,
+        episodeId = episode.episodeId,
+        showName = episode.showName,
+        episodeNumber = episode.formattedEpisodeNumber,
+        remainingEpisodes = episode.remainingEpisodes,
+        runtime = episode.formattedRuntime,
+        episodeTitle = episode.episodeName,
+        imageUrl = episode.imageUrl,
+        watchedCount = episode.watchedCount,
+        totalCount = episode.totalCount,
+        watchedLabel = episode.watchedLabel,
+        menuItems = menuItems,
+        testTag = UpNextTestTags.episodeRow(episode.showId),
+        markWatchedTestTag = UpNextTestTags.watchedButton(episode.showId),
+        onClick = { episode.episodeId?.let { onAction(UpNextEpisodeClicked(it)) } },
+        onShowTitleClick = { onAction(OpenShow(episode.showId)) },
+        onMarkWatched = {
+            onAction(
+                MarkWatched(
+                    showId = episode.showId,
+                    episodeId = episode.episodeId!!,
+                    seasonNumber = episode.seasonNumber!!,
+                    episodeNumber = episode.episodeNumber!!,
+                ),
+            )
+        },
+        onMarkWatchedLongPress = {
+            onAction(
+                MarkWatchedLongPressed(
+                    showId = episode.showId,
+                    episodeId = episode.episodeId!!,
+                    seasonNumber = episode.seasonNumber!!,
+                    episodeNumber = episode.episodeNumber!!,
+                ),
+            )
+        },
+        isUpdating = episode.episodeId != null && episode.episodeId in updatingEpisodeIds,
+    )
 }
 
 @Composable

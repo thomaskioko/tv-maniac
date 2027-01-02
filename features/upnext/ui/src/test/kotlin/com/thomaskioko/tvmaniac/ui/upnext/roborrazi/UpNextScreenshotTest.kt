@@ -110,6 +110,34 @@ class UpNextScreenshotTest {
     }
 
     @Test
+    fun upNextScreenStartWatchingGroup() {
+        composeTestRule.captureMultiDevice("UpNextScreenStartWatchingGroup") {
+            TvManiacBackground {
+                UpNextScreen(
+                    state = UpNextState(
+                        isLoading = false,
+                        episodes = sampleEpisodes().take(2).toImmutableList(),
+                        startWatching = unstartedEpisodes(),
+                    ),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
+    fun upNextScreenOnlyStartWatching() {
+        composeTestRule.captureMultiDevice("UpNextScreenOnlyStartWatching") {
+            TvManiacBackground {
+                UpNextScreen(
+                    state = UpNextState(isLoading = false, startWatching = unstartedEpisodes()),
+                    onAction = {},
+                )
+            }
+        }
+    }
+
+    @Test
     fun upNextScreenWatchedRow() {
         composeTestRule.captureMultiDevice("UpNextScreenWatchedRow") {
             TvManiacBackground {
@@ -128,6 +156,10 @@ class UpNextScreenshotTest {
             }
         }
     }
+
+    private fun unstartedEpisodes() = sampleEpisodes().drop(2)
+        .map { it.copy(seasonNumber = 1, episodeNumber = 1, formattedEpisodeNumber = "S01E01", watchedCount = 0) }
+        .toImmutableList()
 
     private fun watchedRowState() = UpNextState(
         isLoading = false,
