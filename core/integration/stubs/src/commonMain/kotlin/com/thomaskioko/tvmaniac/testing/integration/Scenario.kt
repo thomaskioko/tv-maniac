@@ -12,6 +12,7 @@ public object Scenarios {
 
     public const val SEARCH: String = "search"
     public const val UNAIRED_SEASON: String = "unairedSeason"
+    public const val UPCOMING_EPISODE: String = "upcomingEpisode"
 
     public const val SEARCH_QUERY: String = "Breaking Bad"
 
@@ -33,6 +34,11 @@ public object Scenarios {
             stubTraktUsersMeUnauthorized()
             stubSearch(SEARCH_QUERY)
             stubUnairedSecondSeason()
+        },
+        Scenario(name = UPCOMING_EPISODE) {
+            stubBrowseGraph()
+            stubTraktUsersMeUnauthorized()
+            stubSecondSeasonEpisodeDate(tmdbId = 1396L, isoDate = "2126-04-21")
         },
         Scenario(name = AUTHENTICATED_TRAKT) {
             stubBrowseGraph()

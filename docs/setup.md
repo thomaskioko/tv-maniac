@@ -126,7 +126,7 @@ You can open the Android debug app with feature flag overrides and stub data, wi
 | Extra | Effect |
 |---|---|
 | `TVMANIAC_FLAG_OVERRIDES` | A JSON object of feature flag key to Boolean. The app stores each known key as a debug override, which stays until you clear the app data or reset it on the debug screen. |
-| `TVMANIAC_STUB_SCENARIO` | With `unauthenticated`, `search` or `unairedSeason`, the Trakt and TMDB clients answer from the saved responses of that scenario. `none` returns them to the live services. The app ignores every other name, also `authenticatedTrakt`, which only iOS supports. |
+| `TVMANIAC_STUB_SCENARIO` | With `unauthenticated`, `search`, `unairedSeason` or `upcomingEpisode`, the Trakt and TMDB clients answer from the saved responses of that scenario. `none` returns them to the live services. The app ignores every other name, also `authenticatedTrakt`, which only iOS supports. |
 
 The app stores the scenario until you pass `none` or clear the app data. When the scenario changes, the app restarts itself once.
 
