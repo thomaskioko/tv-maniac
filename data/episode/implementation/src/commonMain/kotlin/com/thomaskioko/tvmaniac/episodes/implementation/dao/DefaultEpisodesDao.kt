@@ -187,7 +187,7 @@ public class DefaultEpisodesDao(
             seasonNumber = season_number,
             episodeNumber = episode_number,
             airDate = airDate,
-            hasAirTime = has_air_time ?: (airDate % DAY_MILLIS != 0L),
+            hasAirTime = has_air_time == true,
         )
     }
 

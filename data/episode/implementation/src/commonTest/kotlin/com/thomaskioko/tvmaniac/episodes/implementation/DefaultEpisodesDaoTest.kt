@@ -623,7 +623,7 @@ internal class DefaultEpisodesDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should take the day and the time from the calendar given it has the episode`() = runTest {
+    fun `should take the day and the time from the calendar given only the calendar knows if the time is exact`() = runTest {
         val day = LocalDate(2027, 1, 14).toEpochMillis()
         val airTime = day + 9.hours.inWholeMilliseconds
         dateTimeProvider.setCurrentTimeMillis(LocalDate(2027, 1, 2).toEpochMillis())
@@ -634,7 +634,7 @@ internal class DefaultEpisodesDaoTest : BaseDatabaseTest() {
         upcomingEpisodes().map { it.airDate to it.hasAirTime } shouldBe listOf(
             airTime to true,
             day to false,
-            day + 5.hours.inWholeMilliseconds to true,
+            day + 5.hours.inWholeMilliseconds to false,
         )
     }
 
