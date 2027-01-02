@@ -4,8 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Star
@@ -28,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.Dp
 import com.thomaskioko.tvmaniac.compose.theme.ImageType
+import com.thomaskioko.tvmaniac.compose.theme.LocalPosterCornerRadius
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_in_library
@@ -68,12 +74,7 @@ public fun PosterCaptionCard(
         },
         footer = {
             Box {
-                Text(
-                    text = "",
-                    modifier = Modifier.padding(top = TvManiacSpacing.xSmall + TvManiacSpacing.xxSmall),
-                    style = MaterialTheme.typography.bodySmall,
-                    minLines = TITLE_LINES + 1,
-                )
+                CaptionSpace()
                 Column {
                     Text(
                         text = title,
@@ -87,6 +88,45 @@ public fun PosterCaptionCard(
                 }
             }
         },
+    )
+}
+
+@Composable
+internal fun PosterCaptionLoadingCard(modifier: Modifier = Modifier) {
+    PosterCaptionSpace(modifier = modifier) {
+        ShimmerBox(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(ImageType.Poster.aspect),
+            shape = RoundedCornerShape(LocalPosterCornerRadius.current),
+        )
+    }
+}
+
+@Composable
+internal fun PosterCaptionSpace(
+    modifier: Modifier = Modifier,
+    poster: @Composable () -> Unit = {
+        Spacer(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(ImageType.Poster.aspect),
+        )
+    },
+) {
+    Column(modifier = modifier.width(ImageType.Poster.width).clearAndSetSemantics {}) {
+        poster()
+        CaptionSpace()
+    }
+}
+
+@Composable
+private fun CaptionSpace() {
+    Text(
+        text = "",
+        modifier = Modifier.padding(top = TvManiacSpacing.xSmall + TvManiacSpacing.xxSmall),
+        style = MaterialTheme.typography.bodySmall,
+        minLines = TITLE_LINES + 1,
     )
 }
 
