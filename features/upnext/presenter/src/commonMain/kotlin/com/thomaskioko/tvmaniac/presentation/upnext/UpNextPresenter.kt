@@ -24,6 +24,7 @@ import com.thomaskioko.tvmaniac.domain.episode.watchedLabel
 import com.thomaskioko.tvmaniac.domain.followedshows.UnfollowShowInteractor
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsRoute
+import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeMenuItem
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
 import com.thomaskioko.tvmaniac.i18n.PluralsResourceKey
@@ -53,6 +54,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -62,6 +64,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+private val MENU_MARKS = setOf(EpisodeMenuItem.MarkUpToHere, EpisodeMenuItem.MarkSeason)
 
 @ChildPresenter(scope = ProgressChildScope::class, parentScope = ProgressRoot::class)
 @NavDestination(
@@ -91,7 +95,7 @@ public class UpNextPresenter internal constructor(
     private val uiMessageManager = UiMessageManager()
     private val loadingState = ObservableLoadingCounter()
     private val refreshingState = ObservableLoadingCounter()
-    private val orderRequests = MutableSharedFlow<OrderRequest>(extraBufferCapacity = 1)
+    private val orderRequests = MutableSharedFlow<OrderRequest>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val episodeTracking = episodeTrackingFactory.create(childContext(key = "EpisodeTracking"), uiMessageManager)
 
     init {
@@ -145,7 +149,7 @@ public class UpNextPresenter internal constructor(
         when (action) {
             is UpNextEpisodeClicked -> navigator.navigateTo(EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = action.episodeId)))
             is UpNextAction.EpisodeMenuItemClicked -> rowTarget(action.episodeId)?.let {
-                orderRequests.tryEmit(OrderRequest.Keep)
+                if (action.item in MENU_MARKS) orderRequests.tryEmit(OrderRequest.Keep)
                 episodeTracking.onMenuItemClicked(it, action.item)
             }
             is MarkWatched ->

@@ -59,7 +59,7 @@ internal class UpNextFlowTests : BaseAppFlowTest() {
     }
 
     @Test
-    fun givenUnstartedShowOnTraktWatchlist_whenFirstEpisodeMarked_thenShowsNextEpisodeInTheSamePlace() = runAppFlowTest {
+    fun givenUnstartedShowOnTraktWatchlist_whenFirstEpisodeMarked_thenShowsNextEpisodeInTheSameGroup() = runAppFlowTest {
         scenarios.stubAuthenticatedSync()
 
         navigateToUpNext()
