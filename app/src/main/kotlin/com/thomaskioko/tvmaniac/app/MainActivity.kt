@@ -25,6 +25,8 @@ import androidx.core.view.WindowCompat
 import com.thomaskioko.tvmaniac.app.di.ActivityGraph
 import com.thomaskioko.tvmaniac.app.ui.di.AppRootContent
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacTheme
+import com.thomaskioko.tvmaniac.compose.theme.navigationBarScrimOnDark
+import com.thomaskioko.tvmaniac.compose.theme.navigationBarScrimOnLight
 import com.thomaskioko.tvmaniac.compose.util.LocalBlurUnwatchedEnabled
 import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
 import com.thomaskioko.tvmaniac.compose.util.LocalHeaderMotionEnabled
@@ -83,8 +85,8 @@ public class MainActivity : ComponentActivity() {
                         useDarkTheme
                     },
                     navigationBarStyle = SystemBarStyle.auto(
-                        lightScrim,
-                        darkScrim,
+                        navigationBarScrimOnLight,
+                        navigationBarScrimOnDark,
                     ) {
                         useDarkTheme
                     },
@@ -158,15 +160,3 @@ private fun shouldUseDarkTheme(appTheme: Theme): Boolean {
         else -> appTheme.isDark
     }
 }
-
-/**
- * The default light scrim, as defined by androidx and the platform:
- * https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:activity/activity/src/main/java/androidx/activity/EdgeToEdge.kt;l=35-38;drc=27e7d52e8604a080133e8b842db10c89b4482598
- */
-private val lightScrim = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
-
-/**
- * The default dark scrim, as defined by androidx and the platform:
- * https://cs.android.com/androidx/platform/frameworks/support/+/androidx-main:activity/activity/src/main/java/androidx/activity/EdgeToEdge.kt;l=40-44;drc=27e7d52e8604a080133e8b842db10c89b4482598
- */
-private val darkScrim = Color.argb(0x80, 0x1b, 0x1b, 0x1b)

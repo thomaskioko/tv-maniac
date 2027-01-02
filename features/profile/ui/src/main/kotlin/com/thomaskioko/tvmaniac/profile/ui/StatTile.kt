@@ -80,7 +80,7 @@ internal fun StatValueText(
         style = style.copy(
             fontWeight = FontWeight.ExtraBold,
             shadow = Shadow(
-                color = TvManiacTheme.colorScheme.scrim.copy(alpha = 0.3f),
+                color = TvManiacTheme.colorScheme.shadow.copy(alpha = 0.3f),
                 offset = Offset(0f, 2f),
                 blurRadius = 4f,
             ),
@@ -101,7 +101,7 @@ internal fun StatValueLabel(
         style = style.copy(
             fontWeight = FontWeight.ExtraBold,
             shadow = Shadow(
-                color = TvManiacTheme.colorScheme.scrim.copy(alpha = 0.3f),
+                color = TvManiacTheme.colorScheme.shadow.copy(alpha = 0.3f),
                 offset = Offset(0f, 2f),
                 blurRadius = 4f,
             ),

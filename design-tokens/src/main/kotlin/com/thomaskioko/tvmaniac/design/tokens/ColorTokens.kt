@@ -8,6 +8,14 @@ public object ColorTokens {
 
     public const val PLACEHOLDER: Long = 0xFF888888
 
+    public const val PAGE_INDICATOR: Long = 0xFF888888
+
+    public const val SHADOW: Long = 0xFF000000
+
+    public const val NAVIGATION_BAR_SCRIM_ON_LIGHT: Long = 0xE6FFFFFF
+
+    public const val NAVIGATION_BAR_SCRIM_ON_DARK: Long = 0x801B1B1B
+
     public const val SUCCESS: Long = 0xFF00B300
 
     public const val ON_SUCCESS: Long = 0xFFFFFFFF

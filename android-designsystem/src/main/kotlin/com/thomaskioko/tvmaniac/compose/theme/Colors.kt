@@ -3,6 +3,9 @@ package com.thomaskioko.tvmaniac.compose.theme
 import androidx.compose.ui.graphics.Color
 import com.thomaskioko.tvmaniac.design.tokens.ColorTokens
 
+public val navigationBarScrimOnLight: Int = ColorTokens.NAVIGATION_BAR_SCRIM_ON_LIGHT.toInt()
+public val navigationBarScrimOnDark: Int = ColorTokens.NAVIGATION_BAR_SCRIM_ON_DARK.toInt()
+
 internal val greenLabelOnLight: LabelColors = LabelColors(
     container = Color(ColorTokens.LABEL_GREEN_ON_LIGHT_CONTAINER),
     content = Color(ColorTokens.LABEL_GREEN_ON_LIGHT_CONTENT),

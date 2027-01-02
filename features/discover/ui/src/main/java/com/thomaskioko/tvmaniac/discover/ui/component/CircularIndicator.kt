@@ -70,7 +70,7 @@ internal fun CircularIndicator(
                             .width(25.dp)
                             .height(8.dp)
                             .clip(MaterialTheme.shapes.small)
-                            .background(TvManiacTheme.colorScheme.placeholder.copy(alpha = 0.5f)),
+                            .background(TvManiacTheme.colorScheme.pageIndicator.copy(alpha = 0.5f)),
                     ) {
                         Box(
                             modifier = Modifier
@@ -86,7 +86,7 @@ internal fun CircularIndicator(
                             .padding(TvManiacSpacing.xxxSmall)
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(TvManiacTheme.colorScheme.placeholder.copy(alpha = 0.5f)),
+                            .background(TvManiacTheme.colorScheme.pageIndicator.copy(alpha = 0.5f)),
                     )
                 }
             }
@@ -109,7 +109,7 @@ internal fun CircularIndicator(
                             .padding(TvManiacSpacing.xxxSmall)
                             .size(4.dp)
                             .clip(CircleShape)
-                            .background(TvManiacTheme.colorScheme.placeholder.copy(alpha = 0.3f)),
+                            .background(TvManiacTheme.colorScheme.pageIndicator.copy(alpha = 0.3f)),
                     )
                 } else if (isActive) {
                     Box(
@@ -118,7 +118,7 @@ internal fun CircularIndicator(
                             .width(25.dp)
                             .height(8.dp)
                             .clip(MaterialTheme.shapes.small)
-                            .background(TvManiacTheme.colorScheme.placeholder.copy(alpha = 0.5f)),
+                            .background(TvManiacTheme.colorScheme.pageIndicator.copy(alpha = 0.5f)),
                     ) {
                         Box(
                             modifier = Modifier
@@ -135,7 +135,7 @@ internal fun CircularIndicator(
                             .padding(TvManiacSpacing.xxxSmall)
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(TvManiacTheme.colorScheme.placeholder.copy(alpha = 0.5f)),
+                            .background(TvManiacTheme.colorScheme.pageIndicator.copy(alpha = 0.5f)),
                     )
                 }
             }

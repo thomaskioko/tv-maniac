@@ -4,6 +4,10 @@ enum ColorTokens {
     static let black: UInt32 = 0xFF00_0000
     static let white: UInt32 = 0xFFFF_FFFF
     static let placeholder: UInt32 = 0xFF88_8888
+    static let pageIndicator: UInt32 = 0xFF88_8888
+    static let shadow: UInt32 = 0xFF00_0000
+    static let navigationBarScrimOnLight: UInt32 = 0xE6FF_FFFF
+    static let navigationBarScrimOnDark: UInt32 = 0x801B_1B1B
     static let success: UInt32 = 0xFF00_B300
     static let onSuccess: UInt32 = 0xFFFF_FFFF
     static let syncing: UInt32 = 0xFFCC_5500
