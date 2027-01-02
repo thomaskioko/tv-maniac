@@ -9,6 +9,7 @@ public struct DiscoverCatalogContent: View {
     private let popularTitle: String
     private let topRatedTitle: String
     private let seeAllLabel: String
+    private let captionLabels: PosterCaptionLabels
     private let trendingShows: [SwiftShow]
     private let upcomingShows: [SwiftShow]
     private let popularShows: [SwiftShow]
@@ -33,6 +34,7 @@ public struct DiscoverCatalogContent: View {
         popularTitle: String,
         topRatedTitle: String,
         seeAllLabel: String,
+        captionLabels: PosterCaptionLabels,
         trendingShows: [SwiftShow],
         upcomingShows: [SwiftShow],
         popularShows: [SwiftShow],
@@ -56,6 +58,7 @@ public struct DiscoverCatalogContent: View {
         self.popularTitle = popularTitle
         self.topRatedTitle = topRatedTitle
         self.seeAllLabel = seeAllLabel
+        self.captionLabels = captionLabels
         self.trendingShows = trendingShows
         self.upcomingShows = upcomingShows
         self.popularShows = popularShows
@@ -83,6 +86,7 @@ public struct DiscoverCatalogContent: View {
                     chevronStyle: .withTitle(seeAllLabel),
                     cardStyle: .poster,
                     items: trendingShows,
+                    captionLabels: captionLabels,
                     onClick: onShowClicked,
                     onMoreClicked: onTrendingMoreClicked,
                     cardTag: trendingCardTag
@@ -95,6 +99,7 @@ public struct DiscoverCatalogContent: View {
                     chevronStyle: .withTitle(seeAllLabel),
                     cardStyle: .poster,
                     items: upcomingShows,
+                    captionLabels: captionLabels,
                     onClick: onShowClicked,
                     onMoreClicked: onUpcomingMoreClicked,
                     cardTag: upcomingCardTag
@@ -107,6 +112,7 @@ public struct DiscoverCatalogContent: View {
                     chevronStyle: .withTitle(seeAllLabel),
                     cardStyle: .poster,
                     items: popularShows,
+                    captionLabels: captionLabels,
                     onClick: onShowClicked,
                     onMoreClicked: onPopularMoreClicked,
                     cardTag: popularCardTag
@@ -119,6 +125,7 @@ public struct DiscoverCatalogContent: View {
                     chevronStyle: .withTitle(seeAllLabel),
                     cardStyle: .poster,
                     items: topRatedShows,
+                    captionLabels: captionLabels,
                     onClick: onShowClicked,
                     onMoreClicked: onTopRatedMoreClicked,
                     cardTag: topRatedCardTag
@@ -135,6 +142,7 @@ public struct DiscoverCatalogContent: View {
         popularTitle: "Popular",
         topRatedTitle: "Top Rated",
         seeAllLabel: "See All",
+        captionLabels: .init(scoreFormat: { "Score \($0)" }, inLibrary: "In your library"),
         trendingShows: [],
         upcomingShows: [],
         popularShows: [],
@@ -160,6 +168,7 @@ public struct DiscoverCatalogContent: View {
         popularTitle: "Popular",
         topRatedTitle: "Top Rated",
         seeAllLabel: "See All",
+        captionLabels: .init(scoreFormat: { "Score \($0)" }, inLibrary: "In your library"),
         trendingShows: samplePosters,
         upcomingShows: samplePosters,
         popularShows: samplePosters,

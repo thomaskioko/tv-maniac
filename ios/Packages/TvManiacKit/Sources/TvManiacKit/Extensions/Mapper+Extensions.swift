@@ -91,6 +91,7 @@ public extension TvManiac.DiscoverShow {
             posterUrl: posterImageUrl,
             backdropUrl: nil,
             inLibrary: inLibrary,
+            score: score?.doubleValue,
             overview: overView,
             logoUrl: logoImageUrl,
             headerImageUrl: headerImageUrl

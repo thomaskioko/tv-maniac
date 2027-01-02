@@ -18,6 +18,10 @@ struct DiscoverStartWatchingSection: View {
         DiscoverStartWatchingContent(
             title: state.startWatchingTitle,
             seeAllLabel: String(.btn_see_all),
+            captionLabels: .init(
+                scoreFormat: { String(.cd_show_score, parameter: $0) },
+                inLibrary: String(.cd_in_library)
+            ),
             shows: state.startWatchingShowsSwift,
             moreTag: DiscoverTestTags.shared.moreButton(rowKey: DiscoverTestTags.shared.ROW_KEY_START_WATCHING),
             onShowClicked: { id in

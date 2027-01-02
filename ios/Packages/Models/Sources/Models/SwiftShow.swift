@@ -10,6 +10,7 @@ public struct SwiftShow: Identifiable, Equatable {
     public let posterUrl: String?
     public let backdropUrl: String?
     public let inLibrary: Bool
+    public let score: Double?
     public let overview: String?
     public let logoUrl: String?
     public let headerImageUrl: String?
@@ -20,6 +21,7 @@ public struct SwiftShow: Identifiable, Equatable {
         posterUrl: String?,
         backdropUrl: String? = nil,
         inLibrary: Bool,
+        score: Double? = nil,
         overview: String? = nil,
         logoUrl: String? = nil,
         headerImageUrl: String? = nil
@@ -29,6 +31,7 @@ public struct SwiftShow: Identifiable, Equatable {
         self.posterUrl = posterUrl
         self.backdropUrl = backdropUrl
         self.inLibrary = inLibrary
+        self.score = score
         self.overview = overview
         self.logoUrl = logoUrl
         self.headerImageUrl = headerImageUrl

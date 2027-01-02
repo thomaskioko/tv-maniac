@@ -22,6 +22,7 @@ public struct HorizontalShowContentView: View {
     private let onMoreClicked: () -> Void
     private let spacing: CGFloat?
     private let edgeInsets: EdgeInsets?
+    private let captionLabels: PosterCaptionLabels?
     private let cardTag: ((Int64) -> String)?
     private let moreTag: String?
 
@@ -34,6 +35,7 @@ public struct HorizontalShowContentView: View {
         items: [SwiftShow],
         spacing: CGFloat? = nil,
         edgeInsets: EdgeInsets? = nil,
+        captionLabels: PosterCaptionLabels? = nil,
         onClick: @escaping (Int64) -> Void,
         onMoreClicked: @escaping () -> Void = {},
         cardTag: ((Int64) -> String)? = nil,
@@ -49,6 +51,7 @@ public struct HorizontalShowContentView: View {
         self.onMoreClicked = onMoreClicked
         self.spacing = spacing
         self.edgeInsets = edgeInsets
+        self.captionLabels = captionLabels
         self.cardTag = cardTag
         self.moreTag = moreTag
     }
@@ -59,6 +62,7 @@ public struct HorizontalShowContentView: View {
                 chevronView
                 scrollContent
             }
+            .padding(.bottom, captionLabels == nil ? 0 : theme.spacing.large)
         }
     }
 
@@ -76,13 +80,13 @@ public struct HorizontalShowContentView: View {
 
     private var scrollContent: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: spacing ?? theme.spacing.xSmall) {
+            HStack(alignment: .top, spacing: spacing ?? (captionLabels == nil ? theme.spacing.xSmall : theme.spacing.small)) {
                 ForEach(items, id: \.showId) { item in
                     cardView(for: item)
                         .contentShape(Rectangle())
                         .onTapGesture { onClick(item.showId) }
                         .accessibilityElement(children: .combine)
-                        .accessibilityLabel(item.title)
+                        .accessibilityLabel(spokenText(for: item))
                         .accessibilityAddTraits(.isButton)
                         .testTag(cardTag?(item.showId))
                 }
@@ -91,9 +95,23 @@ public struct HorizontalShowContentView: View {
         }
     }
 
+    private func spokenText(for item: SwiftShow) -> String {
+        guard cardStyle == .poster, let captionLabels else { return item.title }
+        return captionLabels.spokenText(title: item.title, score: item.score, date: nil, isInLibrary: item.inLibrary)
+    }
+
     @ViewBuilder
     private func cardView(for item: SwiftShow) -> some View {
         switch cardStyle {
+        case .poster where captionLabels != nil:
+            PosterCaptionView(
+                title: item.title,
+                posterUrl: item.posterUrl,
+                score: item.score,
+                isInLibrary: item.inLibrary,
+                libraryImageOverlay: libraryImageOverlay,
+                posterWidth: ImageType.poster.width(widthSizeClass)
+            )
         case .poster:
             PosterItemView(
                 title: item.title,

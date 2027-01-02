@@ -37,6 +37,24 @@ class HorizontalShowContentViewTest: SnapshotTestCase {
         .assertSnapshot(testName: "HorizontalShowContentView_Poster")
     }
 
+    func test_HorizontalShowContentView_PosterCaption() {
+        HorizontalShowContentView(
+            title: "Trending Today",
+            chevronStyle: .withTitle("See All"),
+            cardStyle: .poster,
+            items: [
+                .init(showId: 1, title: "Loki", posterUrl: "", inLibrary: false, score: 8.2),
+                .init(showId: 2, title: "Star Wars: Maul - Shadow Lord and the Long Way Home", posterUrl: "", inLibrary: true, score: 7.5),
+                .init(showId: 3, title: "No Score", posterUrl: "", inLibrary: false),
+            ],
+            captionLabels: .init(scoreFormat: { "Score \($0)" }, inLibrary: "In your library"),
+            onClick: { _ in }
+        )
+        .padding()
+        .appPreview()
+        .assertSnapshot(testName: "HorizontalShowContentView_PosterCaption")
+    }
+
     func test_HorizontalShowContentView_Backdrop() {
         HorizontalShowContentView(
             title: "Coming Soon",

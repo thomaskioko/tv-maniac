@@ -27,8 +27,8 @@ class DiscoverScreenTest: SnapshotTestCase {
     ]
 
     private let samplePosters: [SwiftShow] = [
-        SwiftShow(showId: 1, title: "Breaking Bad", posterUrl: nil, inLibrary: false),
-        SwiftShow(showId: 2, title: "Game of Thrones", posterUrl: nil, inLibrary: false),
+        SwiftShow(showId: 1, title: "Breaking Bad", posterUrl: nil, inLibrary: false, score: 8.9),
+        SwiftShow(showId: 2, title: "Game of Thrones: The Complete First Season", posterUrl: nil, inLibrary: true, score: 8.4),
         SwiftShow(showId: 3, title: "The Wire", posterUrl: nil, inLibrary: false),
     ]
 
@@ -112,6 +112,7 @@ class DiscoverScreenTest: SnapshotTestCase {
         let view = DiscoverStartWatchingContent(
             title: "Start Watching",
             seeAllLabel: "See All",
+            captionLabels: .init(scoreFormat: { "Score \($0)" }, inLibrary: "In your library"),
             shows: samplePosters,
             onShowClicked: { _ in },
             onMoreClicked: {}
@@ -127,6 +128,7 @@ class DiscoverScreenTest: SnapshotTestCase {
             popularTitle: "Popular",
             topRatedTitle: "Top Rated",
             seeAllLabel: "See All",
+            captionLabels: .init(scoreFormat: { "Score \($0)" }, inLibrary: "In your library"),
             trendingShows: samplePosters,
             upcomingShows: samplePosters,
             popularShows: samplePosters,
@@ -148,6 +150,7 @@ class DiscoverScreenTest: SnapshotTestCase {
             popularTitle: "Popular",
             topRatedTitle: "Top Rated",
             seeAllLabel: "See All",
+            captionLabels: .init(scoreFormat: { "Score \($0)" }, inLibrary: "In your library"),
             trendingShows: samplePosters,
             upcomingShows: samplePosters,
             popularShows: samplePosters,
