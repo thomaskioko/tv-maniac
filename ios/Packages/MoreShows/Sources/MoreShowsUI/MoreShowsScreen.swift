@@ -125,10 +125,6 @@ public struct MoreShowsScreen: View {
                         .tint(theme.colors.secondary)
                         .padding(theme.spacing.large)
                         .frame(maxWidth: .infinity)
-                        .id(state.items.count)
-                        .onAppear {
-                            onLoadMore()
-                        }
                 }
 
                 if let loadError = state.loadError {

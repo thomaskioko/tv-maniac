@@ -195,7 +195,7 @@ public class SectionBrowsePresenter internal constructor(
     private fun loadVisibleRows() {
         coroutineScope.launch {
             visibleRows.debounce(VISIBLE_ROWS_WAIT).collect { ids ->
-                val shownRows = latestRows().withoutEmptyLoadedRows(rowLoads.value)
+                val shownRows = storedRows.filterNotNull().first().withoutEmptyLoadedRows(rowLoads.value)
                 val lastVisible = shownRows.indexOfLast { it.key.id in ids }
                 shownRows
                     .filterIndexed { index, row -> row.key.id in ids || (lastVisible >= 0 && index == lastVisible + 1) }

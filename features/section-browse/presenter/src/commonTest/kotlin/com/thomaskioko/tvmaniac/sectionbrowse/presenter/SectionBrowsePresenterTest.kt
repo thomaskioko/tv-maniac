@@ -39,6 +39,7 @@ import com.thomaskioko.tvmaniac.shows.api.model.Category
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -615,12 +616,15 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
                 presenter.dispatch(RowSeeAllClicked("month:2026-12"))
                 awaitNavigateTo(UpcomingMonthRoute("2026-12"))
             }
+            presenter.dispatch(VisibleRowsChanged(listOf("month:2027-04")))
+            advanceUntilIdle()
+            upcomingRepository.fetchedLists() shouldNotContain UpcomingList.Month("2027-05")
 
             presenter.dispatch(RefreshSection)
             advanceUntilIdle()
 
             expectMostRecentItem().rows.map { it.id } shouldBe (MONTHS.drop(1) + "2027-05").map { "month:$it" }
-            upcomingRepository.refreshedLists() shouldBe listOf(UpcomingList.Month("2027-01"))
+            upcomingRepository.refreshedLists() shouldBe listOf("2027-01", "2027-04").map { UpcomingList.Month(it) }
         }
     }
 
