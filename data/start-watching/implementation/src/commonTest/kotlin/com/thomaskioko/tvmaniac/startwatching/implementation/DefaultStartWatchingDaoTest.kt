@@ -162,7 +162,15 @@ internal class DefaultStartWatchingDaoTest : BaseDatabaseTest() {
     }
 
     private fun expectedShow(id: Long, title: String): StartWatchingShow =
-        StartWatchingShow(showId = id, tmdbId = id, title = title, posterPath = "/$id.jpg", year = "2020-01-01", inLibrary = true, voteAverage = 8.0)
+        StartWatchingShow(
+            showId = id,
+            tmdbId = id,
+            title = title,
+            posterPath = "/$id.jpg",
+            year = "2020-01-01",
+            inLibrary = true,
+            voteAverage = 8.0,
+        )
 
     private fun insertReleasedShow(id: Long, name: String) {
         insertShow(id, name)

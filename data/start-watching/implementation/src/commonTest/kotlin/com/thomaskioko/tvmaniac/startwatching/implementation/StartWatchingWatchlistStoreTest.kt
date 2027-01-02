@@ -284,6 +284,20 @@ internal class StartWatchingWatchlistStoreTest : BaseDatabaseTest() {
         }
 
     @Test
+    fun `should save the score given the start watching pull lists a new show`() = runTest(testDispatcher) {
+        val store = buildStore { sourceWithPlanToWatchShow() }
+
+        store.stream(StoreReadRequest.fresh(Unit)).test {
+            awaitItem()
+            awaitItem()
+            cancelAndConsumeRemainingEvents()
+        }
+
+        savedShow()?.ratings shouldBe 8.4
+        savedShow()?.vote_count shouldBe 120
+    }
+
+    @Test
     fun `should keep the follow waiting for upload given the start watching pull lists a show with a pending upload`() =
         runTest(testDispatcher) {
             insertFollowedShow(pendingAction = PendingAction.UPLOAD)
@@ -487,8 +501,8 @@ private fun buildTmdbDetailsResponse(
     posterPath = posterPath,
     seasons = arrayListOf(),
     status = "Returning Series",
-    voteAverage = 0.0,
-    voteCount = 0,
+    voteAverage = 8.4,
+    voteCount = 120,
     videos = VideosResponse(results = arrayListOf()),
     credits = CreditsResponse(cast = arrayListOf()),
     originalLanguage = "en",
