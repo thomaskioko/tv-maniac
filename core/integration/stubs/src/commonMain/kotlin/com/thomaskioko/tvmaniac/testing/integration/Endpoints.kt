@@ -585,10 +585,10 @@ public object Endpoints {
             override val errorFixture: String = "simkl/sync/ratings/shows/error.json"
         }
 
-        /** `GET /calendar/tv.json` — served from [DATA_HOST], not [HOST]. */
+        /** `GET /calendar/v2/tv.json` — served from [DATA_HOST], not [HOST]. */
         public object CalendarTvFeed : Endpoint.Exact {
             override val host: String = DATA_HOST
-            override val path: String = "/calendar/tv.json"
+            override val path: String = "/calendar/v2/tv.json"
             override val successFixture: String = "simkl/calendar/tv.json"
             override val errorFixture: String = EMPTY_ARRAY_FIXTURE
         }

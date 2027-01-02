@@ -1,15 +1,30 @@
-[
-  {
-    "date": "2026-04-19T03:00:00.000Z",
-    "title": "Simkl Plan To Watch",
-    "ids": {
+{
+  "calendar": [
+    {
       "simkl_id": 9001,
-      "tmdb": "778899",
-      "imdb": "tt7788990"
-    },
-    "episode": {
-      "season": 1,
-      "episode": 1
+      "date": "2026-04-19T03:00:00Z",
+      "has_time": true,
+      "finale_type": null,
+      "episode": {
+        "season": 1,
+        "episode": 1,
+        "title": "Episode 1",
+        "runtime": 45,
+        "url": "https://simkl.com/tv/9001/simkl-plan-to-watch/season-1/episode-1/"
+      }
+    }
+  ],
+  "metadata": {
+    "9001": {
+      "title": "Simkl Plan To Watch",
+      "url": "/tv/9001/simkl-plan-to-watch",
+      "ids": {
+        "simkl_id": 9001,
+        "slug": "simkl-plan-to-watch",
+        "tmdb": "778899",
+        "imdb": "tt7788990"
+      },
+      "network": null
     }
   }
-]
+}

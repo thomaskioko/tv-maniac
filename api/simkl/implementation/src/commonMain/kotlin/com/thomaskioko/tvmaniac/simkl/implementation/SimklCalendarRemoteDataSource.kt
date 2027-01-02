@@ -9,6 +9,7 @@ import com.thomaskioko.tvmaniac.data.calendar.CalendarRemoteDataSource
 import com.thomaskioko.tvmaniac.data.calendar.RemoteCalendarEntry
 import com.thomaskioko.tvmaniac.followedshows.api.FollowedShowsDao
 import com.thomaskioko.tvmaniac.simkl.api.model.SimklCalendarEntry
+import com.thomaskioko.tvmaniac.simkl.api.model.SimklCalendarResponse
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 import dev.zacsweers.metro.SingleIn
@@ -35,30 +36,28 @@ public class SimklCalendarRemoteDataSource(
 
         if (trackedTmdbIds.isEmpty()) return ApiResponse.Success(emptyList())
 
-        return fetchCalendarFeed("calendar/tv.json").map { entries ->
-            entries
-                .filter { entry ->
-                    val tmdbId = entry.ids?.tmdb?.toLongOrNull()
-                    tmdbId != null && tmdbId in trackedTmdbIds
-                }
-                .mapNotNull { it.toRemoteCalendarEntry() }
+        return fetchCalendarFeed("calendar/v2/tv.json").map { response ->
+            response.calendar.mapNotNull { entry ->
+                val show = response.metadata[entry.simklId.toString()]
+                val tmdbId = show?.ids?.tmdb?.toLongOrNull()?.takeIf { it in trackedTmdbIds } ?: return@mapNotNull null
+                entry.toRemoteCalendarEntry(tmdbId = tmdbId, showTitle = show.title ?: "")
+            }
         }
     }
 
-    private suspend fun fetchCalendarFeed(path: String): ApiResponse<List<SimklCalendarEntry>> =
+    private suspend fun fetchCalendarFeed(path: String): ApiResponse<SimklCalendarResponse> =
         httpClient.safeRequest {
             url { path(path) }
             method = HttpMethod.Get
         }
 }
 
-private fun SimklCalendarEntry.toRemoteCalendarEntry(): RemoteCalendarEntry? {
-    val tmdbId = ids?.tmdb?.toLongOrNull() ?: return null
+private fun SimklCalendarEntry.toRemoteCalendarEntry(tmdbId: Long, showTitle: String): RemoteCalendarEntry? {
     val episodeNumber = episode?.episode ?: return null
     return RemoteCalendarEntry(
         tmdbId = tmdbId,
         episodeTraktId = null,
-        showTitle = title ?: "",
+        showTitle = showTitle,
         episodeTitle = null,
         seasonNumber = episode?.season ?: 1,
         episodeNumber = episodeNumber,

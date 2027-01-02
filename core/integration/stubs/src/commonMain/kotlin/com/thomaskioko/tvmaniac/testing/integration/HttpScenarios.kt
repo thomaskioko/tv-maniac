@@ -179,7 +179,7 @@ public class HttpScenarios(private val mockHandler: MockEngineHandler) {
 
     public fun stubSimklCalendarFeedEmpty() {
         val calendar = Endpoints.Simkl.CalendarTvFeed
-        mockHandler.stubFixture(path = calendar.path, fixturePath = EMPTY_ARRAY_FIXTURE, host = calendar.host)
+        mockHandler.stubFixture(path = calendar.path, fixturePath = "simkl/calendar/empty.json", host = calendar.host)
     }
 
     public fun stubSimklCalendarFeedError(status: HttpStatusCode = HttpStatusCode.NotFound) {
