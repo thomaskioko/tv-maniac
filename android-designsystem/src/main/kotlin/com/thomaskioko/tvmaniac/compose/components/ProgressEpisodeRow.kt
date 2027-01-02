@@ -7,12 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,7 +37,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.compose.ui.unit.dp
+import com.thomaskioko.tvmaniac.compose.theme.ImageType
 import com.thomaskioko.tvmaniac.compose.theme.LocalPosterCornerRadius
+import com.thomaskioko.tvmaniac.compose.theme.TvManiacBorder
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacOpacity
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.compose.util.LocalHapticFeedbackEnabled
@@ -169,7 +172,8 @@ private fun PosterWithBadge(
     Box {
         Box(
             modifier = Modifier
-                .size(width = 60.dp, height = 90.dp)
+                .width(60.dp)
+                .aspectRatio(ImageType.Poster.aspect)
                 .clip(RoundedCornerShape(LocalPosterCornerRadius.current)),
         ) {
             PosterPlaceholder(imageSize = 20.dp, title = showName, titleStyle = MaterialTheme.typography.labelSmall)
@@ -188,7 +192,7 @@ private fun PosterWithBadge(
                     .offset(x = TvManiacSpacing.xSmall, y = -TvManiacSpacing.xxSmall),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.secondary,
-                border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
+                border = BorderStroke(TvManiacBorder.thick, MaterialTheme.colorScheme.surface),
             ) {
                 Text(
                     text = "$remainingEpisodes",
