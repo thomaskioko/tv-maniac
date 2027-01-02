@@ -69,6 +69,7 @@ graph TD
 | Data infrastructure | `data/database`, `data/datastore`, `data/request-manager` | Persistence and cache validation. |
 | Network | `api/*` | Ktor clients and authentication. |
 | Localization | `i18n/*` | Resources and the generated [`Localizer`](glossary.md#localizer). |
+| Catalog | `:android-catalog` | A separate app that shows the design system. |
 | Design system | `:design-tokens`, `:android-designsystem` | The design values, and the Compose themes and components built on them. |
 | Core | `core/*` | Utilities and test scaffolding. |
 
@@ -114,6 +115,15 @@ To change a value, edit `tokens.json`, run the task, and commit the JSON file wi
 ```bash
 ./gradlew :design-tokens:generateDesignTokens
 ```
+
+### Catalog apps
+
+Each platform has a small app that shows the design values and the poster card in every theme, with no account and no network. Both apps have the same pages in the same order. They depend on the design system and never on a feature.
+
+- **Android**: the `android-catalog` module. Connect one device or emulator, and run `./gradlew :android-catalog:installDebug`, and open TvManiac Catalog.
+- **iOS**: the `ios/Packages/Catalog` package. Open `ios/tv-maniac.xcodeproj` and run the `TvManiacCatalog` scheme.
+
+To add a page, add an entry to `CatalogPage` on both platforms. The screenshot tests read that list, so the new page gets its images when you record them.
 
 ### Integration test modules
 

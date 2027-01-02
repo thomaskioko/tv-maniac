@@ -15,14 +15,22 @@ let package = Package(
         ),
     ],
     dependencies: [
+        .package(name: "Components", path: "../Components"),
         .package(name: "DesignSystem", path: "../DesignSystem"),
+        .package(url: "https://github.com/kean/Nuke", exact: "14.0.2"),
         .package(name: "SnapshotTestingLib", path: "../SnapshotTestingLib"),
     ],
     targets: [
         .target(
             name: "Catalog",
             dependencies: [
+                "Components",
                 "DesignSystem",
+                .product(name: "Nuke", package: "Nuke"),
+                .product(name: "NukeUI", package: "Nuke"),
+            ],
+            resources: [
+                .process("Resources"),
             ]
         ),
         .testTarget(

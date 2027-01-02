@@ -5,25 +5,23 @@ struct ColorsPage: View {
     @Environment(\.appTheme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: theme.spacing.large) {
-            section("Theme") {
+        PageColumn(spacing: theme.spacing.large) {
+            PageSection("Theme") {
                 ForEach(themeColors, id: \.name) { colorRow($0.name, $0.color) }
             }
-            section("Shared") {
+            PageSection("Shared") {
                 ForEach(sharedColors, id: \.name) { colorRow($0.name, $0.color) }
             }
-            section("Status") {
+            PageSection("Status") {
                 ForEach(statusColors, id: \.name) { colorRow($0.name, $0.color) }
             }
-            section("Labels") {
+            PageSection("Labels") {
                 ForEach(labelColors, id: \.name) { labelRow($0.name, $0.colors) }
             }
-            section("Chrome") {
+            PageSection("Chrome") {
                 ForEach(chromeColors, id: \.name) { colorRow($0.name, $0.color) }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(theme.spacing.medium)
     }
 
     private var themeColors: [(name: String, color: Color)] {
@@ -91,26 +89,10 @@ struct ColorsPage: View {
         ]
     }
 
-    private func section(_ title: String, @ViewBuilder rows: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: theme.spacing.xSmall) {
-            Text(title)
-                .textStyle(theme.typography.titleMedium)
-                .foregroundStyle(theme.colors.onBackground)
-                .accessibilityAddTraits(.isHeader)
-            rows()
-        }
-    }
-
     private func colorRow(_ name: String, _ color: Color) -> some View {
-        HStack(spacing: theme.spacing.small) {
+        EntryRow(name, value: color.hex) {
             sample(Color.clear, fill: color)
-            Text(name)
-                .textStyle(theme.typography.bodyMedium)
-                .foregroundStyle(theme.colors.onBackground)
-            Spacer()
-            value(color.hex)
         }
-        .accessibilityElement(children: .combine)
     }
 
     private func labelRow(_ name: String, _ label: LabelColors) -> some View {
@@ -122,7 +104,7 @@ struct ColorsPage: View {
                 fill: label.container
             )
             Spacer()
-            value("\(label.container.hex) / \(label.content.hex)")
+            EntryValue("\(label.container.hex) / \(label.content.hex)")
         }
         .accessibilityElement(children: .combine)
     }
@@ -133,20 +115,6 @@ struct ColorsPage: View {
             .frame(width: theme.spacing.xxxLarge, height: theme.spacing.xLarge)
             .background(fill, in: shape)
             .overlay(shape.strokeBorder(theme.colors.onBackground))
-    }
-
-    private func value(_ text: String) -> some View {
-        Text(text)
-            .textStyle(theme.typography.labelMedium)
-            .foregroundStyle(theme.colors.onBackground)
-    }
-}
-
-private extension Color {
-    var hex: String {
-        let resolved = resolve(in: EnvironmentValues())
-        let channels = [resolved.red, resolved.green, resolved.blue].map { Int(($0 * 255).rounded()) }
-        return String(format: "#%02X%02X%02X", channels[0], channels[1], channels[2])
     }
 }
 

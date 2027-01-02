@@ -36,6 +36,12 @@ public enum TvManiacMotion {
 }
 
 public enum TvManiacGradient {
+    public typealias Stop = (opacity: Double, position: Double)
+
+    public static let imageStops = values(GradientTokens.image)
+    public static let collageStops = values(GradientTokens.collage)
+    public static let posterWallStops = values(GradientTokens.posterWall)
+
     public static func image(_ color: Color) -> LinearGradient {
         vertical(GradientTokens.image, color: color)
     }
@@ -46,6 +52,10 @@ public enum TvManiacGradient {
 
     public static func posterWall(_ color: Color) -> LinearGradient {
         vertical(GradientTokens.posterWall, color: color)
+    }
+
+    private static func values(_ stops: [GradientStop]) -> [Stop] {
+        stops.map { ($0.opacity, $0.position) }
     }
 
     private static func vertical(_ stops: [GradientStop], color: Color) -> LinearGradient {
