@@ -36,4 +36,7 @@ enum ColorTokens {
     static let scanlineAmber: UInt32 = 0xFFFF_8C00
     static let scanlineSnow: UInt32 = 0xFFFF_FFFF
     static let scanlineCrimson: UInt32 = 0xFFFF_4D6A
+    static let chromeHighlight: UInt32 = 0xFFF2_F2F2
+    static let chromeBase: UInt32 = 0xFFD9_D9D9
+    static let chromeShade: UInt32 = 0xFFBF_BFBF
 }

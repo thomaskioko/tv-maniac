@@ -71,4 +71,10 @@ public object ColorTokens {
     public const val SCANLINE_SNOW: Long = 0xFFFFFFFF
 
     public const val SCANLINE_CRIMSON: Long = 0xFFFF4D6A
+
+    public const val CHROME_HIGHLIGHT: Long = 0xFFF2F2F2
+
+    public const val CHROME_BASE: Long = 0xFFD9D9D9
+
+    public const val CHROME_SHADE: Long = 0xFFBFBFBF
 }
