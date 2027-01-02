@@ -46,7 +46,7 @@ public struct HeaderCoverArtWorkView: View {
             Image(systemName: "film")
                 .textStyle(theme.typography.titleLarge)
                 .fontWidth(.expanded)
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(theme.colors.onScrim.opacity(0.8))
         }
     }
 }

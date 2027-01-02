@@ -46,7 +46,7 @@ public struct AvatarView: View {
         AvatarView(
             avatarUrl: "https://walter.trakt.tv/images/users/000/000/001/avatars/large/6d19b1d5e5.jpg",
             size: 48,
-            borderColor: .blue
+            borderColor: TvManiacColorScheme.light.accent
         )
 
         AvatarView(

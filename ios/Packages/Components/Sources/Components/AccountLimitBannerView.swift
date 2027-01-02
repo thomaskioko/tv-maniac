@@ -38,7 +38,7 @@ public struct AccountLimitBannerView: View {
                     .foregroundStyle(BannerStyle.error.backgroundColor(theme: theme))
                     .padding(.horizontal, theme.spacing.medium)
                     .padding(.vertical, theme.spacing.xSmall)
-                    .background(Color.white, in: Capsule())
+                    .background(StatusColors.content, in: Capsule())
             }
             .accessibilityLabel(upgradeTitle)
         }

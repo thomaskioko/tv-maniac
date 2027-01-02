@@ -37,12 +37,6 @@ public extension TvManiacColorScheme {
             onAccent: onAccent,
             buttonBackground: buttonBackground,
             onButtonBackground: onButtonBackground,
-            success: success,
-            onSuccess: onSuccess,
-            syncing: syncing,
-            grey: grey,
-            scrim: scrim,
-            onScrim: onScrim,
             pill: page.pill,
             onPill: page.onPill
         )

@@ -14,20 +14,20 @@ public struct LabelColors: Equatable {
 public extension TvManiacColorScheme {
     var greenLabel: LabelColors {
         isLight
-            ? LabelColors(container: Color(hex: "D7F2DF"), content: Color(hex: "0B6B2E"))
-            : LabelColors(container: Color(hex: "1E4A2C"), content: Color(hex: "8BE3A4"))
+            ? LabelColors(container: Color(token: ColorTokens.labelGreenOnLightContainer), content: Color(token: ColorTokens.labelGreenOnLightContent))
+            : LabelColors(container: Color(token: ColorTokens.labelGreenOnDarkContainer), content: Color(token: ColorTokens.labelGreenOnDarkContent))
     }
 
     var blueLabel: LabelColors {
         isLight
-            ? LabelColors(container: Color(hex: "DCE8FF"), content: Color(hex: "1747B5"))
-            : LabelColors(container: Color(hex: "233F70"), content: Color(hex: "A9C7FF"))
+            ? LabelColors(container: Color(token: ColorTokens.labelBlueOnLightContainer), content: Color(token: ColorTokens.labelBlueOnLightContent))
+            : LabelColors(container: Color(token: ColorTokens.labelBlueOnDarkContainer), content: Color(token: ColorTokens.labelBlueOnDarkContent))
     }
 
     var orangeLabel: LabelColors {
         isLight
-            ? LabelColors(container: Color(hex: "FFE6D1"), content: Color(hex: "8F3D00"))
-            : LabelColors(container: Color(hex: "5A3413"), content: Color(hex: "FFC08A"))
+            ? LabelColors(container: Color(token: ColorTokens.labelOrangeOnLightContainer), content: Color(token: ColorTokens.labelOrangeOnLightContent))
+            : LabelColors(container: Color(token: ColorTokens.labelOrangeOnDarkContainer), content: Color(token: ColorTokens.labelOrangeOnDarkContent))
     }
 
     private var isLight: Bool {

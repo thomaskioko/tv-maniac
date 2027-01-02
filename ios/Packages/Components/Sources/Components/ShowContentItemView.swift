@@ -74,7 +74,7 @@ private struct MetallicTitleView: View {
                         endPoint: .bottomTrailing
                     )
                 )
-                .shadow(color: Color.black.opacity(0.4), radius: 1, x: 0.5, y: 0.5)
+                .shadow(color: theme.colors.shadow.opacity(0.4), radius: 1, x: 0.5, y: 0.5)
                 .overlay {
                     Text(title)
                         .textStyle(theme.typography.titleSmall)
@@ -82,7 +82,7 @@ private struct MetallicTitleView: View {
                         .foregroundStyle(
                             .linearGradient(
                                 colors: [
-                                    Color.white.opacity(0.7),
+                                    theme.colors.onScrim.opacity(0.7),
                                     .clear,
                                 ],
                                 startPoint: .topLeading,

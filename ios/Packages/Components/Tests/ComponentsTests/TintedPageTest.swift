@@ -248,14 +248,13 @@ final class TintedPageTest: XCTestCase {
     }
 
     func test_shouldKeepEveryOtherColorOfTheThemeGivenPageColors() {
-        let colors = (1 ... 24).map { Color(argb: Int32(bitPattern: 0xFF00_0000 | UInt32($0))) }
+        let colors = (1 ... 18).map { Color(argb: Int32(bitPattern: 0xFF00_0000 | UInt32($0))) }
         let theme = TvManiacColorScheme(
             primary: colors[0], primaryContainer: colors[1], onPrimary: colors[2], secondary: colors[3],
             onSecondary: colors[4], error: colors[5], onError: colors[6], background: colors[7],
             onBackground: colors[8], surface: colors[9], onSurface: colors[10], surfaceVariant: colors[11],
             onSurfaceVariant: colors[12], outline: colors[13], accent: colors[14], onAccent: colors[15],
-            buttonBackground: colors[16], onButtonBackground: colors[17], success: colors[18], onSuccess: colors[19],
-            syncing: colors[20], grey: colors[21], scrim: colors[22], onScrim: colors[23]
+            buttonBackground: colors[16], onButtonBackground: colors[17]
         )
         let page = PageColors(
             background: .testPage,
@@ -274,7 +273,7 @@ final class TintedPageTest: XCTestCase {
         XCTAssertEqual(tinted.onPill, page.onPill)
         let others = zip(Mirror(reflecting: theme).children, Mirror(reflecting: tinted).children)
             .filter { !["background", "surface", "surfaceVariant", "pill", "onPill"].contains($0.0.label) }
-        XCTAssertEqual(others.count, 21)
+        XCTAssertEqual(others.count, 15)
         for (before, after) in others {
             XCTAssertEqual(before.value as? Color, after.value as? Color, before.label ?? "")
         }

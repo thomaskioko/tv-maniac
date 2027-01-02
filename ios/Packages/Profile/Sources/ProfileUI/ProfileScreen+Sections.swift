@@ -140,7 +140,7 @@ extension ProfileScreen {
         Text(text)
             .textStyle(appTheme.typography.headlineLarge)
             .foregroundStyle(.appOnSurface)
-            .shadow(color: .black.opacity(0.3), radius: 4, x: 0, y: 2)
+            .shadow(color: appTheme.colors.shadow.opacity(0.3), radius: 4, x: 0, y: 2)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
     }

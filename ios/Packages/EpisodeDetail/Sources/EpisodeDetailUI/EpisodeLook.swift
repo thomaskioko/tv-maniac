@@ -59,6 +59,6 @@ extension View {
 
 #if DEBUG
     #Preview {
-        EpisodeIconTile(systemName: "clock", fill: .gray)
+        EpisodeIconTile(systemName: "clock", fill: TvManiacColorScheme.light.grey)
     }
 #endif

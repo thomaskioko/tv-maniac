@@ -91,7 +91,7 @@ public struct ShowInfoView: View {
             FilledVerticalIconButton(
                 text: isFollowed ? stopTrackingLabel : trackLabel,
                 systemImage: isFollowed ? "minus.circle.fill" : "plus.circle.fill",
-                containerColor: isFollowed ? .red.opacity(0.65) : nil,
+                containerColor: isFollowed ? theme.colors.error.opacity(0.65) : nil,
                 symbolEffectValue: isFollowed,
                 symbolEffectDirection: isFollowed ? .down : .up,
                 action: onAddToLibrary

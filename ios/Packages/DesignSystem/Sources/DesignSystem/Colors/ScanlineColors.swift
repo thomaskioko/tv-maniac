@@ -1,8 +1,8 @@
 import SwiftUI
 
 public enum ScanlineColors {
-    public static let terminal = Color(hex: "20C020")
-    public static let amber = Color(hex: "FF8C00")
-    public static let snow = Color(hex: "FFFFFF")
-    public static let crimson = Color(hex: "FF4D6A")
+    public static let terminal = Color(token: ColorTokens.scanlineTerminal)
+    public static let amber = Color(token: ColorTokens.scanlineAmber)
+    public static let snow = Color(token: ColorTokens.scanlineSnow)
+    public static let crimson = Color(token: ColorTokens.scanlineCrimson)
 }

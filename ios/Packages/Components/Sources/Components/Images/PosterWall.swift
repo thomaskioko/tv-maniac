@@ -71,10 +71,10 @@ public struct PosterWall: View {
     private var fade: some View {
         LinearGradient(
             stops: [
-                .init(color: .black.opacity(0.4), location: 0),
-                .init(color: .black.opacity(0.9), location: 0.2),
-                .init(color: .black.opacity(0.8), location: 0.55),
-                .init(color: .black.opacity(0.12), location: 0.8),
+                .init(color: .mask.opacity(0.4), location: 0),
+                .init(color: .mask.opacity(0.9), location: 0.2),
+                .init(color: .mask.opacity(0.8), location: 0.55),
+                .init(color: .mask.opacity(0.12), location: 0.8),
                 .init(color: .clear, location: 1),
             ],
             startPoint: .top,

@@ -19,12 +19,6 @@ public struct TvManiacColorScheme {
     public let onAccent: Color
     public let buttonBackground: Color
     public let onButtonBackground: Color
-    public let success: Color
-    public let onSuccess: Color
-    public let syncing: Color
-    public let grey: Color
-    public let scrim: Color
-    public let onScrim: Color
     public let pill: Color?
     public let onPill: Color?
 
@@ -47,12 +41,6 @@ public struct TvManiacColorScheme {
         onAccent: Color,
         buttonBackground: Color,
         onButtonBackground: Color,
-        success: Color = Color(hex: "00B300"),
-        onSuccess: Color = .white,
-        syncing: Color = Color(hex: "CC5500"),
-        grey: Color = Color(hex: "808080"),
-        scrim: Color = .black,
-        onScrim: Color = .white,
         pill: Color? = nil,
         onPill: Color? = nil
     ) {
@@ -74,18 +62,44 @@ public struct TvManiacColorScheme {
         self.onAccent = onAccent
         self.buttonBackground = buttonBackground
         self.onButtonBackground = onButtonBackground
-        self.success = success
-        self.onSuccess = onSuccess
-        self.syncing = syncing
-        self.grey = grey
-        self.scrim = scrim
-        self.onScrim = onScrim
         self.pill = pill
         self.onPill = onPill
     }
 }
 
 public extension TvManiacColorScheme {
+    var success: Color {
+        Color(token: ColorTokens.success)
+    }
+
+    var onSuccess: Color {
+        Color(token: ColorTokens.onSuccess)
+    }
+
+    var syncing: Color {
+        Color(token: ColorTokens.syncing)
+    }
+
+    var grey: Color {
+        Color(token: ColorTokens.grey)
+    }
+
+    var scrim: Color {
+        Color(token: ColorTokens.scrim)
+    }
+
+    var onScrim: Color {
+        Color(token: ColorTokens.onScrim)
+    }
+
+    var shadow: Color {
+        Color(token: ColorTokens.shadow)
+    }
+
+    var pageIndicator: Color {
+        Color(token: ColorTokens.pageIndicator)
+    }
+
     func backgroundGradient() -> [Color] {
         [
             background,

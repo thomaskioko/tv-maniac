@@ -277,7 +277,7 @@ private struct SteppedSlider: View {
                 Capsule()
                     .fill(appTheme.colors.secondary)
                     .frame(width: thumbWidth, height: thumbHeight)
-                    .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
+                    .shadow(color: appTheme.colors.shadow.opacity(0.2), radius: 2, y: 1)
                     .offset(x: thumbCenter - thumbWidth / 2)
             }
             .frame(height: thumbHeight)

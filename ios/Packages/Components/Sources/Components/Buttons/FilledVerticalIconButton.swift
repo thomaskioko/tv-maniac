@@ -90,7 +90,7 @@ public struct FilledVerticalIconButton: View {
         FilledVerticalIconButton(
             text: "Stop",
             systemImage: "minus.circle.fill",
-            containerColor: .red.opacity(0.65),
+            containerColor: TvManiacColorScheme.light.error.opacity(0.65),
             action: {}
         )
     }

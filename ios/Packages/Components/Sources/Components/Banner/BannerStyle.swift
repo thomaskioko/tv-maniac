@@ -14,9 +14,9 @@ public extension BannerStyle {
     func backgroundColor(theme: TvManiacTheme) -> Color {
         switch self {
         case .error: theme.colors.error
-        case .warning: Color.orange
-        case .info: Color.blue
-        case .success: Color.green
+        case .warning: StatusColors.warning
+        case .info: StatusColors.info
+        case .success: StatusColors.success
         }
     }
 }

@@ -42,7 +42,7 @@ public struct ListCollageCard: View {
             cardBody
                 .overlay {
                     LinearGradient(
-                        colors: [.clear, .black.opacity(0.85)],
+                        colors: [.clear, theme.colors.scrim.opacity(0.85)],
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -52,12 +52,12 @@ public struct ListCollageCard: View {
                         Text(list.name)
                             .textStyle(theme.typography.titleSmall)
                             .fontWeight(.bold)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(.appOnScrim)
                             .lineLimit(1)
 
                         Text(list.itemCountLabel)
                             .textStyle(theme.typography.bodySmall)
-                            .foregroundStyle(.white.opacity(0.85))
+                            .foregroundStyle(theme.colors.onScrim.opacity(0.85))
                             .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

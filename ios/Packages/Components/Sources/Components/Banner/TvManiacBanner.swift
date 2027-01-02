@@ -34,14 +34,14 @@ public struct TvManiacBanner<Action: View>: View {
             HStack(alignment: .top, spacing: theme.spacing.small) {
                 Text(message)
                     .textStyle(theme.typography.bodyMedium)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(StatusColors.content)
                     .lineLimit(4)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
                         .textStyle(theme.typography.labelLarge)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(StatusColors.content)
                         .frame(width: 28, height: 28)
                         .contentShape(Rectangle())
                 }
@@ -87,7 +87,7 @@ public extension TvManiacBanner where Action == EmptyView {
                 .foregroundStyle(.appError)
                 .padding(.horizontal, TvManiacSpacingScheme.default.medium)
                 .padding(.vertical, TvManiacSpacingScheme.default.xSmall)
-                .background(Color.white, in: Capsule())
+                .background(StatusColors.content, in: Capsule())
         }
 
         TvManiacBanner(
