@@ -73,22 +73,23 @@ internal fun PosterCardPage(modifier: Modifier = Modifier) {
                 },
             )
             CardRow(
-                "Small placeholder icon" to {
-                    PosterCard(imageUrl = null, title = TITLE, placeholderIconSize = TvManiacIconSize.medium)
+                "Small icon, no title" to {
+                    PosterCard(imageUrl = null, title = null, placeholderIconSize = TvManiacIconSize.medium)
                 },
-                "With a long press" to { LongPressCard(picture) },
+                "Tap or long press" to { PressCard(picture) },
             )
         }
     }
 }
 
 @Composable
-private fun LongPressCard(picture: String) {
+private fun PressCard(picture: String) {
     var pressed by remember { mutableStateOf(false) }
     PosterCard(
         imageUrl = picture,
         title = TITLE,
         isInLibrary = pressed,
+        onClick = { pressed = !pressed },
         onLongClick = { pressed = !pressed },
     )
 }

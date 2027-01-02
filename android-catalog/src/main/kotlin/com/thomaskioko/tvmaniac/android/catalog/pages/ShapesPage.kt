@@ -20,11 +20,11 @@ internal fun ShapesPage(modifier: Modifier = Modifier) {
     val shapes = MaterialTheme.shapes
 
     PageColumn(modifier = modifier) {
-        ShapeRow("small", RadiusTokens.SMALL, shapes.small)
-        ShapeRow("medium", RadiusTokens.MEDIUM, shapes.medium)
-        ShapeRow("large", RadiusTokens.LARGE, shapes.large)
-        ShapeRow("extraLarge", RadiusTokens.EXTRA_LARGE, shapes.extraLarge)
-        ShapeRow("full", RadiusTokens.FULL, shapes.full)
+        ShapeRow(name = "small", radius = RadiusTokens.SMALL, shape = shapes.small)
+        ShapeRow(name = "medium", radius = RadiusTokens.MEDIUM, shape = shapes.medium)
+        ShapeRow(name = "large", radius = RadiusTokens.LARGE, shape = shapes.large)
+        ShapeRow(name = "extraLarge", radius = RadiusTokens.EXTRA_LARGE, shape = shapes.extraLarge)
+        ShapeRow(name = "full", radius = RadiusTokens.FULL, shape = shapes.full)
     }
 }
 

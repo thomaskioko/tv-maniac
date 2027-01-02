@@ -36,9 +36,10 @@ internal fun TypographyPage(modifier: Modifier = Modifier) {
 @Composable
 private fun StyleRow(name: String, style: TextStyle) {
     Column {
-        Text(text = name, style = style, maxLines = 1)
+        Text(text = name, style = style)
         Text(
-            text = "${style.fontSize.value.label()} sp, line ${style.lineHeight.value.label()} sp, weight ${style.fontWeight?.weight}",
+            text = "${style.fontSize.value.label()} sp, line ${style.lineHeight.value.label()} sp, " +
+                "spacing ${style.letterSpacing.value.label()} sp, weight ${style.fontWeight?.weight}",
             style = MaterialTheme.typography.bodySmall,
         )
     }

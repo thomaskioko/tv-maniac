@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
+import java.util.Locale
 
 @Composable
 internal fun PageColumn(
@@ -66,4 +67,4 @@ internal fun NamedEntry(
 
 internal fun Dp.label(): String = "${value.label()} dp"
 
-internal fun Float.label(): String = "%.2f".format(this).trimEnd('0').trimEnd('.')
+internal fun Float.label(): String = "%.2f".format(Locale.ROOT, this).trimEnd('0').trimEnd('.')
