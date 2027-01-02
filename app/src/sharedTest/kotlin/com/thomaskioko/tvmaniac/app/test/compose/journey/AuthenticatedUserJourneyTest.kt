@@ -225,7 +225,7 @@ internal class AuthenticatedUserJourneyTest : BaseAppFlowTest() {
         progressRobot
             .clickUpNextTab()
 
-        // Verify marked-watched updates propagate to Progress tab
+        // Verify marked-watched updates propagate to the Up Next tab
         homeRobot.clickProgressTab()
             .assertTabSelected(HomeTestTags.PROGRESS_TAB)
 

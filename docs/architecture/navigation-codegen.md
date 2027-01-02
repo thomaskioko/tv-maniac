@@ -117,7 +117,7 @@ public class DiscoverShowsPresenter(componentContext: ComponentContext) : Compon
 
 ### Tab pager page
 
-Bottom-bar tabs (Discover, Progress, My Shows, Profile) are wrapped as `TabChild` rather than `ScreenDestination`. Annotate the tab composable with `@TabUi` so the generated predicate casts to `TabChild<*>`.
+Bottom-bar tabs (Discover, Up Next, My Shows, Profile) are wrapped as `TabChild` rather than `ScreenDestination`. Annotate the tab composable with `@TabUi` so the generated predicate casts to `TabChild<*>`.
 
 ```kotlin
 @Composable
@@ -165,11 +165,11 @@ The parent does not see the child presenter types. The page contract (`ProgressP
 
 The factory function name embeds the base name (`createUpNextGraph`, `createCalendarGraph`) so two child graphs contributing to the same `parentScope` do not collide.
 
-A presenter can carry `@ChildPresenter` and `@NavDestination` together. The real `UpNextPresenter` does: the Progress tab embeds it as a child, and `UpNextRoute` opens it as a stack screen from Discover. Code generation then emits `UpNextChildGraph` and `UpNextScreenGraph`.
+A presenter can carry `@ChildPresenter` and `@NavDestination` together. The real `UpNextPresenter` does: the Up Next tab embeds it as a child, and `UpNextRoute` opens it as a stack screen from Discover. Code generation then emits `UpNextChildGraph` and `UpNextScreenGraph`.
 
 ### Embeddable / reusable component
 
-`parentScope` decides which hosts can embed the child. The example above pins `UpNextPresenter` to the progress tab because `parentScope` is `ProgressRoot::class`. A component meant to live in its own module and be reused across screens (for example a featured-shows hero embedded in both Discover and Search) instead sets `parentScope` to `ActivityScope::class`.
+`parentScope` decides which hosts can embed the child. The example above pins `UpNextPresenter` to the Up Next tab because `parentScope` is `ProgressRoot::class`. A component meant to live in its own module and be reused across screens (for example a featured-shows hero embedded in both Discover and Search) instead sets `parentScope` to `ActivityScope::class`.
 
 Metro graph extensions resolve bindings from any ancestor scope, and every screen descends from `ActivityScope` (`AppScope -> ActivityScope -> {tab roots} -> {child scopes}`). A factory contributed to `ActivityScope` is therefore visible to every tab root, stack screen, and child below it.
 
