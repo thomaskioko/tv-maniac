@@ -46,7 +46,9 @@ SELECT
     COALESCE(upcoming_shows.name, '') AS name,
     upcoming_shows.poster_path,
     upcoming_shows.overview,
-    show_tracked.in_library
+    show_tracked.in_library,
+    tvshow.ratings,
+    tvshow.backdrop_path
 FROM upcoming_shows
 INNER JOIN tvshow ON tvshow.id = upcoming_shows.show_id
 INNER JOIN show_tracked ON show_tracked.show_id = tvshow.id

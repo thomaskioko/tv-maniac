@@ -2,8 +2,8 @@ package com.thomaskioko.tvmaniac.presenter.showdetails
 
 import com.thomaskioko.tvmaniac.data.watchproviders.api.WatchOfferType
 import com.thomaskioko.tvmaniac.domain.episode.episodeCode
-import com.thomaskioko.tvmaniac.domain.episode.episodeScore
 import com.thomaskioko.tvmaniac.domain.episode.formatAirDate
+import com.thomaskioko.tvmaniac.domain.episode.roundedScore
 import com.thomaskioko.tvmaniac.domain.episode.runtimeLabel
 import com.thomaskioko.tvmaniac.domain.episode.watchedLabel
 import com.thomaskioko.tvmaniac.domain.showdetails.model.CrewDepartment
@@ -205,7 +205,7 @@ private fun EpisodeDetails.toContinueTrackingModel(
         airDate = firstAired?.let(dateTimeProvider::formatAirDate),
         overview = overview.ifBlank { null },
         runtime = runtimeLabel(runtime),
-        rating = episodeScore(voteAverage),
+        rating = roundedScore(voteAverage),
     )
 }
 

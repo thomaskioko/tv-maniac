@@ -52,6 +52,7 @@ private fun StartWatchingShows.toStartWatchingShow(): StartWatchingShow =
         posterPath = poster_path,
         year = year,
         inLibrary = in_library == 1L,
+        voteAverage = ratings,
         episodeId = episode_id?.id,
         episodeTitle = episode_name,
         seasonId = season_id?.id,

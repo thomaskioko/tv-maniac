@@ -7,6 +7,7 @@ public data class StartWatchingShow(
     val posterPath: String?,
     val year: String?,
     val inLibrary: Boolean,
+    val voteAverage: Double? = null,
     val episodeId: Long? = null,
     val episodeTitle: String? = null,
     val seasonId: Long? = null,

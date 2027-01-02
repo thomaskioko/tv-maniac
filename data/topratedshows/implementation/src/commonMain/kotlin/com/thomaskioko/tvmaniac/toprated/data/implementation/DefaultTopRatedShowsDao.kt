@@ -45,7 +45,7 @@ public class DefaultTopRatedShowsDao(
 
     override fun observeTopRatedShows(page: Long): Flow<List<ShowEntity>> =
         topRatedShowsQueries
-            .entriesInPage(Id(page)) { showId, tmdbId, pageId, name, posterPath, overview, inLibrary ->
+            .entriesInPage(Id(page)) { showId, tmdbId, pageId, name, posterPath, overview, inLibrary, ratings, backdropPath ->
                 ShowEntity(
                     showId = showId.id,
                     tmdbId = tmdbId.id,
@@ -54,6 +54,8 @@ public class DefaultTopRatedShowsDao(
                     posterPath = posterPath,
                     overview = overview,
                     inLibrary = inLibrary == 1L,
+                    voteAverage = ratings,
+                    backdropPath = backdropPath,
                 )
             }
             .asFlow()

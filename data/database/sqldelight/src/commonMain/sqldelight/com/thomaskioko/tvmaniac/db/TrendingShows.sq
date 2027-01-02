@@ -50,7 +50,9 @@ SELECT
     COALESCE(trending_shows.name, '') AS name,
     trending_shows.poster_path,
     trending_shows.overview,
-    show_tracked.in_library
+    show_tracked.in_library,
+    tvshow.ratings,
+    tvshow.backdrop_path
 FROM trending_shows
 INNER JOIN tvshow ON tvshow.id = trending_shows.show_id
 INNER JOIN show_tracked ON show_tracked.show_id = tvshow.id

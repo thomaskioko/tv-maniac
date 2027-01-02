@@ -195,6 +195,25 @@ class DiscoverCatalogPresenterTest : BaseLocalizerTest() {
         }
     }
 
+    @Test
+    fun `should round the score to one decimal and leave out a score of zero given stored shows`() = runTest {
+        val shows = showList().take(2)
+        trendingShowsRepository.setTrendingShows(
+            listOf(shows[0].copy(voteAverage = 7.46), shows[1].copy(voteAverage = 0.0)).toImmutableList(),
+        )
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            var state = awaitItem()
+            while (state.trendingShows.isEmpty()) {
+                state = awaitItem()
+            }
+
+            state.trendingShows.map { it.score } shouldBe listOf(7.5, null)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private fun buildPresenter(
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
         navigator: Navigator = NoOpNavigator(),
