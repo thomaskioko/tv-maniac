@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.discover.presenter
 
 import com.thomaskioko.tvmaniac.discover.presenter.model.DiscoverShow
+import com.thomaskioko.tvmaniac.domain.episode.roundedScore
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import com.thomaskioko.tvmaniac.startwatching.api.StartWatchingShow
 import kotlinx.collections.immutable.ImmutableList
@@ -15,6 +16,7 @@ internal fun List<ShowEntity>?.toShowList(): ImmutableList<DiscoverShow> =
             title = it.title,
             posterImageUrl = it.posterPath,
             inLibrary = it.inLibrary,
+            score = it.voteAverage?.let(::roundedScore),
             overView = it.overview,
             logoImageUrl = it.logoPath,
             headerImageUrl = it.headerImagePath,
@@ -31,6 +33,7 @@ internal fun List<StartWatchingShow>.toStartWatchingShowList(): ImmutableList<Di
             title = it.title,
             posterImageUrl = it.posterPath,
             inLibrary = it.inLibrary,
+            score = it.voteAverage?.let(::roundedScore),
         )
     }
         .toImmutableList()

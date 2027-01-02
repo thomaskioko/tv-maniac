@@ -21,6 +21,10 @@ struct DiscoverCatalogSection: View {
             popularTitle: state.popularTitle,
             topRatedTitle: state.topRatedTitle,
             seeAllLabel: String(.btn_see_all),
+            captionLabels: .init(
+                scoreFormat: { String(.cd_show_score, parameter: $0) },
+                inLibrary: String(.cd_in_library)
+            ),
             trendingShows: state.trendingShowsSwift,
             upcomingShows: state.upcomingShowsSwift,
             popularShows: state.popularShowsSwift,

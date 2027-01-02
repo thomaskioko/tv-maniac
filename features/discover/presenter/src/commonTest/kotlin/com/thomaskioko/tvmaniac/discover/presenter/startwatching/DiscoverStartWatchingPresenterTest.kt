@@ -109,6 +109,23 @@ class DiscoverStartWatchingPresenterTest : BaseLocalizerTest() {
         }
     }
 
+    @Test
+    fun `should round the score to one decimal and leave out a score of zero given shows to start`() = runTest {
+        val show = startWatchingShows().single()
+        startWatchingRepository.setStartWatchingShows(listOf(show.copy(voteAverage = 7.46), show.copy(showId = 2L, voteAverage = 0.0)))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            var state = awaitItem()
+            while (state.startWatchingShows.isEmpty()) {
+                state = awaitItem()
+            }
+
+            state.startWatchingShows.map { it.score } shouldBe listOf(7.5, null)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private fun buildPresenter(
         lifecycle: LifecycleRegistry = LifecycleRegistry(),
         navigator: Navigator = NoOpNavigator(),

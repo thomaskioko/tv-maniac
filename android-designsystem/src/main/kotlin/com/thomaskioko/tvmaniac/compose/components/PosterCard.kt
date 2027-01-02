@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -94,7 +93,10 @@ public fun PosterCard(
                 )
 
                 if (isInLibrary) {
-                    LibraryOverlay(libraryImageOverlay = libraryImageOverlay)
+                    LibraryOverlay(
+                        libraryImageOverlay = libraryImageOverlay,
+                        modifier = Modifier.matchParentSize(),
+                    )
                 }
             }
         },
@@ -107,7 +109,7 @@ private fun LibraryOverlay(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier,
         contentAlignment = Alignment.TopEnd,
     ) {
         Icon(

@@ -63,6 +63,8 @@ public class StartWatchingWatchlistStore(
                                 resolvedTmdbId = tmdbId,
                                 tmdbPosterPath = tmdb.body.posterPath,
                                 tmdbBackdropPath = tmdb.body.backdropPath,
+                                score = tmdb.body.voteAverage,
+                                voteCount = tmdb.body.voteCount.toLong(),
                             )
                             is ApiResponse.Unauthenticated,
                             is ApiResponse.Error,
@@ -71,6 +73,8 @@ public class StartWatchingWatchlistStore(
                                 resolvedTmdbId = tmdbId,
                                 tmdbPosterPath = null,
                                 tmdbBackdropPath = null,
+                                score = 0.0,
+                                voteCount = 0,
                             )
                         }
                     }
@@ -133,6 +137,8 @@ private data class PlanToWatchWithImages(
     val resolvedTmdbId: Long,
     val tmdbPosterPath: String?,
     val tmdbBackdropPath: String?,
+    val score: Double,
+    val voteCount: Long,
 )
 
 private fun PlanToWatchWithImages.toFollowedShowEntry(): FollowedShowEntry = FollowedShowEntry(
@@ -153,8 +159,8 @@ private fun PlanToWatchWithImages.toShowToPersist(
     language = null,
     year = show.year?.toString(),
     status = null,
-    ratings = 0.0,
-    voteCount = 0,
+    ratings = score,
+    voteCount = voteCount,
     genres = null,
     posterPath = posterPath,
     backdropPath = backdropPath,

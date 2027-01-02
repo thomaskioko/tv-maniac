@@ -15,6 +15,7 @@ internal val discoverShow = DiscoverShow(
     tmdbId = 84958,
     showId = 84958,
     title = "Loki",
+    score = 8.2,
     posterImageUrl = "/kEl2t3OhXc3Zb9FBh1AuYzRTgZp.jpg",
     overView = "After stealing the Tesseract during the events of Avengers: Endgame, an ",
 )

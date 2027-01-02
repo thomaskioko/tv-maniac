@@ -6,6 +6,7 @@ import SwiftUI
 public struct DiscoverStartWatchingContent: View {
     private let title: String
     private let seeAllLabel: String
+    private let captionLabels: PosterCaptionLabels
     private let shows: [SwiftShow]
     private let moreTag: String?
     private let onShowClicked: (Int64) -> Void
@@ -14,6 +15,7 @@ public struct DiscoverStartWatchingContent: View {
     public init(
         title: String,
         seeAllLabel: String,
+        captionLabels: PosterCaptionLabels,
         shows: [SwiftShow],
         moreTag: String? = nil,
         onShowClicked: @escaping (Int64) -> Void,
@@ -21,6 +23,7 @@ public struct DiscoverStartWatchingContent: View {
     ) {
         self.title = title
         self.seeAllLabel = seeAllLabel
+        self.captionLabels = captionLabels
         self.shows = shows
         self.moreTag = moreTag
         self.onShowClicked = onShowClicked
@@ -34,6 +37,7 @@ public struct DiscoverStartWatchingContent: View {
             cardStyle: .poster,
             libraryImageOverlay: "clock.fill",
             items: shows,
+            captionLabels: captionLabels,
             onClick: onShowClicked,
             onMoreClicked: onMoreClicked,
             moreTag: moreTag
@@ -45,6 +49,7 @@ public struct DiscoverStartWatchingContent: View {
     DiscoverStartWatchingContent(
         title: "Start Watching",
         seeAllLabel: "See All",
+        captionLabels: .init(scoreFormat: { "Score \($0)" }, inLibrary: "In your library"),
         shows: [],
         onShowClicked: { _ in },
         onMoreClicked: {}
@@ -56,6 +61,7 @@ public struct DiscoverStartWatchingContent: View {
     DiscoverStartWatchingContent(
         title: "Start Watching",
         seeAllLabel: "See All",
+        captionLabels: .init(scoreFormat: { "Score \($0)" }, inLibrary: "In your library"),
         shows: [
             SwiftShow(showId: 1, title: "Breaking Bad", posterUrl: nil, inLibrary: true),
             SwiftShow(showId: 2, title: "Game of Thrones", posterUrl: nil, inLibrary: true),

@@ -38,6 +38,7 @@ SELECT
     tvshow.name AS title,
     tvshow.poster_path,
     tvshow.year,
+    tvshow.ratings,
     CASE WHEN eligible.show_id IS NOT NULL THEN 1 ELSE 0 END AS in_library,
     next_episode.id AS episode_id,
     next_episode.title AS episode_name,

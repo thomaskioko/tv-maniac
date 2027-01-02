@@ -17,9 +17,9 @@ import com.thomaskioko.tvmaniac.domain.continuewatching.ObserveUpNextInteractor
 import com.thomaskioko.tvmaniac.domain.continuewatching.model.UpNextResult
 import com.thomaskioko.tvmaniac.domain.episode.EpisodeMarkEvents
 import com.thomaskioko.tvmaniac.domain.episode.episodeCode
-import com.thomaskioko.tvmaniac.domain.episode.episodeScore
 import com.thomaskioko.tvmaniac.domain.episode.formatAirDate
 import com.thomaskioko.tvmaniac.domain.episode.holdWhileMarked
+import com.thomaskioko.tvmaniac.domain.episode.roundedScore
 import com.thomaskioko.tvmaniac.domain.episode.runtimeLabel
 import com.thomaskioko.tvmaniac.domain.episode.watchedLabel
 import com.thomaskioko.tvmaniac.episodedetails.nav.EpisodeDetailsParam
@@ -163,7 +163,7 @@ private fun UpNextEpisode.toUiModel(dateTimeProvider: DateTimeProvider): NextEpi
         runtime = runtime?.let(::runtimeLabel),
         overview = overview ?: "",
         isNew = false,
-        rating = rating?.let(::episodeScore),
+        rating = rating?.let(::roundedScore),
         voteCount = voteCount,
         airDate = firstAired?.let(dateTimeProvider::formatAirDate),
     )

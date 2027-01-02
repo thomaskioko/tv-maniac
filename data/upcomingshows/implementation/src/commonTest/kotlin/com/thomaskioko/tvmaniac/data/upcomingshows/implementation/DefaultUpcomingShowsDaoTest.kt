@@ -274,6 +274,32 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
         }
     }
 
+    @Test
+    fun `should return the score and the backdrop of a show given they are stored`() = runTest {
+        database.tvShowQueries.upsert(
+            tmdb_id = Id<TmdbId>(1),
+            name = "Test Show 1",
+            overview = "Test overview 1",
+            language = "en",
+            year = "2023",
+            ratings = 7.46,
+            vote_count = 300,
+            genres = listOf("Drama"),
+            status = "Returning Series",
+            episode_numbers = null,
+            season_numbers = null,
+            poster_path = "/test1.jpg",
+            backdrop_path = "/backdrop1.jpg",
+        )
+
+        dao.observeUpcomingShows(page = 1).test {
+            val show = awaitItem().single { it.showId == 1L }
+            show.voteAverage shouldBe 7.46
+            show.backdropPath shouldBe "/backdrop1.jpg"
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
     private fun addShow(showId: Long, name: String, posterPath: String): Id<ShowId> {
         database.tvShowQueries.upsert(
             tmdb_id = Id<TmdbId>(showId),

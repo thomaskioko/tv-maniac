@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -21,10 +20,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewWrapper
-import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.BoxTextItems
 import com.thomaskioko.tvmaniac.compose.components.KeepRowAtStart
-import com.thomaskioko.tvmaniac.compose.components.PosterCard
+import com.thomaskioko.tvmaniac.compose.components.PosterCaptionCard
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
 import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
@@ -49,7 +47,7 @@ internal fun HorizontalRowContent(
 ) {
     Box(modifier = modifier) {
         AnimatedVisibility(visible = visible && tvShows.isNotEmpty()) {
-            Column {
+            Column(modifier = Modifier.padding(bottom = TvManiacSpacing.large)) {
                 BoxTextItems(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -68,18 +66,19 @@ internal fun HorizontalRowContent(
                     state = lazyListState,
                     flingBehavior = rememberSnapFlingBehavior(lazyListState, SnapPosition.Start),
                     contentPadding = PaddingValues(horizontal = TvManiacSpacing.medium),
-                    horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
+                    horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
                 ) {
                     items(
                         items = tvShows,
                         key = { tvShow -> "${rowKey}_${tvShow.showId}" },
                         contentType = { "ShowModel" },
                     ) { tvShow ->
-                        PosterCard(
+                        PosterCaptionCard(
                             imageUrl = tvShow.posterImageUrl,
                             onClick = { onItemClicked(tvShow.showId) },
                             modifier = Modifier.testTag(DiscoverTestTags.showCard(rowKey, tvShow.showId)),
                             title = tvShow.title,
+                            score = tvShow.score,
                             isInLibrary = tvShow.inLibrary,
                             libraryImageOverlay = libraryImageOverlay,
                         )
@@ -95,7 +94,6 @@ internal fun HorizontalRowContent(
 @Composable
 internal fun HorizontalRowContentPreview() {
     HorizontalRowContent(
-        modifier = Modifier.height(220.dp),
         category = "Trending",
         rowKey = DiscoverTestTags.ROW_KEY_TRENDING,
         tvShows = discoverCatalogContentSuccess.topRatedShows,

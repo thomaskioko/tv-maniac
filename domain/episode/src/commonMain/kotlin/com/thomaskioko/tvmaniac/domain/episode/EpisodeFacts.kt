@@ -9,7 +9,7 @@ import kotlin.time.Instant
 
 public fun runtimeLabel(minutes: Long): String? = minutes.takeIf { it > 0 }?.let { "${it}m" }
 
-public fun episodeScore(voteAverage: Double): Double? = ((voteAverage * 10).roundToInt() / 10.0).takeIf { it > 0 }
+public fun roundedScore(voteAverage: Double): Double? = ((voteAverage * 10).roundToInt() / 10.0).takeIf { it > 0 }
 
 public fun DateTimeProvider.formatAirDate(millis: Long): String {
     val instant = Instant.fromEpochMilliseconds(millis)

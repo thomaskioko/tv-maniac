@@ -41,7 +41,7 @@ public class DefaultUpcomingShowsDao(
 
     override fun observeUpcomingShows(page: Long): Flow<List<ShowEntity>> =
         upcomingShowsQueries
-            .entriesInPage(Id(page)) { showId, tmdbId, pageId, name, posterPath, overview, inLibrary ->
+            .entriesInPage(Id(page)) { showId, tmdbId, pageId, name, posterPath, overview, inLibrary, ratings, backdropPath ->
                 ShowEntity(
                     showId = showId.id,
                     tmdbId = tmdbId.id,
@@ -50,6 +50,8 @@ public class DefaultUpcomingShowsDao(
                     posterPath = posterPath,
                     overview = overview,
                     inLibrary = inLibrary == 1L,
+                    voteAverage = ratings,
+                    backdropPath = backdropPath,
                 )
             }
             .asFlow()

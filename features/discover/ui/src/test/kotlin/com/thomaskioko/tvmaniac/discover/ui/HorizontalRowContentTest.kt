@@ -5,14 +5,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import com.thomaskioko.tvmaniac.discover.presenter.model.DiscoverShow
 import com.thomaskioko.tvmaniac.discover.ui.component.HorizontalRowContent
@@ -38,6 +47,7 @@ class HorizontalRowContentTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private var fullListTaps = 0
+    private val openedShows = mutableListOf<Long>()
     private var shows by mutableStateOf(showsOf(4L, 5L, 6L, 7L, 8L))
 
     @Test
@@ -87,6 +97,31 @@ class HorizontalRowContentTest {
         fullListTaps shouldBe 1
     }
 
+    @Test
+    fun `should read the title and the score and the library state as one button given a show in the library`() {
+        shows = listOf(
+            DiscoverShow(showId = 1L, tmdbId = 1L, title = "Loki", score = 7.5, inLibrary = true),
+        ).toImmutableList()
+        showRow()
+
+        composeTestRule.onNodeWithTag(showCard(1L))
+            .assertContentDescriptionEquals("Loki, Score 7.5, In your library")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performClick()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.onAllNodesWithText("Loki").assertCountEquals(0)
+
+        openedShows shouldBe listOf(1L, 1L)
+    }
+
+    @Test
+    fun `should read only the title given a show with no score that is not in the library`() {
+        shows = listOf(DiscoverShow(showId = 2L, tmdbId = 2L, title = "Andor")).toImmutableList()
+        showRow()
+
+        composeTestRule.onNodeWithTag(showCard(2L)).assertContentDescriptionEquals("Andor")
+    }
+
     private fun showCard(showId: Long) = DiscoverTestTags.showCard(DiscoverTestTags.ROW_KEY_TRENDING, showId)
 
     private fun showRow() {
@@ -95,7 +130,7 @@ class HorizontalRowContentTest {
                 category = "Trending Today",
                 rowKey = DiscoverTestTags.ROW_KEY_TRENDING,
                 tvShows = shows,
-                onItemClicked = {},
+                onItemClicked = { openedShows += it },
                 onMoreClicked = { fullListTaps++ },
             )
         }

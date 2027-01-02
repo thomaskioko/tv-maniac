@@ -77,7 +77,7 @@ public class DefaultTrendingShowsDao(
 
     override fun observeTrendingShows(page: Long): Flow<List<ShowEntity>> =
         trendingShowsQueries
-            .entriesInPage(Id(page)) { showId, tmdbId, pageId, name, posterPath, overview, inLibrary ->
+            .entriesInPage(Id(page)) { showId, tmdbId, pageId, name, posterPath, overview, inLibrary, ratings, backdropPath ->
                 ShowEntity(
                     showId = showId.id,
                     tmdbId = tmdbId.id,
@@ -86,6 +86,8 @@ public class DefaultTrendingShowsDao(
                     posterPath = posterPath,
                     overview = overview,
                     inLibrary = inLibrary == 1L,
+                    voteAverage = ratings,
+                    backdropPath = backdropPath,
                 )
             }
             .asFlow()
