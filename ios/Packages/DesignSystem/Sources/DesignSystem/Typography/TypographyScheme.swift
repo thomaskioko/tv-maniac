@@ -5,12 +5,26 @@ public struct TvManiacTextStyle {
     public let tracking: CGFloat
     public let lineSpacing: CGFloat
     public let capHeight: CGFloat
+    public let size: CGFloat
+    public let lineHeight: CGFloat
+    public let weight: Int
 
-    public init(font: Font, tracking: CGFloat, lineSpacing: CGFloat, capHeight: CGFloat) {
+    public init(
+        font: Font,
+        tracking: CGFloat,
+        lineSpacing: CGFloat,
+        capHeight: CGFloat,
+        size: CGFloat,
+        lineHeight: CGFloat,
+        weight: Int
+    ) {
         self.font = font
         self.tracking = tracking
         self.lineSpacing = lineSpacing
         self.capHeight = capHeight
+        self.size = size
+        self.lineHeight = lineHeight
+        self.weight = weight
     }
 }
 
@@ -130,7 +144,10 @@ public struct TvManiacTypographyScheme {
             font: .workSans(WorkSans(weight: token.fontWeight), size: size, relativeTo: textStyle),
             tracking: token.letterSpacing,
             lineSpacing: max(0, token.lineHeight * scale - size * 1.2),
-            capHeight: size * 0.66
+            capHeight: size * 0.66,
+            size: size,
+            lineHeight: token.lineHeight * scale,
+            weight: token.fontWeight
         )
     }
 }
