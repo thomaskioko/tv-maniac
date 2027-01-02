@@ -44,7 +44,7 @@ public object LayoutTokens {
 
     public const val EXPANDED_COMPACT_THUMBNAIL_WIDTH: Float = 136f
 
-    public const val IMAGE_POSTER_ASPECT: Float = 0.6666666666666667f
+    public const val IMAGE_POSTER_ASPECT: Float = 0.6666666666666666f
 
     public const val IMAGE_BACKDROP_ASPECT: Float = 1.7777777777777777f
 

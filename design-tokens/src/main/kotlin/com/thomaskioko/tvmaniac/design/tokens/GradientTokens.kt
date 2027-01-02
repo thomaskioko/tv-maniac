@@ -26,30 +26,6 @@ public object GradientTokens {
             ),
         )
 
-    public val page: List<GradientStop> =
-        listOf(
-            GradientStop(
-                position = 0f,
-                opacity = 1f,
-            ),
-            GradientStop(
-                position = 0.25f,
-                opacity = 0.9f,
-            ),
-            GradientStop(
-                position = 0.5f,
-                opacity = 0.8f,
-            ),
-            GradientStop(
-                position = 0.75f,
-                opacity = 0.7f,
-            ),
-            GradientStop(
-                position = 1f,
-                opacity = 0f,
-            ),
-        )
-
     public val posterWall: List<GradientStop> =
         listOf(
             GradientStop(

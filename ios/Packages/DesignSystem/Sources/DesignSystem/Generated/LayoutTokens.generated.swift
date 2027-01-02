@@ -22,7 +22,7 @@ enum LayoutTokens {
     static let expandedBackdropCardWidth: Double = 360
     static let expandedCastCardWidth: Double = 144
     static let expandedCompactThumbnailWidth: Double = 136
-    static let imagePosterAspect: Double = 0.6666666666666667
+    static let imagePosterAspect: Double = 0.6666666666666666
     static let imageBackdropAspect: Double = 1.7777777777777777
     static let imageCastAspect: Double = 0.75
     static let imageGridItemSpacing: Double = 4

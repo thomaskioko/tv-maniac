@@ -23,28 +23,6 @@ enum GradientTokens {
             opacity: 1
         ),
     ]
-    static let page: [GradientStop] = [
-        GradientStop(
-            position: 0,
-            opacity: 1
-        ),
-        GradientStop(
-            position: 0.25,
-            opacity: 0.9
-        ),
-        GradientStop(
-            position: 0.5,
-            opacity: 0.8
-        ),
-        GradientStop(
-            position: 0.75,
-            opacity: 0.7
-        ),
-        GradientStop(
-            position: 1,
-            opacity: 0
-        ),
-    ]
     static let posterWall: [GradientStop] = [
         GradientStop(
             position: 0,
