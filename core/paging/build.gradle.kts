@@ -14,8 +14,8 @@ kotlin {
             api(libs.androidx.paging.common)
             api(libs.sqldelight.runtime)
             api(projects.core.logger.api)
+            api(libs.coroutines.core)
             implementation(projects.data.shows.api)
-            implementation(libs.coroutines.core)
         }
 
         commonTest.dependencies {

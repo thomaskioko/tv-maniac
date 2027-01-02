@@ -1,5 +1,6 @@
 package com.thomaskioko.tvmaniac.core.paging
 
+import androidx.paging.PagingData
 import androidx.paging.PagingDataEvent
 import androidx.paging.PagingDataPresenter
 import androidx.paging.PagingSource
@@ -8,7 +9,9 @@ import com.thomaskioko.tvmaniac.core.logger.fixture.FakeLogger
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -22,29 +25,13 @@ class RemotePagerTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val stored = StoredShows()
+    private val presenter = object : PagingDataPresenter<ShowEntity>(mainContext = dispatcher) {
+        override suspend fun presentPagingDataEvent(event: PagingDataEvent<ShowEntity>) = Unit
+    }
 
     @Test
     fun `should load each page given the stored shows change before a page load ends`() = runTest(dispatcher) {
-        val presenter = object : PagingDataPresenter<ShowEntity>(mainContext = dispatcher) {
-            override suspend fun presentPagingDataEvent(event: PagingDataEvent<ShowEntity>) = Unit
-        }
-        val pages = launch {
-            remotePagingFlow(
-                config = CommonPagingConfig.pagingConfig,
-                logger = FakeLogger(),
-                source = "Shows",
-                pagingSourceFactory = stored::pagingSource,
-                fetch = { page ->
-                    if (page > PAGES) {
-                        FetchResult.Success(endOfPaginationReached = true)
-                    } else {
-                        stored.add(page)
-                        delay(STORE_READ_TIME)
-                        FetchResult.Success(endOfPaginationReached = false)
-                    }
-                },
-            ).collectLatest { presenter.collectFrom(it) }
-        }
+        val pages = launch { pages().collectLatest { presenter.collectFrom(it) } }
         advanceUntilIdle()
 
         repeat(PAGES * 2) {
@@ -56,6 +43,34 @@ class RemotePagerTest {
         presenter[presenter.size - 1]?.showId shouldBe PAGES * ROWS_IN_PAGE
         pages.cancel()
     }
+
+    @Test
+    fun `should show a change of a stored show given the next page still loads`() = runTest(dispatcher) {
+        val pages = launch {
+            pages(beforeStore = { page -> if (page == 2L) awaitCancellation() }).collectLatest { presenter.collectFrom(it) }
+        }
+        advanceUntilIdle()
+        presenter[0]?.inLibrary shouldBe false
+
+        stored.addToLibrary()
+        advanceUntilIdle()
+
+        presenter[0]?.inLibrary shouldBe true
+        pages.cancel()
+    }
+
+    private fun pages(beforeStore: suspend (page: Long) -> Unit = {}): Flow<PagingData<ShowEntity>> = remotePagingFlow(
+        config = CommonPagingConfig.pagingConfig,
+        logger = FakeLogger(),
+        source = "Shows",
+        pagingSourceFactory = stored::pagingSource,
+        fetch = { page ->
+            beforeStore(page)
+            if (page <= PAGES) stored.add(page)
+            delay(STORE_READ_TIME)
+            FetchResult.Success(endOfPaginationReached = page > PAGES)
+        },
+    )
 
     private companion object {
         const val PAGES = 8
@@ -73,6 +88,15 @@ class RemotePagerTest {
             shows += (lastId - ROWS_IN_PAGE + 1..lastId).map {
                 ShowEntity(showId = it, tmdbId = it, page = page, title = "Show $it", posterPath = null, inLibrary = false)
             }
+            invalidate()
+        }
+
+        fun addToLibrary() {
+            shows.indices.forEach { shows[it] = shows[it].copy(inLibrary = true) }
+            invalidate()
+        }
+
+        private fun invalidate() {
             sources.toList().also { sources.clear() }.forEach { it.invalidate() }
         }
 

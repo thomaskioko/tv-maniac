@@ -10,11 +10,13 @@ import androidx.paging.RemoteMediator
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 
 /**
  * Paging ignores a request for the next page while the page before it still loads, and never repeats it. The stored rows
- * change before that load returns, so the last stored rows wait for it to return.
+ * change before that load returns, so the request after the last stored row waits for it to return.
  */
 public fun <T : Any> remotePagingFlow(
     config: PagingConfig,
@@ -22,16 +24,17 @@ public fun <T : Any> remotePagingFlow(
     source: String,
     pagingSourceFactory: () -> PagingSource<Int, T>,
     fetch: suspend (page: Long) -> FetchResult,
-): Flow<PagingData<T>> {
+): Flow<PagingData<T>> = flow {
     val isAppending = MutableStateFlow(false)
-    return Pager(
+    val pager = Pager(
         config = config,
         remoteMediator = AppendTrackingMediator(
             mediator = PaginatedRemoteMediator(logger = logger, source = source, fetch = fetch),
             isAppending = isAppending,
         ),
         pagingSourceFactory = { AppendAwarePagingSource(source = pagingSourceFactory(), isAppending = isAppending) },
-    ).flow
+    )
+    emitAll(pager.flow)
 }
 
 private class AppendTrackingMediator<T : Any>(
@@ -66,8 +69,9 @@ private class AppendAwarePagingSource<T : Any>(
     override fun getRefreshKey(state: PagingState<Int, T>): Int? = source.getRefreshKey(state)
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> {
+        if (params is LoadParams.Append) isAppending.first { !it }
         val result = source.load(params)
-        if (result is LoadResult.Page && result.nextKey == null) isAppending.first { !it }
-        return result
+        val isLastPage = result is LoadResult.Page && result.nextKey == null
+        return if (isLastPage && isAppending.value) result.copy(nextKey = result.itemsBefore + result.data.size) else result
     }
 }
