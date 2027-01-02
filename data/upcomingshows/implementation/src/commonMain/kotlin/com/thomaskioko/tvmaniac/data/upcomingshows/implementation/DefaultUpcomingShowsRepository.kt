@@ -1,12 +1,10 @@
 package com.thomaskioko.tvmaniac.data.upcomingshows.implementation
 
-import androidx.paging.ExperimentalPagingApi
-import androidx.paging.Pager
 import androidx.paging.PagingData
 import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.core.paging.CommonPagingConfig.pagingConfig
 import com.thomaskioko.tvmaniac.core.paging.FetchResult
-import com.thomaskioko.tvmaniac.core.paging.PaginatedRemoteMediator
+import com.thomaskioko.tvmaniac.core.paging.remotePagingFlow
 import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingList
 import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingShowsDao
 import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingShowsRepository
@@ -45,14 +43,13 @@ public class DefaultUpcomingShowsRepository(
     override fun observeUpcomingShows(list: UpcomingList): Flow<List<ShowEntity>> =
         dao.observeUpcomingShows(list = list, page = DEFAULT_API_PAGE, today = dateTimeProvider.todayAsIsoDate())
 
-    @OptIn(ExperimentalPagingApi::class)
-    override fun getPagedUpcomingShows(list: UpcomingList, forceRefresh: Boolean): Flow<PagingData<ShowEntity>> = Pager(
+    override fun getPagedUpcomingShows(list: UpcomingList, forceRefresh: Boolean): Flow<PagingData<ShowEntity>> = remotePagingFlow(
         config = pagingConfig,
-        remoteMediator = PaginatedRemoteMediator(logger = logger, source = "UpcomingShows") { page ->
-            fetchPage(key = UpcomingShowsKey(list = list, page = page), forceRefresh = forceRefresh)
-        },
+        logger = logger,
+        source = "UpcomingShows",
         pagingSourceFactory = { dao.getPagedUpcomingShows(list = list, today = dateTimeProvider.todayAsIsoDate()) },
-    ).flow
+        fetch = { page -> fetchPage(key = UpcomingShowsKey(list = list, page = page), forceRefresh = forceRefresh) },
+    )
 
     internal suspend fun fetchPage(key: UpcomingShowsKey, forceRefresh: Boolean): FetchResult {
         return if (forceRefresh || !dao.pageExists(list = key.list, page = key.page) || isExpired(key)) {

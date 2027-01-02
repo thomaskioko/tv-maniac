@@ -8,7 +8,7 @@ import com.thomaskioko.tvmaniac.core.logger.Logger
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import kotlinx.coroutines.CancellationException
 
-public class PaginatedRemoteMediator<EM : Any>(
+internal class PaginatedRemoteMediator<EM : Any>(
     private val logger: Logger,
     private val source: String,
     private val fetch: suspend (page: Long) -> FetchResult,
