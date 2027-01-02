@@ -340,6 +340,7 @@ graph TB
     :domain:statistics[statistics]:::multiplatform
     :domain:sync-activity[sync-activity]:::multiplatform
     :domain:telemetry[telemetry]:::multiplatform
+    :domain:upcoming-episodes[upcoming-episodes]:::multiplatform
     :domain:user[user]:::multiplatform
     :domain:whats-new[whats-new]:::multiplatform
     :domain:widget[widget]:::multiplatform
@@ -490,6 +491,10 @@ graph TB
     direction TB
     :features:trailers:nav[nav]:::multiplatform
     :features:trailers:presenter[presenter]:::multiplatform
+  end
+  subgraph :features:upcoming
+    direction TB
+    :features:upcoming:presenter[presenter]:::multiplatform
   end
   subgraph :features:upnext
     direction TB
@@ -1179,6 +1184,9 @@ graph TB
   :domain:telemetry --> :core:logger:api
   :domain:telemetry --> :data:account-manager:api
   :domain:telemetry --> :data:subscription:api
+  :domain:upcoming-episodes --> :core:base
+  :domain:upcoming-episodes --> :core:util:api
+  :domain:upcoming-episodes --> :data:episode:api
   :domain:user --> :core:base
   :domain:user --> :core:view
   :domain:user --> :data:account-manager:api
@@ -1640,6 +1648,13 @@ graph TB
   :features:trailers:presenter --> :i18n:api
   :features:trailers:presenter -.-> :i18n:generator
   :features:trailers:presenter --> :navigation:api
+  :features:upcoming:presenter --> :core:base
+  :features:upcoming:presenter --> :core:util:api
+  :features:upcoming:presenter --> :domain:upcoming-episodes
+  :features:upcoming:presenter --> :features:progress:nav
+  :features:upcoming:presenter -.-> :features:show-details:nav
+  :features:upcoming:presenter --> :i18n:api
+  :features:upcoming:presenter --> :navigation:api
   :features:upnext:presenter --> :core:base
   :features:upnext:presenter --> :core:logger:api
   :features:upnext:presenter --> :core:syncstate:api
@@ -1810,6 +1825,7 @@ graph TB
   :ios-framework --> :domain:settings
   :ios-framework --> :domain:start-watching
   :ios-framework -.-> :domain:telemetry
+  :ios-framework --> :domain:upcoming-episodes
   :ios-framework -.-> :domain:user
   :ios-framework --> :domain:widget
   :ios-framework --> :features:calendar:presenter
@@ -1858,6 +1874,7 @@ graph TB
   :ios-framework --> :features:start-watching:presenter
   :ios-framework --> :features:statistics:presenter
   :ios-framework --> :features:trailers:presenter
+  :ios-framework --> :features:upcoming:presenter
   :ios-framework --> :features:upnext:presenter
   :ios-framework --> :features:watchdate-selection:presenter
   :ios-framework -.-> :features:whats-new:nav

@@ -78,7 +78,7 @@ class ProgressScreenTest {
             if (isShown) stateHolder.SaveableStateProvider("progress") { Progress() }
         }
         composeTestRule.mainClock.autoAdvance = false
-        composeTestRule.onNodeWithTag(ProgressTestTags.CALENDAR_TAB).performClick()
+        composeTestRule.onNodeWithTag(ProgressTestTags.UPCOMING_TAB).performClick()
         composeTestRule.mainClock.advanceTimeUntil { upNextLeft() < 0.dp }
 
         composeTestRule.runOnUiThread { isShown = false }
@@ -101,7 +101,7 @@ class ProgressScreenTest {
             ProgressScreen(
                 selectedPage = selectedPage,
                 isLoading = false,
-                tabs = persistentListOf("Up Next", "Calendar"),
+                tabs = persistentListOf("Up Next", "Upcoming", "Calendar"),
                 onSelectPage = { page ->
                     scope.launch {
                         delay(PRESENTER_MILLIS)

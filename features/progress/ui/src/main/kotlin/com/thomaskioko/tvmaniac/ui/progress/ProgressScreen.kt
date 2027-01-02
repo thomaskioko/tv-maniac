@@ -44,6 +44,7 @@ import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.label_discover_up_next
 import com.thomaskioko.tvmaniac.i18n.resolve
 import com.thomaskioko.tvmaniac.i18n.title_calendar
+import com.thomaskioko.tvmaniac.i18n.title_upcoming
 import com.thomaskioko.tvmaniac.navigation.ui.LocalScreenContents
 import com.thomaskioko.tvmaniac.presentation.progress.ProgressAction
 import com.thomaskioko.tvmaniac.presentation.progress.ProgressPresenter
@@ -53,6 +54,8 @@ import io.github.thomaskioko.codegen.annotations.TabUi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
+
+private val tabTags = listOf(ProgressTestTags.UPNEXT_TAB, ProgressTestTags.UPCOMING_TAB, ProgressTestTags.CALENDAR_TAB)
 
 @TabUi(presenter = ProgressPresenter::class, parentScope = ActivityScope::class)
 @Composable
@@ -66,6 +69,7 @@ public fun ProgressScreen(
     val tabs = remember(context) {
         persistentListOf(
             MR.strings.label_discover_up_next.resolve(context),
+            MR.strings.title_upcoming.resolve(context),
             MR.strings.title_calendar.resolve(context),
         )
     }
@@ -77,6 +81,7 @@ public fun ProgressScreen(
         modifier = modifier,
         onSelectPage = { presenter.dispatch(ProgressAction.SelectPage(it)) },
         upNextContent = { ProgressPageContent(page = presenter.upNext) },
+        upcomingContent = { ProgressPageContent(page = presenter.upcoming) },
         calendarContent = { ProgressPageContent(page = presenter.calendar) },
     )
 }
@@ -97,6 +102,7 @@ internal fun ProgressScreen(
     modifier: Modifier = Modifier,
     onSelectPage: (Int) -> Unit = {},
     upNextContent: @Composable () -> Unit = {},
+    upcomingContent: @Composable () -> Unit = {},
     calendarContent: @Composable () -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -170,9 +176,7 @@ internal fun ProgressScreen(
             ) {
                 tabs.forEachIndexed { index, title ->
                     Tab(
-                        modifier = Modifier.testTag(
-                            if (index == 0) ProgressTestTags.UPNEXT_TAB else ProgressTestTags.CALENDAR_TAB,
-                        ),
+                        modifier = Modifier.testTag(tabTags[index]),
                         selected = pagerState.currentPage == index,
                         onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
                         text = {
@@ -196,7 +200,8 @@ internal fun ProgressScreen(
             ) { page ->
                 when (page) {
                     0 -> upNextContent()
-                    1 -> calendarContent()
+                    1 -> upcomingContent()
+                    2 -> calendarContent()
                 }
             }
         }
@@ -213,11 +218,11 @@ private fun ProgressScreenPreview(
     ProgressScreen(
         selectedPage = selectedPage,
         isLoading = false,
-        tabs = persistentListOf("Up Next", "Calendar"),
+        tabs = persistentListOf("Up Next", "Upcoming", "Calendar"),
         modifier = Modifier.fillMaxSize(),
     )
 }
 
 private class ProgressPreviewParameterProvider : PreviewParameterProvider<Int> {
-    override val values: Sequence<Int> = sequenceOf(0, 1)
+    override val values: Sequence<Int> = sequenceOf(0, 1, 2)
 }

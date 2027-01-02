@@ -10,6 +10,7 @@ import com.thomaskioko.tvmaniac.progress.nav.CalendarPageFactory
 import com.thomaskioko.tvmaniac.progress.nav.ProgressPage
 import com.thomaskioko.tvmaniac.progress.nav.ProgressRoot
 import com.thomaskioko.tvmaniac.progress.nav.UpNextPageFactory
+import com.thomaskioko.tvmaniac.progress.nav.UpcomingPageFactory
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.DestinationKind
 import io.github.thomaskioko.codegen.annotations.NavDestination
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.update
 public class ProgressPresenter internal constructor(
     componentContext: ComponentContext,
     upNextPageFactory: UpNextPageFactory,
+    upcomingPageFactory: UpcomingPageFactory,
     calendarPageFactory: CalendarPageFactory,
 ) : ComponentContext by componentContext {
 
@@ -37,14 +39,17 @@ public class ProgressPresenter internal constructor(
 
     public val upNext: ProgressPage = upNextPageFactory.create(childContext(key = "UpNext"))
 
+    public val upcoming: ProgressPage = upcomingPageFactory.create(childContext(key = "Upcoming"))
+
     public val calendar: ProgressPage = calendarPageFactory.create(childContext(key = "Calendar"))
 
     public val state: StateFlow<ProgressState> = combine(
         _state,
         upNext.showLoadingIndicator,
+        upcoming.showLoadingIndicator,
         calendar.showLoadingIndicator,
-    ) { progressState, upNextLoading, calendarLoading ->
-        progressState.copy(isLoading = upNextLoading || calendarLoading)
+    ) { progressState, upNextLoading, upcomingLoading, calendarLoading ->
+        progressState.copy(isLoading = upNextLoading || upcomingLoading || calendarLoading)
     }.stateIn(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(),

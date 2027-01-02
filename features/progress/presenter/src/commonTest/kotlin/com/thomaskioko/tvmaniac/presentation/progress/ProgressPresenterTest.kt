@@ -20,6 +20,7 @@ class ProgressPresenterTest {
     private val lifecycle = LifecycleRegistry()
     private val testDispatcher = StandardTestDispatcher()
     private val upNext = FakeProgressPage()
+    private val upcoming = FakeProgressPage()
     private val calendar = FakeProgressPage()
 
     private lateinit var presenter: ProgressPresenter
@@ -31,6 +32,7 @@ class ProgressPresenterTest {
         presenter = ProgressPresenter(
             componentContext = DefaultComponentContext(lifecycle = lifecycle),
             upNextPageFactory = { upNext },
+            upcomingPageFactory = { upcoming },
             calendarPageFactory = { calendar },
         )
     }
@@ -43,6 +45,16 @@ class ProgressPresenterTest {
     @Test
     fun `should show loading given Up Next is loading`() = runTest {
         upNext.setShowLoadingIndicator(true)
+
+        presenter.state.test {
+            advanceUntilIdle()
+            expectMostRecentItem().isLoading shouldBe true
+        }
+    }
+
+    @Test
+    fun `should show loading given Upcoming is loading`() = runTest {
+        upcoming.setShowLoadingIndicator(true)
 
         presenter.state.test {
             advanceUntilIdle()

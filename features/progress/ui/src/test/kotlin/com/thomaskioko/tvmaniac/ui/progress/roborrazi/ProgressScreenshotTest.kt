@@ -39,10 +39,19 @@ class ProgressScreenshotTest {
     }
 
     @Test
+    fun progressScreenUpcomingTab() {
+        composeTestRule.captureMultiDevice("ProgressScreenUpcomingTab") {
+            TvManiacBackground {
+                ProgressScreenWithPages(selectedPage = 1, isLoading = false)
+            }
+        }
+    }
+
+    @Test
     fun progressScreenCalendarTab() {
         composeTestRule.captureMultiDevice("ProgressScreenCalendarTab") {
             TvManiacBackground {
-                ProgressScreenWithPages(selectedPage = 1, isLoading = false)
+                ProgressScreenWithPages(selectedPage = 2, isLoading = false)
             }
         }
     }
@@ -65,9 +74,10 @@ private fun ProgressScreenWithPages(
     ProgressScreen(
         selectedPage = selectedPage,
         isLoading = isLoading,
-        tabs = persistentListOf("Up Next", "Calendar"),
+        tabs = persistentListOf("Up Next", "Upcoming", "Calendar"),
         modifier = Modifier,
         upNextContent = { PagePlaceholder("Up Next page") },
+        upcomingContent = { PagePlaceholder("Upcoming page") },
         calendarContent = { PagePlaceholder("Calendar page") },
     )
 }
