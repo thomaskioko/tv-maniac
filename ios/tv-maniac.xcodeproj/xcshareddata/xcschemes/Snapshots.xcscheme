@@ -201,6 +201,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "SectionBrowseTests"
+               BuildableName = "SectionBrowseTests"
+               BlueprintName = "SectionBrowseTests"
+               ReferencedContainer = "container:Packages/SectionBrowse">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "SeasonDetailsTests"
                BuildableName = "SeasonDetailsTests"
                BlueprintName = "SeasonDetailsTests"

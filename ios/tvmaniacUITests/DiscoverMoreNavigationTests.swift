@@ -71,6 +71,39 @@ final class DiscoverMoreNavigationTests: XCTestCase {
             "The Start Watching list never showed the show that the account saved and did not start."
         )
     }
+
+    func test_Discover_TrendingMoreOpensTheSectionPageAndItsChipsShowTheirRow() {
+        let app = XCUIApplication.launchTvManiac()
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+
+        app.tapMore(of: DiscoverTestTags.shared.ROW_KEY_TRENDING)
+
+        let tags = SectionBrowseTestTags.shared
+        app.awaitScreen(tags.SCREEN_TEST_TAG)
+        XCTAssertTrue(
+            app.element(tags.showCard(rowId: "all", showId: FixtureData.breakingBadId)).waitToAppear(timeout: UITestTimeouts.screen),
+            "The section page never showed the trending show."
+        )
+
+        let chips = app.element(tags.CHIPS_TEST_TAG)
+        let lastChip = app.buttons[tags.chip(rowId: "genre:\(FixtureData.lastGenreSlug)")]
+        XCTAssertTrue(lastChip.waitToAppear(timeout: UITestTimeouts.screen), "The chips never showed the last genre.")
+        for _ in 0 ..< 5 where !lastChip.isHittable {
+            chips.swipeLeft()
+        }
+        lastChip.tap()
+
+        let row = app.element(tags.row(rowId: "genre:\(FixtureData.lastGenreSlug)"))
+        XCTAssertTrue(
+            row.waitToAppear(timeout: UITestTimeouts.screen) && row.waitUntilHittable(timeout: UITestTimeouts.screen),
+            "The page never showed the row of the last genre."
+        )
+        XCTAssertGreaterThanOrEqual(row.frame.minY, chips.frame.maxY - 1, "The chips covered the row of the last genre.")
+        XCTAssertTrue(lastChip.isSelected, "The chip of the last genre was not selected.")
+
+        app.buttons[tags.BACK_BUTTON_TEST_TAG].tap()
+        app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
+    }
 }
 
 private extension XCUIApplication {

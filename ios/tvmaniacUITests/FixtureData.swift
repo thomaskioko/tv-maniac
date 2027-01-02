@@ -34,6 +34,7 @@ enum FixtureData {
     static let personOtherShowId: Int64 = 1104
     static let personOtherShowTitle = "Mad Men"
     static let mostWatchedShowTitle = "The Wire"
+    static let lastGenreSlug = "thriller"
 }
 
 enum DiscoverRow {
