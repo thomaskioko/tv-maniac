@@ -214,6 +214,7 @@ kmp_library(
         "@android_app_maven//:io_ktor_ktor_client_okhttp_jvm",
         "@android_app_maven//:io_ktor_ktor_serialization_kotlinx_json_jvm",
         "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_datetime_jvm",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_serialization_core_jvm",
     ]},
 )
@@ -1439,6 +1440,7 @@ kmp_library(
         ":data_account-manager_api",
         "@android_app_maven//:org_jetbrains_kotlin_kotlin_stdlib",
         "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+        "@android_app_maven//:org_jetbrains_kotlinx_kotlinx_datetime_jvm",
     ]},
 )
 
