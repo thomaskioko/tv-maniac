@@ -8,6 +8,7 @@ public struct DiscoverCatalogContent: View {
     private let upcomingTitle: String
     private let popularTitle: String
     private let topRatedTitle: String
+    private let seeAllLabel: String
     private let trendingShows: [SwiftShow]
     private let upcomingShows: [SwiftShow]
     private let popularShows: [SwiftShow]
@@ -31,6 +32,7 @@ public struct DiscoverCatalogContent: View {
         upcomingTitle: String,
         popularTitle: String,
         topRatedTitle: String,
+        seeAllLabel: String,
         trendingShows: [SwiftShow],
         upcomingShows: [SwiftShow],
         popularShows: [SwiftShow],
@@ -53,6 +55,7 @@ public struct DiscoverCatalogContent: View {
         self.upcomingTitle = upcomingTitle
         self.popularTitle = popularTitle
         self.topRatedTitle = topRatedTitle
+        self.seeAllLabel = seeAllLabel
         self.trendingShows = trendingShows
         self.upcomingShows = upcomingShows
         self.popularShows = popularShows
@@ -77,7 +80,7 @@ public struct DiscoverCatalogContent: View {
             if trendingVisible {
                 HorizontalShowContentView(
                     title: trendingTitle,
-                    chevronStyle: .chevronOnly,
+                    chevronStyle: .withTitle(seeAllLabel),
                     cardStyle: .poster,
                     items: trendingShows,
                     onClick: onShowClicked,
@@ -89,7 +92,7 @@ public struct DiscoverCatalogContent: View {
             if upcomingVisible {
                 HorizontalShowContentView(
                     title: upcomingTitle,
-                    chevronStyle: .chevronOnly,
+                    chevronStyle: .withTitle(seeAllLabel),
                     cardStyle: .poster,
                     items: upcomingShows,
                     onClick: onShowClicked,
@@ -101,7 +104,7 @@ public struct DiscoverCatalogContent: View {
             if popularVisible {
                 HorizontalShowContentView(
                     title: popularTitle,
-                    chevronStyle: .chevronOnly,
+                    chevronStyle: .withTitle(seeAllLabel),
                     cardStyle: .poster,
                     items: popularShows,
                     onClick: onShowClicked,
@@ -113,7 +116,7 @@ public struct DiscoverCatalogContent: View {
             if topRatedVisible {
                 HorizontalShowContentView(
                     title: topRatedTitle,
-                    chevronStyle: .chevronOnly,
+                    chevronStyle: .withTitle(seeAllLabel),
                     cardStyle: .poster,
                     items: topRatedShows,
                     onClick: onShowClicked,
@@ -131,6 +134,7 @@ public struct DiscoverCatalogContent: View {
         upcomingTitle: "Upcoming",
         popularTitle: "Popular",
         topRatedTitle: "Top Rated",
+        seeAllLabel: "See All",
         trendingShows: [],
         upcomingShows: [],
         popularShows: [],
@@ -155,6 +159,7 @@ public struct DiscoverCatalogContent: View {
         upcomingTitle: "Upcoming",
         popularTitle: "Popular",
         topRatedTitle: "Top Rated",
+        seeAllLabel: "See All",
         trendingShows: samplePosters,
         upcomingShows: samplePosters,
         popularShows: samplePosters,

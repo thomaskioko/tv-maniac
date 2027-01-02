@@ -6,10 +6,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import com.thomaskioko.tvmaniac.discover.presenter.model.DiscoverShow
@@ -35,6 +37,7 @@ class HorizontalRowContentTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
+    private var fullListTaps = 0
     private var shows by mutableStateOf(showsOf(4L, 5L, 6L, 7L, 8L))
 
     @Test
@@ -73,6 +76,17 @@ class HorizontalRowContentTest {
         card.getUnclippedBoundsInRoot() shouldBe boundsBefore
     }
 
+    @Test
+    fun `should open the full list given See All is tapped`() {
+        showRow()
+
+        composeTestRule.onNodeWithTag(DiscoverTestTags.moreButton(DiscoverTestTags.ROW_KEY_TRENDING))
+            .assertTextEquals("See All")
+            .performClick()
+
+        fullListTaps shouldBe 1
+    }
+
     private fun showCard(showId: Long) = DiscoverTestTags.showCard(DiscoverTestTags.ROW_KEY_TRENDING, showId)
 
     private fun showRow() {
@@ -82,7 +96,7 @@ class HorizontalRowContentTest {
                 rowKey = DiscoverTestTags.ROW_KEY_TRENDING,
                 tvShows = shows,
                 onItemClicked = {},
-                onMoreClicked = {},
+                onMoreClicked = { fullListTaps++ },
             )
         }
         composeTestRule.waitForIdle()

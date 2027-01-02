@@ -85,40 +85,6 @@ class NextEpisodesSectionTest: SnapshotTestCase {
         .assertSnapshot(testName: "NextEpisodesSectionMultipleEpisodes")
     }
 
-    func test_NextEpisodesSectionWithChevronOnly() {
-        NextEpisodesSection(
-            title: "Continue Watching",
-            episodes: [
-                SwiftNextEpisode(
-                    showId: 123,
-                    showName: "The Walking Dead: Daryl Dixon",
-                    imageUrl: "/still1.jpg",
-                    episodeId: 456,
-                    episodeTitle: "L'âme Perdue",
-                    episodeNumber: "S02E01",
-                    runtime: "45m",
-                    overview: "Daryl washes ashore in France and struggles to piece together how he got there and why."
-                ),
-                SwiftNextEpisode(
-                    showId: 124,
-                    showName: "Wednesday",
-                    imageUrl: "/still2.jpg",
-                    episodeId: 789,
-                    episodeTitle: "Wednesday's Child Is Full of Woe",
-                    episodeNumber: "S02E02",
-                    runtime: "50m",
-                    overview: "Wednesday arrives at Nevermore Academy and immediately gets off on the wrong foot."
-                ),
-            ],
-            chevronStyle: .chevronOnly,
-            onEpisodeClick: { _ in },
-            cardStyle: .poster
-        )
-        .padding()
-        .appPreview()
-        .assertSnapshot(testName: "NextEpisodesSectionWithChevronOnly")
-    }
-
     func test_NextEpisodesSectionWithChevronTitle() {
         NextEpisodesSection(
             title: "Continue Watching",
@@ -205,14 +171,14 @@ class NextEpisodesSectionTest: SnapshotTestCase {
     }
 
     @MainActor
-    func test_shouldAskForTheNextStyleGivenATapOnTheTitleRowIcon() throws {
+    func test_shouldOpenTheFullListGivenATapOnSeeAll() throws {
         var taps = 0
 
-        let size = try withNodes(of: section(onCardStyleClick: { taps += 1 }).appPreview()) { nodes in
-            let icon = try XCTUnwrap(nodes.first { identifier(of: $0) == "style" }, "The title row has no icon.")
-            XCTAssertEqual(icon.accessibilityLabel, "Change card style")
-            _ = icon.accessibilityActivate()
-            return icon.accessibilityFrame.size
+        let size = try withNodes(of: section(onSeeAllClick: { taps += 1 }).appPreview()) { nodes in
+            let button = try XCTUnwrap(nodes.first { identifier(of: $0) == "more" }, "The title row has no See All button.")
+            XCTAssertEqual(button.accessibilityLabel, "See All")
+            _ = button.accessibilityActivate()
+            return button.accessibilityFrame.size
         }
 
         XCTAssertEqual(taps, 1)
@@ -228,18 +194,17 @@ class NextEpisodesSectionTest: SnapshotTestCase {
         episodes: [SwiftNextEpisode]? = nil,
         cardStyle: SwiftEpisodeCardStyle = .detailed,
         updatingEpisodeIds: Set<Int64> = [],
-        onCardStyleClick: @escaping () -> Void = {}
+        onSeeAllClick: @escaping () -> Void = {}
     ) -> NextEpisodesSection {
         NextEpisodesSection(
             title: "Up Next",
             episodes: episodes ?? [episode(number: 1), episode(number: 2)],
-            chevronStyle: .chevronOnly,
+            chevronStyle: .withTitle("See All"),
             onEpisodeClick: { _ in },
+            onSeeAllClick: onSeeAllClick,
+            moreTag: "more",
             cardStyle: cardStyle,
-            cardStyleLabel: "Change card style",
-            updatingEpisodeIds: updatingEpisodeIds,
-            onCardStyleClick: onCardStyleClick,
-            cardStyleButtonTag: "style"
+            updatingEpisodeIds: updatingEpisodeIds
         )
     }
 

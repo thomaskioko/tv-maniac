@@ -13,15 +13,8 @@ class ChevronTitleTest: SnapshotTestCase {
             .assertSnapshot(testName: "ChevronTitle")
     }
 
-    func test_ChevronTitleWithChevronOnly() {
-        ChevronTitle(title: "Coming Soon", chevronStyle: .chevronOnly)
-            .padding()
-            .appPreview()
-            .assertSnapshot(testName: "ChevronTitleWithChevronOnly")
-    }
-
     func test_ChevronTitleWithChevronTitle() {
-        ChevronTitle(title: "Coming Soon", chevronStyle: .withTitle("More"))
+        ChevronTitle(title: "Coming Soon", chevronStyle: .withTitle("See All"))
             .padding()
             .appPreview()
             .assertSnapshot(testName: "ChevronTitleWithChevronTitle")
@@ -34,10 +27,10 @@ class ChevronTitleTest: SnapshotTestCase {
             .assertSnapshot(testName: "ChevronTitleWithSubTitle")
     }
 
-    func test_ChevronTitleWithSubTitleAndChevronOnly() {
-        ChevronTitle(title: "Coming Soon", subtitle: "From Watchlist", chevronStyle: .chevronOnly)
+    func test_ChevronTitleWithSubTitleAndChevronTitle() {
+        ChevronTitle(title: "Coming Soon", subtitle: "From Watchlist", chevronStyle: .withTitle("See All"))
             .padding()
             .appPreview()
-            .assertSnapshot(testName: "ChevronTitleWithSubTitleAndChevronOnly")
+            .assertSnapshot(testName: "ChevronTitleWithSubTitleAndChevronTitle")
     }
 }

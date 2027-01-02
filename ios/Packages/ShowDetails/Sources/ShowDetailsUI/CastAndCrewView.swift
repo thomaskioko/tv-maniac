@@ -217,7 +217,7 @@ private func previewSection(selectedTab: SwiftCastTab = .cast, isListStyle: Bool
         castLabel: "Cast",
         crewLabel: "Crew",
         listStyleLabel: "Toggle list style",
-        seeAllLabel: "See all",
+        seeAllLabel: "See All",
         casts: previewCasts,
         crew: previewCrew,
         selectedTab: selectedTab,

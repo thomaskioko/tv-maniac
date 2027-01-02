@@ -9,7 +9,6 @@ public object DiscoverTestTags {
     public const val UP_NEXT_SECTION_TEST_TAG: String = "up_next_section"
     public const val CATALOG_SECTION_TEST_TAG: String = "discover_catalog_section"
     public const val PROGRESS_INDICATOR: String = "discover_progress_indicator"
-    public const val UP_NEXT_CARD_STYLE_BUTTON_TEST_TAG: String = "discover_up_next_card_style_button"
 
     public const val SHOW_CARD_TAG_PREFIX: String = "discover_show_card_"
 

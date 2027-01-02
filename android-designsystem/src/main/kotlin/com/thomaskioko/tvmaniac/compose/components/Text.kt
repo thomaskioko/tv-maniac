@@ -1,10 +1,16 @@
 package com.thomaskioko.tvmaniac.compose.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,11 +21,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontWeight.Companion.Bold
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewWrapper
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
@@ -34,11 +42,13 @@ public fun BoxTextItems(
     onMoreClicked: () -> Unit = {},
     moreModifier: Modifier = Modifier,
 ) {
-    Box(
+    Row(
         modifier = modifier,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            modifier = Modifier.align(Alignment.CenterStart),
+            modifier = Modifier.weight(1f, fill = false),
         ) {
             Text(
                 text = title,
@@ -59,16 +69,25 @@ public fun BoxTextItems(
         }
 
         label?.let {
-            Text(
-                text = label,
+            Row(
                 modifier = moreModifier
-                    .align(Alignment.CenterEnd)
-                    .clickable { onMoreClicked() }
+                    .clickable(role = Role.Button, onClick = onMoreClicked)
                     .padding(TvManiacSpacing.medium),
-                style = MaterialTheme.typography.labelMedium.copy(
-                    color = MaterialTheme.colorScheme.secondary,
-                ),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }
@@ -170,7 +189,7 @@ private fun BoxTextItemsPreview() {
     BoxTextItems(
         modifier = Modifier.fillMaxWidth(),
         title = "Being Watched",
-        label = "More",
+        label = "See All",
     )
 }
 

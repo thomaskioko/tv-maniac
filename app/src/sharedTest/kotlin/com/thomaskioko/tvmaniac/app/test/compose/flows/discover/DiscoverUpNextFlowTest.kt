@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.app.test.compose.flows.discover
 
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
+import com.thomaskioko.tvmaniac.settings.presenter.model.SettingsEpisodeCardStyle
 import org.junit.Test
 
 internal class DiscoverUpNextFlowTest : BaseAppFlowTest() {
@@ -24,7 +25,7 @@ internal class DiscoverUpNextFlowTest : BaseAppFlowTest() {
     }
 
     @Test
-    fun givenUpNextOnDiscover_whenTheCardStyleChanges_thenShowDetailsShowsTheSameStyle() = runAppFlowTest {
+    fun givenUpNextOnDiscover_whenTheCardStyleChangesInSettings_thenDiscoverAndShowDetailsShowIt() = runAppFlowTest {
         scenarios.stubAuthenticatedSync()
 
         rootRobot
@@ -33,7 +34,23 @@ internal class DiscoverUpNextFlowTest : BaseAppFlowTest() {
         discoverRobot
             .assertFeaturedPagerDisplayed()
             .assertUpNextCardAtStart(breakingBadTmdbId, secondEpisodeTraktId)
-            .clickUpNextCardStyle()
+
+        homeRobot.clickProfileTab()
+
+        profileRobot.clickSettingsButton()
+
+        settingsRobot
+            .assertSettingsScreenDisplayed()
+            .openEpisodeCardStylePage()
+            .clickEpisodeCardStyleChip(SettingsEpisodeCardStyle.COMPACT)
+            .assertEpisodeCardStyleSelected(SettingsEpisodeCardStyle.COMPACT)
+            .clickBackButton()
+            .clickBackButton()
+            .clickBackButton()
+
+        homeRobot.clickDiscoverTab()
+
+        discoverRobot
             .assertUpNextCompactCard(secondEpisodeTraktId)
             .clickShowCard(breakingBadTmdbId)
 

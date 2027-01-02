@@ -7,6 +7,7 @@ public struct TrailerListView: View {
     @Environment(\.appTheme) private var theme
 
     private let title: String
+    private let seeAllLabel: String
     private let trailers: [SwiftTrailer]
     private let openInYouTube: Bool
     private let onMoreClicked: () -> Void
@@ -14,12 +15,14 @@ public struct TrailerListView: View {
 
     public init(
         title: String,
+        seeAllLabel: String,
         trailers: [SwiftTrailer],
         openInYouTube: Bool,
         onMoreClicked: @escaping () -> Void,
         onError: ((Error) -> Void)? = nil
     ) {
         self.title = title
+        self.seeAllLabel = seeAllLabel
         self.trailers = trailers
         self.openInYouTube = openInYouTube
         self.onMoreClicked = onMoreClicked
@@ -31,7 +34,7 @@ public struct TrailerListView: View {
             VStack {
                 ChevronTitle(
                     title: title,
-                    chevronStyle: .chevronOnly,
+                    chevronStyle: .withTitle(seeAllLabel),
                     action: onMoreClicked
                 )
 
@@ -60,6 +63,7 @@ public struct TrailerListView: View {
     VStack {
         TrailerListView(
             title: "Trailers",
+            seeAllLabel: "See All",
             trailers: [
                 .init(
                     showId: 123,

@@ -122,6 +122,7 @@ class SearchScreenTest: SnapshotTestCase {
                 retryButtonText: "Retry",
                 showLessLabel: "Show less",
                 showMoreLabel: "Show more",
+                seeAllLabel: "See All",
                 selectedCategory: selectedCategory,
                 categories: categories,
                 categoryTitle: "Category",

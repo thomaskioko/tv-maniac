@@ -28,7 +28,6 @@ import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingFactory
 import com.thomaskioko.tvmaniac.episodetracking.nav.EpisodeTrackingTarget
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetParam
 import com.thomaskioko.tvmaniac.espisodedetails.nav.model.EpisodeSheetRoute
-import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.progress.nav.UpNextRoute
@@ -40,20 +39,16 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 @ChildPresenter(scope = DiscoverChildScope::class, parentScope = DiscoverRoot::class)
 @Inject
 public class DiscoverUpNextPresenter internal constructor(
     componentContext: ComponentContext,
     private val navigator: Navigator,
-    private val datastoreRepository: DatastoreRepository,
+    datastoreRepository: DatastoreRepository,
     private val localizer: Localizer,
     private val dateTimeProvider: DateTimeProvider,
     episodeMarkEvents: EpisodeMarkEvents,
@@ -65,9 +60,6 @@ public class DiscoverUpNextPresenter internal constructor(
 
     private val uiMessageManager = UiMessageManager()
     private val episodeTracking = episodeTrackingFactory.create(childContext(key = "EpisodeTracking"), uiMessageManager)
-
-    private val cardStyleLock = Mutex()
-    private val initialState = DiscoverUpNextState(cardStyleLabel = localizer.getString(StringResourceKey.CdToggleListStyle))
 
     public val state: StateFlow<DiscoverUpNextState> = combine(
         observeUpNextInteractor.flow.holdWhileMarked(
@@ -84,7 +76,7 @@ public class DiscoverUpNextPresenter internal constructor(
         datastoreRepository.observeEpisodeCardStyle(),
         episodeTracking.updatingEpisodeIds,
     ) { nextEpisodes, cardStyle, updatingEpisodeIds ->
-        initialState.copy(
+        DiscoverUpNextState(
             nextEpisodes = nextEpisodes,
             cardStyle = cardStyle.toDiscoverCardStyle(),
             updatingEpisodeIds = updatingEpisodeIds,
@@ -92,7 +84,7 @@ public class DiscoverUpNextPresenter internal constructor(
     }.stateIn(
         scope = coroutineScope,
         started = SharingStarted.WhileSubscribed(),
-        initialValue = initialState,
+        initialValue = DiscoverUpNextState(),
     )
 
     internal val message: StateFlow<UiMessage?> = uiMessageManager.message.stateIn(
@@ -108,11 +100,6 @@ public class DiscoverUpNextPresenter internal constructor(
             is DiscoverEpisodeClicked -> navigator.navigateTo(EpisodeDetailsRoute(EpisodeDetailsParam(episodeId = action.episodeId)))
             is DiscoverEpisodeLongPressed -> navigator.navigateTo(EpisodeSheetRoute(EpisodeSheetParam(episodeId = action.episodeId)))
             UpNextMoreClicked -> navigator.navigateTo(UpNextRoute)
-            DiscoverCardStyleToggled -> coroutineScope.launch {
-                cardStyleLock.withLock {
-                    datastoreRepository.saveEpisodeCardStyle(datastoreRepository.observeEpisodeCardStyle().first().next)
-                }
-            }
             is DiscoverEpisodeCheckClicked -> rowTarget(action.episodeId)?.let(episodeTracking::onCheckClicked)
             is DiscoverEpisodeCheckLongPressed -> rowTarget(action.episodeId)?.let(episodeTracking::onCheckHeld)
         }

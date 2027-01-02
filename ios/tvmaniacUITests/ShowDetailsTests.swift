@@ -693,7 +693,7 @@ private extension XCUIApplication {
         let seeAll = element(ShowDetailsTestTags.shared.CAST_SEE_ALL_BUTTON_TEST_TAG)
         XCTAssertTrue(
             seeAll.waitToAppear(timeout: UITestTimeouts.screen),
-            "Show details never showed the See all button.",
+            "Show details never showed the See All button.",
             file: file,
             line: line
         )

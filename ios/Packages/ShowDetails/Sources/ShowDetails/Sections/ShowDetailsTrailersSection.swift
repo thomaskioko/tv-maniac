@@ -19,6 +19,7 @@ struct ShowDetailsTrailersSection: View {
         let trailers = Array(state.trailersList).map { $0.toSwift() }
         TrailerListView(
             title: state.title,
+            seeAllLabel: String(.btn_see_all),
             trailers: trailers,
             openInYouTube: state.hasWebViewInstalled,
             onMoreClicked: {

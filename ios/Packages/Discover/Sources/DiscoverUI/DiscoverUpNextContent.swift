@@ -6,6 +6,7 @@ import UpNext
 
 public struct DiscoverUpNextContent: View {
     private let title: String
+    private let seeAllLabel: String
     private let episodes: [SwiftNextEpisode]
     private let moreTag: String?
     private let onEpisodeClicked: (SwiftNextEpisode) -> Void
@@ -13,21 +14,19 @@ public struct DiscoverUpNextContent: View {
     private let longPressLabel: String
     private let onEpisodeLongPressed: (SwiftNextEpisode) -> Void
     private let cardStyle: SwiftEpisodeCardStyle
-    private let cardStyleLabel: String
     private let updatingEpisodeIds: Set<Int64>
     private let markWatchedLabel: String
     private let markWatchedLongPressLabel: String
     private let onCheckClicked: (SwiftNextEpisode) -> Void
     private let onCheckLongPressed: (SwiftNextEpisode) -> Void
-    private let onCardStyleClicked: () -> Void
     private let cardTag: (Int64) -> String?
     private let checkButtonTag: (Int64) -> String?
     private let menuButtonTag: (Int64) -> String?
     private let watchedRowTag: (Int64) -> String?
-    private let cardStyleButtonTag: String?
 
     public init(
         title: String,
+        seeAllLabel: String,
         episodes: [SwiftNextEpisode],
         moreTag: String? = nil,
         onEpisodeClicked: @escaping (SwiftNextEpisode) -> Void,
@@ -35,20 +34,18 @@ public struct DiscoverUpNextContent: View {
         longPressLabel: String = "",
         onEpisodeLongPressed: @escaping (SwiftNextEpisode) -> Void = { _ in },
         cardStyle: SwiftEpisodeCardStyle = .detailed,
-        cardStyleLabel: String = "",
         updatingEpisodeIds: Set<Int64> = [],
         markWatchedLabel: String = "",
         markWatchedLongPressLabel: String = "",
         onCheckClicked: @escaping (SwiftNextEpisode) -> Void = { _ in },
         onCheckLongPressed: @escaping (SwiftNextEpisode) -> Void = { _ in },
-        onCardStyleClicked: @escaping () -> Void = {},
         cardTag: @escaping (_ showId: Int64) -> String? = { _ in nil },
         checkButtonTag: @escaping (_ episodeId: Int64) -> String? = { _ in nil },
         menuButtonTag: @escaping (_ episodeId: Int64) -> String? = { _ in nil },
-        watchedRowTag: @escaping (_ episodeId: Int64) -> String? = { _ in nil },
-        cardStyleButtonTag: String? = nil
+        watchedRowTag: @escaping (_ episodeId: Int64) -> String? = { _ in nil }
     ) {
         self.title = title
+        self.seeAllLabel = seeAllLabel
         self.episodes = episodes
         self.moreTag = moreTag
         self.onEpisodeClicked = onEpisodeClicked
@@ -56,43 +53,37 @@ public struct DiscoverUpNextContent: View {
         self.longPressLabel = longPressLabel
         self.onEpisodeLongPressed = onEpisodeLongPressed
         self.cardStyle = cardStyle
-        self.cardStyleLabel = cardStyleLabel
         self.updatingEpisodeIds = updatingEpisodeIds
         self.markWatchedLabel = markWatchedLabel
         self.markWatchedLongPressLabel = markWatchedLongPressLabel
         self.onCheckClicked = onCheckClicked
         self.onCheckLongPressed = onCheckLongPressed
-        self.onCardStyleClicked = onCardStyleClicked
         self.cardTag = cardTag
         self.checkButtonTag = checkButtonTag
         self.menuButtonTag = menuButtonTag
         self.watchedRowTag = watchedRowTag
-        self.cardStyleButtonTag = cardStyleButtonTag
     }
 
     public var body: some View {
         NextEpisodesSection(
             title: title,
             episodes: episodes,
-            chevronStyle: .chevronOnly,
+            chevronStyle: .withTitle(seeAllLabel),
             onEpisodeClick: onEpisodeClicked,
             onSeeAllClick: onMoreClicked,
             moreTag: moreTag,
             longPressLabel: longPressLabel,
             onEpisodeLongPress: onEpisodeLongPressed,
             cardStyle: cardStyle,
-            cardStyleLabel: cardStyleLabel,
             updatingEpisodeIds: updatingEpisodeIds,
             markWatchedLabel: markWatchedLabel,
             markWatchedLongPressLabel: markWatchedLongPressLabel,
             onCheckClick: onCheckClicked,
             onCheckLongPress: onCheckLongPressed,
-            onCardStyleClick: onCardStyleClicked,
             cardTag: cardTag,
             checkButtonTag: checkButtonTag,
             menuButtonTag: menuButtonTag,
-            watchedRowTag: watchedRowTag,
-            cardStyleButtonTag: cardStyleButtonTag
+            watchedRowTag: watchedRowTag
         )
     }
 }
@@ -100,6 +91,7 @@ public struct DiscoverUpNextContent: View {
 #Preview("Up Next - Empty") {
     DiscoverUpNextContent(
         title: "Up Next",
+        seeAllLabel: "See All",
         episodes: [],
         onEpisodeClicked: { _ in },
         onMoreClicked: {}
@@ -110,6 +102,7 @@ public struct DiscoverUpNextContent: View {
 #Preview("Up Next - Content") {
     DiscoverUpNextContent(
         title: "Up Next",
+        seeAllLabel: "See All",
         episodes: [
             SwiftNextEpisode(
                 showId: 1,

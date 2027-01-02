@@ -73,11 +73,6 @@ internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot<DiscoverRobot
         click(DiscoverTestTags.upNextCheckButton(episodeId))
     }
 
-    fun clickUpNextCardStyle() = apply {
-        scrollDownUntilTag(DiscoverTestTags.DISCOVER_LIST_TEST_TAG, DiscoverTestTags.UP_NEXT_CARD_STYLE_BUTTON_TEST_TAG)
-        click(DiscoverTestTags.UP_NEXT_CARD_STYLE_BUTTON_TEST_TAG)
-    }
-
     fun assertUpNextCompactCard(episodeId: Long) = apply {
         assertExists(DiscoverTestTags.upNextCheckButton(episodeId))
         assertDoesNotExist(DiscoverTestTags.upNextMenuButton(episodeId))

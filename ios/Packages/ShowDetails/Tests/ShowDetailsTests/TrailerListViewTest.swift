@@ -10,6 +10,7 @@ class TrailerListViewTest: SnapshotTestCase {
     func test_TrailerListView() {
         TrailerListView(
             title: "Trailers",
+            seeAllLabel: "See All",
             trailers: [
                 .init(
                     showId: 123,

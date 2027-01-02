@@ -9,7 +9,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import com.thomaskioko.tvmaniac.compose.components.ThemePreviews
 import com.thomaskioko.tvmaniac.compose.components.TvManiacPreviewWrapperProvider
-import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverCardStyleToggled
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverEpisodeCheckClicked
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverEpisodeCheckLongPressed
 import com.thomaskioko.tvmaniac.discover.presenter.upnext.DiscoverEpisodeClicked
@@ -54,7 +53,6 @@ internal fun DiscoverUpNextSection(
         },
         onSeeAllClick = { onAction(UpNextMoreClicked) },
         cardStyle = state.cardStyle,
-        cardStyleLabel = state.cardStyleLabel,
         updatingEpisodeIds = state.updatingEpisodeIds,
         onCheckClick = { episode ->
             onAction(DiscoverEpisodeCheckClicked(episodeId = episode.episodeId))
@@ -62,7 +60,6 @@ internal fun DiscoverUpNextSection(
         onCheckLongClick = { episode ->
             onAction(DiscoverEpisodeCheckLongPressed(episodeId = episode.episodeId))
         },
-        onCardStyleClick = { onAction(DiscoverCardStyleToggled) },
     )
 }
 

@@ -27,7 +27,7 @@ class HorizontalShowContentViewTest: SnapshotTestCase {
     func test_HorizontalShowContentView_Poster() {
         HorizontalShowContentView(
             title: "Trending Today",
-            chevronStyle: .chevronOnly,
+            chevronStyle: .withTitle("See All"),
             cardStyle: .poster,
             items: sampleItems,
             onClick: { _ in }

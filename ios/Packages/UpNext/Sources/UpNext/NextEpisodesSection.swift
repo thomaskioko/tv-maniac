@@ -15,18 +15,15 @@ public struct NextEpisodesSection: View {
     private let longPressLabel: String
     private let onEpisodeLongPress: (SwiftNextEpisode) -> Void
     private let cardStyle: SwiftEpisodeCardStyle
-    private let cardStyleLabel: String
     private let updatingEpisodeIds: Set<Int64>
     private let markWatchedLabel: String
     private let markWatchedLongPressLabel: String
     private let onCheckClick: (SwiftNextEpisode) -> Void
     private let onCheckLongPress: (SwiftNextEpisode) -> Void
-    private let onCardStyleClick: () -> Void
     private let cardTag: (Int64) -> String?
     private let checkButtonTag: (Int64) -> String?
     private let menuButtonTag: (Int64) -> String?
     private let watchedRowTag: (Int64) -> String?
-    private let cardStyleButtonTag: String?
 
     public init(
         title: String,
@@ -38,18 +35,15 @@ public struct NextEpisodesSection: View {
         longPressLabel: String = "",
         onEpisodeLongPress: @escaping (SwiftNextEpisode) -> Void = { _ in },
         cardStyle: SwiftEpisodeCardStyle = .detailed,
-        cardStyleLabel: String = "",
         updatingEpisodeIds: Set<Int64> = [],
         markWatchedLabel: String = "",
         markWatchedLongPressLabel: String = "",
         onCheckClick: @escaping (SwiftNextEpisode) -> Void = { _ in },
         onCheckLongPress: @escaping (SwiftNextEpisode) -> Void = { _ in },
-        onCardStyleClick: @escaping () -> Void = {},
         cardTag: @escaping (_ showId: Int64) -> String? = { _ in nil },
         checkButtonTag: @escaping (_ episodeId: Int64) -> String? = { _ in nil },
         menuButtonTag: @escaping (_ episodeId: Int64) -> String? = { _ in nil },
-        watchedRowTag: @escaping (_ episodeId: Int64) -> String? = { _ in nil },
-        cardStyleButtonTag: String? = nil
+        watchedRowTag: @escaping (_ episodeId: Int64) -> String? = { _ in nil }
     ) {
         self.title = title
         self.episodes = episodes
@@ -60,18 +54,15 @@ public struct NextEpisodesSection: View {
         self.longPressLabel = longPressLabel
         self.onEpisodeLongPress = onEpisodeLongPress
         self.cardStyle = cardStyle
-        self.cardStyleLabel = cardStyleLabel
         self.updatingEpisodeIds = updatingEpisodeIds
         self.markWatchedLabel = markWatchedLabel
         self.markWatchedLongPressLabel = markWatchedLongPressLabel
         self.onCheckClick = onCheckClick
         self.onCheckLongPress = onCheckLongPress
-        self.onCardStyleClick = onCardStyleClick
         self.cardTag = cardTag
         self.checkButtonTag = checkButtonTag
         self.menuButtonTag = menuButtonTag
         self.watchedRowTag = watchedRowTag
-        self.cardStyleButtonTag = cardStyleButtonTag
     }
 
     public var body: some View {
@@ -83,15 +74,6 @@ public struct NextEpisodesSection: View {
                     moreTag: moreTag,
                     action: onSeeAllClick
                 )
-                .padding(.trailing, theme.spacing.xLarge)
-                .overlay(alignment: .trailing) {
-                    CardStyleButton(
-                        cardStyle: cardStyle,
-                        label: cardStyleLabel,
-                        testTag: cardStyleButtonTag,
-                        action: onCardStyleClick
-                    )
-                }
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
@@ -235,7 +217,7 @@ public struct NextEpisodesSection: View {
                     badge: .new
                 ),
             ],
-            chevronStyle: .chevronOnly,
+            chevronStyle: .withTitle("See All"),
             onEpisodeClick: { _ in }
         )
     }

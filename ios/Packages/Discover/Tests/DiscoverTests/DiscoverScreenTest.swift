@@ -98,6 +98,7 @@ class DiscoverScreenTest: SnapshotTestCase {
     func test_DiscoverUpNextSection_Content() {
         let view = DiscoverUpNextContent(
             title: "Up Next",
+            seeAllLabel: "See All",
             episodes: sampleEpisodes,
             onEpisodeClicked: { _ in },
             onMoreClicked: {},
@@ -110,6 +111,7 @@ class DiscoverScreenTest: SnapshotTestCase {
     func test_DiscoverStartWatchingSection_Content() {
         let view = DiscoverStartWatchingContent(
             title: "Start Watching",
+            seeAllLabel: "See All",
             shows: samplePosters,
             onShowClicked: { _ in },
             onMoreClicked: {}
@@ -124,6 +126,7 @@ class DiscoverScreenTest: SnapshotTestCase {
             upcomingTitle: "Upcoming",
             popularTitle: "Popular",
             topRatedTitle: "Top Rated",
+            seeAllLabel: "See All",
             trendingShows: samplePosters,
             upcomingShows: samplePosters,
             popularShows: samplePosters,
@@ -144,6 +147,7 @@ class DiscoverScreenTest: SnapshotTestCase {
             upcomingTitle: "Upcoming",
             popularTitle: "Popular",
             topRatedTitle: "Top Rated",
+            seeAllLabel: "See All",
             trendingShows: samplePosters,
             upcomingShows: samplePosters,
             popularShows: samplePosters,
@@ -162,6 +166,7 @@ class DiscoverScreenTest: SnapshotTestCase {
     func test_DiscoverUpNextSection_DynamicTypeXXXLarge() {
         let view = DiscoverUpNextContent(
             title: "Up Next",
+            seeAllLabel: "See All",
             episodes: sampleEpisodes,
             onEpisodeClicked: { _ in },
             onMoreClicked: {},
@@ -179,6 +184,7 @@ class DiscoverScreenTest: SnapshotTestCase {
     func test_DiscoverUpNextSection_DynamicTypeAX3() {
         let view = DiscoverUpNextContent(
             title: "Up Next",
+            seeAllLabel: "See All",
             episodes: sampleEpisodes,
             onEpisodeClicked: { _ in },
             onMoreClicked: {},

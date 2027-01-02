@@ -20,6 +20,7 @@ struct DiscoverCatalogSection: View {
             upcomingTitle: state.upcomingTitle,
             popularTitle: state.popularTitle,
             topRatedTitle: state.topRatedTitle,
+            seeAllLabel: String(.btn_see_all),
             trendingShows: state.trendingShowsSwift,
             upcomingShows: state.upcomingShowsSwift,
             popularShows: state.popularShowsSwift,
