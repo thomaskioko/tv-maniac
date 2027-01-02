@@ -35,6 +35,7 @@ enum FixtureData {
     static let personOtherShowTitle = "Mad Men"
     static let mostWatchedShowTitle = "The Wire"
     static let secondGenreSlug = "animation"
+    static let thirdGenreSlug = "comedy"
     static let lastGenreSlug = "thriller"
 }
 

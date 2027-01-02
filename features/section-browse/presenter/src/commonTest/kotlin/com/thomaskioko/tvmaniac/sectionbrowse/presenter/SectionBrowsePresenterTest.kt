@@ -391,14 +391,18 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
             genreRepository.setGenresFetchError(null)
             genreRepository.setGenresOnFetch(GENRES)
             genreRepository.setGenresFetchGate(gate)
-            val refresh = launch { presenter.refresh() }
+            val first = launch { presenter.refresh() }
             runCurrent()
-            refresh.isCompleted shouldBe false
+            val second = launch { presenter.refresh() }
+            runCurrent()
+            first.isCompleted shouldBe false
+            second.isCompleted shouldBe false
 
             gate.complete(Unit)
             advanceUntilIdle()
 
-            refresh.isCompleted shouldBe true
+            first.isCompleted shouldBe true
+            second.isCompleted shouldBe true
             expectMostRecentItem().rows.any { it.id == "genre:action" } shouldBe true
         }
     }

@@ -129,29 +129,25 @@ final class DiscoverMoreNavigationTests: XCTestCase {
 
         let tags = SectionBrowseTestTags.shared
         app.awaitScreen(tags.SCREEN_TEST_TAG)
-        let secondRowId = "genre:\(FixtureData.secondGenreSlug)"
-        let seeAll = app.buttons[tags.seeAll(rowId: secondRowId)]
+        let topSeeAll = app.buttons[tags.seeAll(rowId: "genre:\(FixtureData.secondGenreSlug)")]
+        let nextSeeAll = app.buttons[tags.seeAll(rowId: "genre:\(FixtureData.thirdGenreSlug)")]
+        let topChip = app.buttons[tags.chip(rowId: "genre:\(FixtureData.secondGenreSlug)")]
         let chips = app.element(tags.CHIPS_TEST_TAG)
         XCTAssertTrue(chips.waitToAppear(timeout: UITestTimeouts.screen), "The section page never showed its chips.")
-        for _ in 0 ..< 8 where !seeAll.exists || seeAll.frame.minY > chips.frame.maxY + seeAll.frame.height * 2 {
+        for _ in 0 ..< 12 where !topSeeAll.exists || topSeeAll.frame.maxY > chips.frame.maxY {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
             let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
             start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         }
-        let selected = app.buttons
-            .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND selected == true", tags.chip(rowId: "")))
-            .firstMatch
-        XCTAssertTrue(selected.waitToAppear(timeout: UITestTimeouts.screen), "The page had no selected chip.")
-        let selectedTag = selected.identifier
-        XCTAssertNotEqual(selectedTag, tags.chip(rowId: "all"), "The chip of the first row stayed selected after the page moved.")
+        XCTAssertTrue(topChip.isSelected, "The chip of the top row was not selected after the page moved.")
 
-        seeAll.tap()
+        nextSeeAll.tap()
         XCTAssertTrue(chips.waitToDisappear(timeout: UITestTimeouts.screen), "See All of the genre opened no list.")
         app.navigationBars.buttons.firstMatch.tap()
 
         app.awaitScreen(tags.SCREEN_TEST_TAG)
-        XCTAssertTrue(app.buttons[selectedTag].waitToAppear(timeout: UITestTimeouts.screen), "The chip disappeared.")
-        XCTAssertTrue(app.buttons[selectedTag].isSelected, "The page lost the chip of the top row after the list was closed.")
+        XCTAssertTrue(topChip.waitToAppear(timeout: UITestTimeouts.screen), "The chip disappeared.")
+        XCTAssertTrue(topChip.isSelected, "The page lost the chip of the top row after the list was closed.")
     }
 }
 
