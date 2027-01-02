@@ -499,6 +499,8 @@
     <string name="label_debug_token_expired">Last refreshed: %s · Expired</string>
     <string name="label_debug_never_refreshed">Never refreshed</string>
 
+    <string name="label_section_all">All</string>
+    <string name="label_section_by_genre">By genre</string>
     <string name="label_genre_category_popular">Popular</string>
     <string name="label_genre_category_trending">Trending</string>
     <string name="label_genre_category_top_rated">Top Rated</string>

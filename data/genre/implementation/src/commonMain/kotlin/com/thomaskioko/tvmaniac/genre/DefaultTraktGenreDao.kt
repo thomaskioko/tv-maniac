@@ -74,7 +74,7 @@ public class DefaultTraktGenreDao(
             .mapToList(dispatchers.io)
 
     override fun observeShowsByGenreSlugCategoryAndPage(slug: String, category: String, page: Long): Flow<List<ShowEntity>> =
-        genreShowsQueries.showsByGenreSlugCategoryAndPage(slug, category, Id(page)) { showId, tmdbId, name, posterPath, overview, status, ratings, year, _ ->
+        genreShowsQueries.showsByGenreSlugCategoryAndPage(slug, category, Id(page)) { showId, tmdbId, name, posterPath, overview, status, ratings, year, backdropPath, inLibrary, _ ->
             ShowEntity(
                 showId = showId.id,
                 tmdbId = tmdbId.id,
@@ -84,7 +84,8 @@ public class DefaultTraktGenreDao(
                 status = status,
                 voteAverage = ratings,
                 year = year,
-                inLibrary = false,
+                backdropPath = backdropPath,
+                inLibrary = inLibrary == 1L,
             )
         }
             .asFlow()

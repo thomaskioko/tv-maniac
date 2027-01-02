@@ -85,6 +85,7 @@ graph TB
   subgraph :domain
     direction TB
     :domain:discover[discover]:::multiplatform
+    :domain:genre[genre]:::multiplatform
     :domain:user[user]:::multiplatform
   end
   subgraph :features:onboarding
@@ -142,6 +143,9 @@ graph TB
   :domain:discover --> :data:topratedshows:api
   :domain:discover --> :data:trendingshows:api
   :domain:discover --> :data:upcomingshows:api
+  :domain:discover -.-> :domain:genre
+  :domain:genre --> :core:base
+  :domain:genre --> :data:genre:api
   :domain:user --> :core:base
   :domain:user --> :core:view
   :domain:user --> :data:account-manager:api

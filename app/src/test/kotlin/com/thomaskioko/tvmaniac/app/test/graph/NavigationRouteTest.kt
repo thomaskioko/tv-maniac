@@ -25,6 +25,8 @@ import com.thomaskioko.tvmaniac.progress.nav.ProgressRoot
 import com.thomaskioko.tvmaniac.search.nav.SearchRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsRoute
 import com.thomaskioko.tvmaniac.seasondetails.nav.SeasonDetailsUiParam
+import com.thomaskioko.tvmaniac.sectionbrowse.nav.SectionBrowseRoute
+import com.thomaskioko.tvmaniac.sectionbrowse.nav.model.BrowseSection
 import com.thomaskioko.tvmaniac.settings.nav.SettingsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
@@ -49,6 +51,7 @@ internal class NavigationRouteTest : BaseAppFlowTest() {
                 param = SeasonDetailsUiParam(showId = 1L, seasonId = 1L, seasonNumber = 1L),
             ),
             MoreShowsRoute(categoryId = 1L),
+            SectionBrowseRoute(section = BrowseSection.TRENDING),
             GenreShowsRoute(GenreShowsParam(slug = "drama", name = "Drama", category = GenreShowsListType.POPULAR)),
             EpisodeSheetRoute(EpisodeSheetParam(episodeId = 1L)),
             CastListRoute(showId = 1L),
@@ -98,6 +101,7 @@ internal class NavigationRouteTest : BaseAppFlowTest() {
             ShowDetailsRoute::class,
             SeasonDetailsRoute::class,
             MoreShowsRoute::class,
+            SectionBrowseRoute::class,
             GenreShowsRoute::class,
             EpisodeSheetRoute::class,
             CastListRoute::class,

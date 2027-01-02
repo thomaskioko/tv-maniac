@@ -12,6 +12,9 @@ public class FakePopularShowsRepository : PopularShowsRepository {
     private val _shows = MutableStateFlow<List<ShowEntity>>(emptyList())
     private val refreshedShows = MutableStateFlow<PagingData<ShowEntity>?>(null)
     private val _pagedShows = MutableStateFlow<PagingData<ShowEntity>>(PagingData.empty())
+    private val fetches = mutableListOf<Boolean>()
+
+    public fun fetches(): List<Boolean> = fetches.toList()
 
     public fun setPopularShows(result: List<ShowEntity>) {
         _shows.value = result
@@ -26,6 +29,7 @@ public class FakePopularShowsRepository : PopularShowsRepository {
     }
 
     override suspend fun fetchPopularShows(forceRefresh: Boolean, page: Long) {
+        fetches.add(forceRefresh)
     }
 
     override fun observePopularShows(page: Long): Flow<List<ShowEntity>> {

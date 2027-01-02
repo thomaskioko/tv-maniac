@@ -293,6 +293,8 @@ public enum StringKey: String {
     case label_season_episodes
     case label_season_overview
     case label_season_unaired
+    case label_section_all
+    case label_section_by_genre
     case label_settings_about
     case label_settings_account_description
     case label_settings_account_sync_description

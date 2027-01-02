@@ -292,6 +292,7 @@ graph TB
     :domain:continue-watching[continue-watching]:::multiplatform
     :domain:discover[discover]:::multiplatform
     :domain:episode[episode]:::multiplatform
+    :domain:genre[genre]:::multiplatform
     :domain:library[library]:::multiplatform
     :domain:logout[logout]:::multiplatform
     :domain:notifications[notifications]:::multiplatform
@@ -884,6 +885,7 @@ graph TB
   :domain:discover --> :data:topratedshows:api
   :domain:discover --> :data:trendingshows:api
   :domain:discover --> :data:upcomingshows:api
+  :domain:discover -.-> :domain:genre
   :domain:episode --> :core:base
   :domain:episode --> :core:logger:api
   :domain:episode -.-> :core:network-util:api
@@ -903,6 +905,8 @@ graph TB
   :domain:episode --> :data:user:api
   :domain:episode --> :domain:rewatch
   :domain:episode --> :i18n:api
+  :domain:genre --> :core:base
+  :domain:genre --> :data:genre:api
   :domain:library --> :core:base
   :domain:library --> :core:connectivity:api
   :domain:library --> :core:logger:api

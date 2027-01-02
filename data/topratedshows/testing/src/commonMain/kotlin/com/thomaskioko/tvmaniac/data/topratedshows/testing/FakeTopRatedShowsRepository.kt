@@ -10,12 +10,16 @@ import kotlinx.coroutines.flow.asStateFlow
 public class FakeTopRatedShowsRepository : TopRatedShowsRepository {
     private val shows = MutableStateFlow<List<ShowEntity>>(emptyList())
     private val pagedShows = MutableStateFlow<PagingData<ShowEntity>>(PagingData.empty())
+    private val fetches = mutableListOf<Boolean>()
+
+    public fun fetches(): List<Boolean> = fetches.toList()
 
     public fun setTopRatedShows(result: List<ShowEntity>) {
         shows.value = result
     }
 
     override suspend fun fetchTopRatedShows(forceRefresh: Boolean, page: Long) {
+        fetches.add(forceRefresh)
     }
 
     override fun observeTopRatedShows(page: Long): Flow<List<ShowEntity>> {

@@ -457,6 +457,11 @@ graph TB
     :features:season-details:nav[nav]:::multiplatform
     :features:season-details:presenter[presenter]:::multiplatform
   end
+  subgraph :features:section-browse
+    direction TB
+    :features:section-browse:nav[nav]:::multiplatform
+    :features:section-browse:presenter[presenter]:::multiplatform
+  end
   subgraph :features:settings
     direction TB
     :features:settings:nav[nav]:::multiplatform
@@ -1044,6 +1049,7 @@ graph TB
   :domain:discover --> :data:topratedshows:api
   :domain:discover --> :data:trendingshows:api
   :domain:discover --> :data:upcomingshows:api
+  :domain:discover -.-> :domain:genre
   :domain:episode --> :core:base
   :domain:episode --> :core:logger:api
   :domain:episode -.-> :core:network-util:api
@@ -1510,6 +1516,20 @@ graph TB
   :features:season-details:presenter --> :features:watchdate-selection:nav
   :features:season-details:presenter --> :i18n:api
   :features:season-details:presenter --> :navigation:api
+  :features:section-browse:nav --> :navigation:api
+  :features:section-browse:presenter --> :core:base
+  :features:section-browse:presenter --> :core:logger:api
+  :features:section-browse:presenter --> :core:view
+  :features:section-browse:presenter -.-> :data:shows:api
+  :features:section-browse:presenter --> :domain:discover
+  :features:section-browse:presenter -.-> :domain:episode
+  :features:section-browse:presenter --> :domain:genre
+  :features:section-browse:presenter -.-> :features:genre-shows:nav
+  :features:section-browse:presenter -.-> :features:more-shows:nav
+  :features:section-browse:presenter --> :features:section-browse:nav
+  :features:section-browse:presenter -.-> :features:show-details:nav
+  :features:section-browse:presenter --> :i18n:api
+  :features:section-browse:presenter --> :navigation:api
   :features:settings:nav --> :navigation:api
   :features:settings:presenter --> :core:appconfig:api
   :features:settings:presenter --> :core:base
@@ -1824,6 +1844,7 @@ graph TB
   :ios-framework --> :features:search:presenter
   :ios-framework -.-> :features:season-details:nav
   :ios-framework --> :features:season-details:presenter
+  :ios-framework --> :features:section-browse:presenter
   :ios-framework --> :features:settings:presenter
   :ios-framework --> :features:show-details:nav
   :ios-framework --> :features:show-details:presenter

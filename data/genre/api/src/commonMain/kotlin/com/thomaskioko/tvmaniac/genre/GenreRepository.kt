@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.genre
 import androidx.paging.PagingData
 import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.genre.model.GenreWithShowsEntity
+import com.thomaskioko.tvmaniac.genre.model.TraktGenreEntity
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -27,6 +28,10 @@ public interface GenreRepository {
     public suspend fun observeGenrePosters()
 
     public fun getGenreSlugs(): List<String>
+
+    public fun observeGenres(): Flow<List<TraktGenreEntity>>
+
+    public fun observeGenreShows(slug: String, category: GenreShowCategory): Flow<List<ShowEntity>>
 
     public suspend fun fetchTraktGenres(forceRefresh: Boolean = false)
 
