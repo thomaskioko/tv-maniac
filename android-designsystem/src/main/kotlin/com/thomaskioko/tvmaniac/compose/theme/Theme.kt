@@ -22,133 +22,33 @@ import androidx.compose.ui.unit.dp
 import com.thomaskioko.tvmaniac.compose.components.ScanlineOverlay
 import com.thomaskioko.tvmaniac.compose.components.toScanlineConfiguration
 import com.thomaskioko.tvmaniac.core.theme.api.Theme
+import com.thomaskioko.tvmaniac.design.tokens.ThemeColors
+import com.thomaskioko.tvmaniac.design.tokens.Themes
 
-public val LightColorScheme: ColorScheme = lightColorScheme(
-    primary = md_theme_light_primary,
-    onPrimary = md_theme_light_onPrimary,
-    primaryContainer = md_theme_light_primaryContainer,
-    secondary = md_theme_light_secondary,
-    onSecondary = md_theme_light_onSecondary,
-    error = md_theme_light_error,
-    background = md_theme_light_background,
-    onBackground = md_theme_light_onBackground,
-    surface = md_theme_light_surface,
-    onSurface = md_theme_light_onSurface,
-    surfaceVariant = md_theme_light_surfaceVariant,
-    onSurfaceVariant = md_theme_light_onSurfaceVariant,
-    outline = md_theme_light_outline,
-)
+public val LightColorScheme: ColorScheme = Themes.light.toMaterialColorScheme(lightColorScheme())
+public val DarkColorScheme: ColorScheme = Themes.dark.toMaterialColorScheme(darkColorScheme())
+public val TerminalColorScheme: ColorScheme = Themes.terminal.toMaterialColorScheme(darkColorScheme())
+public val AutumnColorScheme: ColorScheme = Themes.autumn.toMaterialColorScheme(lightColorScheme())
+public val AquaColorScheme: ColorScheme = Themes.aqua.toMaterialColorScheme(darkColorScheme())
+public val AmberColorScheme: ColorScheme = Themes.amber.toMaterialColorScheme(darkColorScheme())
+public val SnowColorScheme: ColorScheme = Themes.snow.toMaterialColorScheme(darkColorScheme())
+public val CrimsonColorScheme: ColorScheme = Themes.crimson.toMaterialColorScheme(darkColorScheme())
 
-public val DarkColorScheme: ColorScheme = darkColorScheme(
-    primary = md_theme_dark_primary,
-    onPrimary = md_theme_dark_onPrimary,
-    primaryContainer = md_theme_dark_primaryContainer,
-    secondary = md_theme_dark_secondary,
-    onSecondary = md_theme_dark_onSecondary,
-    error = md_theme_dark_error,
-    background = md_theme_dark_background,
-    onBackground = md_theme_dark_onBackground,
-    surface = md_theme_dark_surface,
-    onSurface = md_theme_dark_onSurface,
-    surfaceVariant = md_theme_dark_surfaceVariant,
-    onSurfaceVariant = md_theme_dark_onSurfaceVariant,
-    outline = md_theme_dark_outline,
-)
-
-public val TerminalColorScheme: ColorScheme = darkColorScheme(
-    primary = md_theme_terminal_primary,
-    onPrimary = md_theme_terminal_onPrimary,
-    primaryContainer = md_theme_terminal_primaryContainer,
-    secondary = md_theme_terminal_secondary,
-    onSecondary = md_theme_terminal_onSecondary,
-    error = md_theme_terminal_error,
-    background = md_theme_terminal_background,
-    onBackground = md_theme_terminal_onBackground,
-    surface = md_theme_terminal_surface,
-    onSurface = md_theme_terminal_onSurface,
-    surfaceVariant = md_theme_terminal_surfaceVariant,
-    onSurfaceVariant = md_theme_terminal_onSurfaceVariant,
-    outline = md_theme_terminal_outline,
-)
-
-public val AutumnColorScheme: ColorScheme = lightColorScheme(
-    primary = md_theme_autumn_primary,
-    onPrimary = md_theme_autumn_onPrimary,
-    primaryContainer = md_theme_autumn_primaryContainer,
-    secondary = md_theme_autumn_secondary,
-    onSecondary = md_theme_autumn_onSecondary,
-    error = md_theme_autumn_error,
-    background = md_theme_autumn_background,
-    onBackground = md_theme_autumn_onBackground,
-    surface = md_theme_autumn_surface,
-    onSurface = md_theme_autumn_onSurface,
-    surfaceVariant = md_theme_autumn_surfaceVariant,
-    onSurfaceVariant = md_theme_autumn_onSurfaceVariant,
-    outline = md_theme_autumn_outline,
-)
-
-public val AquaColorScheme: ColorScheme = darkColorScheme(
-    primary = md_theme_aqua_primary,
-    onPrimary = md_theme_aqua_onPrimary,
-    primaryContainer = md_theme_aqua_primaryContainer,
-    secondary = md_theme_aqua_secondary,
-    onSecondary = md_theme_aqua_onSecondary,
-    error = md_theme_aqua_error,
-    background = md_theme_aqua_background,
-    onBackground = md_theme_aqua_onBackground,
-    surface = md_theme_aqua_surface,
-    onSurface = md_theme_aqua_onSurface,
-    surfaceVariant = md_theme_aqua_surfaceVariant,
-    onSurfaceVariant = md_theme_aqua_onSurfaceVariant,
-    outline = md_theme_aqua_outline,
-)
-
-public val AmberColorScheme: ColorScheme = darkColorScheme(
-    primary = md_theme_amber_primary,
-    onPrimary = md_theme_amber_onPrimary,
-    primaryContainer = md_theme_amber_primaryContainer,
-    secondary = md_theme_amber_secondary,
-    onSecondary = md_theme_amber_onSecondary,
-    error = md_theme_amber_error,
-    background = md_theme_amber_background,
-    onBackground = md_theme_amber_onBackground,
-    surface = md_theme_amber_surface,
-    onSurface = md_theme_amber_onSurface,
-    surfaceVariant = md_theme_amber_surfaceVariant,
-    onSurfaceVariant = md_theme_amber_onSurfaceVariant,
-    outline = md_theme_amber_outline,
-)
-
-public val SnowColorScheme: ColorScheme = darkColorScheme(
-    primary = md_theme_snow_primary,
-    onPrimary = md_theme_snow_onPrimary,
-    primaryContainer = md_theme_snow_primaryContainer,
-    secondary = md_theme_snow_secondary,
-    onSecondary = md_theme_snow_onSecondary,
-    error = md_theme_snow_error,
-    background = md_theme_snow_background,
-    onBackground = md_theme_snow_onBackground,
-    surface = md_theme_snow_surface,
-    onSurface = md_theme_snow_onSurface,
-    surfaceVariant = md_theme_snow_surfaceVariant,
-    onSurfaceVariant = md_theme_snow_onSurfaceVariant,
-    outline = md_theme_snow_outline,
-)
-
-public val CrimsonColorScheme: ColorScheme = darkColorScheme(
-    primary = md_theme_crimson_primary,
-    onPrimary = md_theme_crimson_onPrimary,
-    primaryContainer = md_theme_crimson_primaryContainer,
-    secondary = md_theme_crimson_secondary,
-    onSecondary = md_theme_crimson_onSecondary,
-    error = md_theme_crimson_error,
-    background = md_theme_crimson_background,
-    onBackground = md_theme_crimson_onBackground,
-    surface = md_theme_crimson_surface,
-    onSurface = md_theme_crimson_onSurface,
-    surfaceVariant = md_theme_crimson_surfaceVariant,
-    onSurfaceVariant = md_theme_crimson_onSurfaceVariant,
-    outline = md_theme_crimson_outline,
+private fun ThemeColors.toMaterialColorScheme(base: ColorScheme): ColorScheme = base.copy(
+    primary = Color(primary),
+    onPrimary = Color(onPrimary),
+    primaryContainer = Color(primaryContainer),
+    secondary = Color(secondary),
+    onSecondary = Color(onSecondary),
+    error = Color(error),
+    background = Color(background),
+    onBackground = Color(onBackground),
+    surface = Color(surface),
+    onSurface = Color(onSurface),
+    surfaceVariant = Color(surfaceVariant),
+    onSurfaceVariant = Color(onSurfaceVariant),
+    outline = Color(outline),
+    surfaceTint = Color(primary),
 )
 
 public fun Theme.toColorScheme(isSystemInDarkTheme: Boolean): ColorScheme = when (this) {
@@ -193,124 +93,28 @@ public data class TvManiacColorScheme(
     private val isLight: Boolean get() = material.background.luminance() > 0.5f
 }
 
-public val LightTvManiacColorScheme: TvManiacColorScheme = TvManiacColorScheme(
-    material = LightColorScheme,
-    accent = md_theme_light_accent,
-    onAccent = md_theme_light_onAccent,
-    buttonBackground = md_theme_light_secondary,
-    onButtonBackground = md_theme_light_onSecondary,
-    success = green,
-    onSuccess = Color.White,
-    syncing = syncing,
-    grey = grey,
-    scrim = Color.Black,
-    onScrim = Color.White,
-    onError = md_theme_light_onError,
-)
+public val LightTvManiacColorScheme: TvManiacColorScheme = Themes.light.toTvManiacColorScheme(LightColorScheme)
+public val DarkTvManiacColorScheme: TvManiacColorScheme = Themes.dark.toTvManiacColorScheme(DarkColorScheme)
+public val TerminalTvManiacColorScheme: TvManiacColorScheme = Themes.terminal.toTvManiacColorScheme(TerminalColorScheme)
+public val AutumnTvManiacColorScheme: TvManiacColorScheme = Themes.autumn.toTvManiacColorScheme(AutumnColorScheme)
+public val AquaTvManiacColorScheme: TvManiacColorScheme = Themes.aqua.toTvManiacColorScheme(AquaColorScheme)
+public val AmberTvManiacColorScheme: TvManiacColorScheme = Themes.amber.toTvManiacColorScheme(AmberColorScheme)
+public val SnowTvManiacColorScheme: TvManiacColorScheme = Themes.snow.toTvManiacColorScheme(SnowColorScheme)
+public val CrimsonTvManiacColorScheme: TvManiacColorScheme = Themes.crimson.toTvManiacColorScheme(CrimsonColorScheme)
 
-public val DarkTvManiacColorScheme: TvManiacColorScheme = TvManiacColorScheme(
-    material = DarkColorScheme,
-    accent = md_theme_dark_accent,
-    onAccent = md_theme_dark_onAccent,
-    buttonBackground = md_theme_dark_secondary,
-    onButtonBackground = md_theme_dark_onSecondary,
+private fun ThemeColors.toTvManiacColorScheme(material: ColorScheme): TvManiacColorScheme = TvManiacColorScheme(
+    material = material,
+    accent = Color(accent),
+    onAccent = Color(onAccent),
+    buttonBackground = Color(buttonBackground),
+    onButtonBackground = Color(onButtonBackground),
     success = green,
     onSuccess = Color.White,
     syncing = syncing,
     grey = grey,
     scrim = Color.Black,
     onScrim = Color.White,
-    onError = md_theme_dark_onError,
-)
-
-public val TerminalTvManiacColorScheme: TvManiacColorScheme = TvManiacColorScheme(
-    material = TerminalColorScheme,
-    accent = md_theme_terminal_accent,
-    onAccent = md_theme_terminal_onAccent,
-    buttonBackground = md_theme_terminal_secondary,
-    onButtonBackground = md_theme_terminal_onSecondary,
-    success = green,
-    onSuccess = Color.White,
-    syncing = syncing,
-    grey = grey,
-    scrim = Color.Black,
-    onScrim = Color.White,
-    onError = md_theme_terminal_onError,
-)
-
-public val AutumnTvManiacColorScheme: TvManiacColorScheme = TvManiacColorScheme(
-    material = AutumnColorScheme,
-    accent = md_theme_autumn_accent,
-    onAccent = md_theme_autumn_onAccent,
-    buttonBackground = md_theme_autumn_secondary,
-    onButtonBackground = md_theme_autumn_onSecondary,
-    success = green,
-    onSuccess = Color.White,
-    syncing = syncing,
-    grey = grey,
-    scrim = Color.Black,
-    onScrim = Color.White,
-    onError = md_theme_autumn_onError,
-)
-
-public val AquaTvManiacColorScheme: TvManiacColorScheme = TvManiacColorScheme(
-    material = AquaColorScheme,
-    accent = md_theme_aqua_accent,
-    onAccent = md_theme_aqua_onAccent,
-    buttonBackground = md_theme_aqua_secondary,
-    onButtonBackground = md_theme_aqua_onSecondary,
-    success = green,
-    onSuccess = Color.White,
-    syncing = syncing,
-    grey = grey,
-    scrim = Color.Black,
-    onScrim = Color.White,
-    onError = md_theme_aqua_onError,
-)
-
-public val AmberTvManiacColorScheme: TvManiacColorScheme = TvManiacColorScheme(
-    material = AmberColorScheme,
-    accent = md_theme_amber_accent,
-    onAccent = md_theme_amber_onAccent,
-    buttonBackground = md_theme_amber_secondary,
-    onButtonBackground = md_theme_amber_onSecondary,
-    success = green,
-    onSuccess = Color.White,
-    syncing = syncing,
-    grey = grey,
-    scrim = Color.Black,
-    onScrim = Color.White,
-    onError = md_theme_amber_onError,
-)
-
-public val SnowTvManiacColorScheme: TvManiacColorScheme = TvManiacColorScheme(
-    material = SnowColorScheme,
-    accent = md_theme_snow_accent,
-    onAccent = md_theme_snow_onAccent,
-    buttonBackground = md_theme_snow_secondary,
-    onButtonBackground = md_theme_snow_onSecondary,
-    success = green,
-    onSuccess = Color.White,
-    syncing = syncing,
-    grey = grey,
-    scrim = Color.Black,
-    onScrim = Color.White,
-    onError = md_theme_snow_onError,
-)
-
-public val CrimsonTvManiacColorScheme: TvManiacColorScheme = TvManiacColorScheme(
-    material = CrimsonColorScheme,
-    accent = md_theme_crimson_accent,
-    onAccent = md_theme_crimson_onAccent,
-    buttonBackground = md_theme_crimson_secondary,
-    onButtonBackground = md_theme_crimson_onSecondary,
-    success = green,
-    onSuccess = Color.White,
-    syncing = syncing,
-    grey = grey,
-    scrim = Color.Black,
-    onScrim = Color.White,
-    onError = md_theme_crimson_onError,
+    onError = Color(onError),
 )
 
 internal fun Theme.toTvManiacColorScheme(isSystemInDarkTheme: Boolean): TvManiacColorScheme = when (this) {

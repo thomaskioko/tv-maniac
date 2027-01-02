@@ -6,6 +6,7 @@
 ```mermaid
 graph TB
   :android-designsystem[android-designsystem]:::android-library
+  :design-tokens[design-tokens]:::android-library
   subgraph :core
     direction TB
     :core:test-tags[test-tags]:::multiplatform
@@ -21,6 +22,7 @@ graph TB
 
   :android-designsystem -.-> :core:test-tags
   :android-designsystem --> :core:theme:api
+  :android-designsystem -.-> :design-tokens
   :android-designsystem -.-> :i18n:generator
   :core:theme:api --> :i18n:generator
 
