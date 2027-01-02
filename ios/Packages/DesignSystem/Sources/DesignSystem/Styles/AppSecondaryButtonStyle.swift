@@ -16,7 +16,7 @@ public struct AppSecondaryButtonStyle: ButtonStyle {
             .padding(.vertical, verticalPadding)
             .overlay(
                 RoundedRectangle(cornerRadius: theme.shapes.medium)
-                    .stroke(.appButtonBackground, lineWidth: 1)
+                    .stroke(.appButtonBackground, lineWidth: TvManiacBorder.regular)
             )
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.5)
     }

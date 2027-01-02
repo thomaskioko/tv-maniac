@@ -21,6 +21,12 @@ public struct TvManiacShadowToken {
     public static let none = TvManiacShadowToken(color: .clear, radius: 0)
 }
 
+extension TvManiacShadowToken {
+    init(_ token: ShadowToken) {
+        self.init(color: Color(token: token.color), radius: token.radius, x: token.x, y: token.y)
+    }
+}
+
 public struct TvManiacShadowScheme {
     public let small: TvManiacShadowToken
     public let medium: TvManiacShadowToken
@@ -39,9 +45,9 @@ public struct TvManiacShadowScheme {
 
 public extension TvManiacShadowScheme {
     static let `default` = TvManiacShadowScheme(
-        small: TvManiacShadowToken(color: Color(token: ColorTokens.shadow).opacity(0.1), radius: 2, y: 1),
-        medium: TvManiacShadowToken(color: Color(token: ColorTokens.shadow).opacity(0.15), radius: 4, y: 2),
-        large: TvManiacShadowToken(color: Color(token: ColorTokens.shadow).opacity(0.2), radius: 8, y: 4)
+        small: TvManiacShadowToken(ShadowTokens.small),
+        medium: TvManiacShadowToken(ShadowTokens.medium),
+        large: TvManiacShadowToken(ShadowTokens.large)
     )
 }
 

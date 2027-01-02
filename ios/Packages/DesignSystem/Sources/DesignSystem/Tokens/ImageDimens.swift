@@ -4,11 +4,11 @@ import SwiftUI
 /// (so `height = width / aspect`, matching `PosterItemView`). Size-class-keyed values mirror the
 /// Android `Layout` tokens so both platforms resolve the same dimensions at the same width.
 public enum ImageDimens {
-    public static let posterAspect: CGFloat = 2.0 / 3.0
-    public static let backdropAspect: CGFloat = 16.0 / 9.0
-    public static let castAspect: CGFloat = 3.0 / 4.0
+    public static let posterAspect: CGFloat = LayoutTokens.imagePosterAspect
+    public static let backdropAspect: CGFloat = LayoutTokens.imageBackdropAspect
+    public static let castAspect: CGFloat = LayoutTokens.imageCastAspect
 
-    public static let gridItemSpacing: CGFloat = 4
+    public static let gridItemSpacing: CGFloat = LayoutTokens.imageGridItemSpacing
 
     public private(set) static var posterWidthScale: CGFloat = 1
     public private(set) static var landscapeWidthScale: CGFloat = 1
@@ -21,25 +21,25 @@ public enum ImageDimens {
 
     public static func bodyMargin(_ sizeClass: WidthSizeClass) -> CGFloat {
         switch sizeClass {
-        case .compact: 16
-        case .medium: 24
-        case .expanded: 32
+        case .compact: LayoutTokens.compactBodyMargin
+        case .medium: LayoutTokens.mediumBodyMargin
+        case .expanded: LayoutTokens.expandedBodyMargin
         }
     }
 
     public static func gutter(_ sizeClass: WidthSizeClass) -> CGFloat {
         switch sizeClass {
-        case .compact: 8
-        case .medium: 12
-        case .expanded: 16
+        case .compact: LayoutTokens.compactGutter
+        case .medium: LayoutTokens.mediumGutter
+        case .expanded: LayoutTokens.expandedGutter
         }
     }
 
     public static func posterColumns(_ sizeClass: WidthSizeClass) -> Int {
         let base: CGFloat = switch sizeClass {
-        case .compact: 3
-        case .medium: 5
-        case .expanded: 7
+        case .compact: LayoutTokens.compactPosterColumns
+        case .medium: LayoutTokens.mediumPosterColumns
+        case .expanded: LayoutTokens.expandedPosterColumns
         }
         return max(1, Int((base / posterWidthScale).rounded()))
     }
@@ -54,9 +54,9 @@ public enum ImageDimens {
     /// thumbnails and other fixed-layout surfaces that should not resize with the preference.
     public static func posterWidthFixed(_ sizeClass: WidthSizeClass) -> CGFloat {
         switch sizeClass {
-        case .compact: 112
-        case .medium: 140
-        case .expanded: 160
+        case .compact: LayoutTokens.compactPosterWidth
+        case .medium: LayoutTokens.mediumPosterWidth
+        case .expanded: LayoutTokens.expandedPosterWidth
         }
     }
 
@@ -66,26 +66,26 @@ public enum ImageDimens {
 
     public static func compactThumbnailWidth(_ sizeClass: WidthSizeClass) -> CGFloat {
         switch sizeClass {
-        case .compact: 104
-        case .medium: 120
-        case .expanded: 136
+        case .compact: LayoutTokens.compactCompactThumbnailWidth
+        case .medium: LayoutTokens.mediumCompactThumbnailWidth
+        case .expanded: LayoutTokens.expandedCompactThumbnailWidth
         }
     }
 
     public static func backdropCardWidth(_ sizeClass: WidthSizeClass) -> CGFloat {
         let base: CGFloat = switch sizeClass {
-        case .compact: 240
-        case .medium: 300
-        case .expanded: 360
+        case .compact: LayoutTokens.compactBackdropCardWidth
+        case .medium: LayoutTokens.mediumBackdropCardWidth
+        case .expanded: LayoutTokens.expandedBackdropCardWidth
         }
         return base * landscapeWidthScale
     }
 
     public static func castCardWidth(_ sizeClass: WidthSizeClass) -> CGFloat {
         switch sizeClass {
-        case .compact: 112
-        case .medium: 128
-        case .expanded: 144
+        case .compact: LayoutTokens.compactCastCardWidth
+        case .medium: LayoutTokens.mediumCastCardWidth
+        case .expanded: LayoutTokens.expandedCastCardWidth
         }
     }
 }

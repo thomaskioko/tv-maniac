@@ -46,7 +46,7 @@ public struct ScaleableCard<Content: View, Footer: View>: View {
 
     private var resolvedShadow: TvManiacShadowToken {
         shadow ?? TvManiacShadowToken(
-            color: theme.colors.outline.opacity(0.3),
+            color: theme.colors.outline.opacity(TvManiacOpacity.light),
             radius: theme.shadows.large.radius,
             x: theme.shadows.large.x,
             y: theme.shadows.large.y

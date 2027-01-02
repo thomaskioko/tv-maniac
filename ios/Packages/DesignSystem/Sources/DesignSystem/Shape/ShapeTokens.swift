@@ -7,10 +7,10 @@ public struct TvManiacShapeScheme {
     public let extraLarge: CGFloat
 
     public init(
-        small: CGFloat = 4,
-        medium: CGFloat = 8,
-        large: CGFloat = 16,
-        extraLarge: CGFloat = 24
+        small: CGFloat,
+        medium: CGFloat,
+        large: CGFloat,
+        extraLarge: CGFloat
     ) {
         self.small = small
         self.medium = medium
@@ -20,5 +20,12 @@ public struct TvManiacShapeScheme {
 }
 
 public extension TvManiacShapeScheme {
-    static let `default` = TvManiacShapeScheme()
+    static let full: CGFloat = RadiusTokens.full
+
+    static let `default` = TvManiacShapeScheme(
+        small: RadiusTokens.small,
+        medium: RadiusTokens.medium,
+        large: RadiusTokens.large,
+        extraLarge: RadiusTokens.extraLarge
+    )
 }
