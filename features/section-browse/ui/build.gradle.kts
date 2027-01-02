@@ -24,4 +24,5 @@ dependencies {
     testImplementation(libs.androidx.activity.base)
     testImplementation(libs.coil.base)
     testImplementation(libs.kotest.assertions)
+    testImplementation(projects.core.view)
 }

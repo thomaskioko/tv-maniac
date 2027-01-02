@@ -172,3 +172,10 @@ private fun PosterCaptionCardPreview() {
         isInLibrary = true,
     )
 }
+
+@ThemePreviews
+@PreviewWrapper(TvManiacPreviewWrapperProvider::class)
+@Composable
+private fun PosterCaptionLoadingCardPreview() {
+    PosterCaptionLoadingCard()
+}

@@ -2,7 +2,10 @@ package com.thomaskioko.tvmaniac.sectionbrowse.ui
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -23,6 +26,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -35,6 +39,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -72,6 +77,7 @@ import com.thomaskioko.tvmaniac.sectionbrowse.presenter.model.SectionBrowseLabel
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.model.SectionRowModel
 import com.thomaskioko.tvmaniac.testtags.sectionbrowse.SectionBrowseTestTags
 import io.github.thomaskioko.codegen.annotations.ScreenUi
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -199,14 +205,19 @@ private fun SectionBrowseList(
 ) {
     val context = LocalContext.current
     val barHeight = with(LocalDensity.current) { contentPadding.calculateTopPadding().toPx().roundToInt() }
-    val chipSelection = rememberChipSelection(listState = listState, barHeight = barHeight)
+    val chipSelection = rememberChipSelection(listState = listState, barHeight = barHeight, rows = state.rows)
     val currentOnAction by rememberUpdatedState(onAction)
     val scope = rememberCoroutineScope()
-    val hasShows = state.rows.any { it.shows.isNotEmpty() }
+    val hasRowContent = state.rows.any { it.isLoading || it.shows.isNotEmpty() }
+    val layoutDirection = LocalLayoutDirection.current
+    val sidePadding = PaddingValues(
+        start = contentPadding.calculateStartPadding(layoutDirection),
+        end = contentPadding.calculateEndPadding(layoutDirection),
+    )
     val loadError = state.loadError
 
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.visibleRowIds() }
+    LaunchedEffect(chipSelection) {
+        snapshotFlow { chipSelection.visibleRowIds }
             .filter { it.isNotEmpty() }
             .collect { currentOnAction(VisibleRowsChanged(it)) }
     }
@@ -224,11 +235,12 @@ private fun SectionBrowseList(
                 subtitle = state.subtitle,
                 icon = state.icon,
                 imageUrl = state.headerImageUrl,
+                sidePadding = sidePadding,
             )
         }
 
         when {
-            loadError != null && !hasShows -> pageStatus {
+            loadError != null && !hasRowContent -> pageStatus {
                 EmptyStateView(
                     title = loadError,
                     imageVector = Icons.Outlined.Warning,
@@ -248,11 +260,10 @@ private fun SectionBrowseList(
                 stickyHeader(key = CHIPS_KEY, contentType = CHIPS_KEY) {
                     SectionBrowseChips(
                         rows = state.rows,
-                        selectedId = chipSelection.selectedId(state.rows),
+                        selectedId = chipSelection.selectedId,
                         isLoading = state.isLoadingRows,
-                        onChipClicked = { id ->
-                            scope.launch { chipSelection.select(id = id, index = state.rows.indexOfFirst { it.id == id }) }
-                        },
+                        sidePadding = sidePadding,
+                        onChipClicked = { id -> scope.launch { chipSelection.select(id) } },
                         modifier = Modifier.offset {
                             val chipsTop = listState.itemInfo(CHIPS_KEY)?.offset ?: barHeight
                             IntOffset(x = 0, y = (barHeight - chipsTop).coerceIn(0, barHeight))
@@ -261,11 +272,11 @@ private fun SectionBrowseList(
                 }
 
                 items(items = state.rows, key = { it.id }, contentType = { ROW_TYPE }) { row ->
-                    SectionRow(row = row, labels = state.labels, onAction = onAction)
+                    SectionRow(row = row, labels = state.labels, onAction = onAction, modifier = Modifier.padding(sidePadding))
                 }
 
                 if (state.isLoadingRows) {
-                    items(LOADING_ROWS) { PosterCaptionLoadingRow() }
+                    items(LOADING_ROWS) { PosterCaptionLoadingRow(modifier = Modifier.padding(sidePadding)) }
                 }
 
                 if (loadError != null) {
@@ -292,6 +303,7 @@ private fun SectionRow(
     row: SectionRowModel,
     labels: SectionBrowseLabels,
     onAction: (SectionBrowseAction) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     PosterCaptionRow(
         title = row.title,
@@ -299,7 +311,7 @@ private fun SectionRow(
         shows = row.shows,
         showKey = { it.showId },
         onSeeAllClicked = { onAction(RowSeeAllClicked(row.id)) },
-        modifier = Modifier.testTag(SectionBrowseTestTags.row(row.id)),
+        modifier = modifier.testTag(SectionBrowseTestTags.row(row.id)),
         seeAllModifier = Modifier.testTag(SectionBrowseTestTags.seeAll(row.id)),
         isLoading = row.isLoading,
         error = row.error,
@@ -319,64 +331,85 @@ private fun SectionRow(
 }
 
 @Composable
-private fun rememberChipSelection(listState: LazyListState, barHeight: Int): ChipSelection {
+private fun rememberChipSelection(listState: LazyListState, barHeight: Int, rows: ImmutableList<SectionRowModel>): ChipSelection {
     val isReduceMotion = rememberReduceMotionEnabled()
-    val selection = remember(listState, barHeight, isReduceMotion) { ChipSelection(listState, barHeight, isReduceMotion) }
+    val currentRows = rememberUpdatedState(rows)
+    val selection = remember(listState, barHeight, isReduceMotion) {
+        ChipSelection(listState = listState, rows = currentRows, barHeight = barHeight, isReduceMotion = isReduceMotion)
+    }
 
     LaunchedEffect(selection) {
         snapshotFlow { listState.isScrollInProgress && !selection.isScrolling }
             .filter { it }
             .collect { selection.clear() }
     }
+    LaunchedEffect(selection, rows) { selection.clearRemoved() }
     return selection
 }
 
 private class ChipSelection(
     private val listState: LazyListState,
+    private val rows: State<ImmutableList<SectionRowModel>>,
     private val barHeight: Int,
     private val isReduceMotion: Boolean,
 ) {
+    private val scrolls = MutatorMutex()
     private var tappedId by mutableStateOf<String?>(null)
-    private val topRowId by derivedStateOf {
+
+    val visibleRowIds: List<String> by derivedStateOf {
         val chips = listState.itemInfo(CHIPS_KEY)
         val chipsBottom = chips?.let { maxOf(it.offset, barHeight) + it.size } ?: barHeight
         listState.layoutInfo.visibleItemsInfo
-            .firstOrNull { it.contentType == ROW_TYPE && it.offset + it.size > chipsBottom }
-            ?.key as? String
+            .filter { it.contentType == ROW_TYPE && it.offset + it.size > chipsBottom }
+            .mapNotNull { it.key as? String }
+    }
+
+    val selectedId: String? by derivedStateOf {
+        tappedId?.takeIf { indexOf(it) >= 0 }
+            ?: visibleRowIds.firstOrNull { indexOf(it) >= 0 }
+            ?: rows.value.firstOrNull()?.id
     }
 
     var isScrolling by mutableStateOf(false)
         private set
 
-    fun selectedId(rows: List<SectionRowModel>): String? =
-        (tappedId ?: topRowId)?.takeIf { id -> rows.any { it.id == id } } ?: rows.firstOrNull()?.id
-
     fun clear() {
         tappedId = null
     }
 
-    suspend fun select(id: String, index: Int) {
-        if (index < 0) return
-        val chipsHeight = listState.itemInfo(CHIPS_KEY)?.size ?: 0
-        val offset = -(barHeight + chipsHeight)
-        tappedId = id
-        isScrolling = true
-        try {
-            if (isReduceMotion) {
-                listState.scrollToItem(FIRST_ROW_INDEX + index, offset)
-            } else {
-                listState.animateScrollToItem(FIRST_ROW_INDEX + index, offset)
+    fun clearRemoved() {
+        if (tappedId?.let(::indexOf) == -1) clear()
+    }
+
+    suspend fun select(id: String) {
+        scrolls.mutate {
+            tappedId = id
+            isScrolling = true
+            try {
+                do {
+                    val index = indexOf(id)
+                    if (index >= 0) scrollTo(index)
+                } while (indexOf(id) != index)
+            } finally {
+                isScrolling = false
             }
-        } finally {
-            isScrolling = false
         }
     }
+
+    private suspend fun scrollTo(index: Int) {
+        val chipsHeight = listState.itemInfo(CHIPS_KEY)?.size ?: 0
+        val offset = -(barHeight + chipsHeight)
+        if (isReduceMotion) {
+            listState.scrollToItem(FIRST_ROW_INDEX + index, offset)
+        } else {
+            listState.animateScrollToItem(FIRST_ROW_INDEX + index, offset)
+        }
+    }
+
+    private fun indexOf(id: String): Int = rows.value.indexOfFirst { it.id == id }
 }
 
 private fun LazyListState.itemInfo(key: String) = layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
-
-private fun LazyListState.visibleRowIds(): List<String> =
-    layoutInfo.visibleItemsInfo.filter { it.contentType == ROW_TYPE }.mapNotNull { it.key as? String }
 
 @ThemePreviews
 @PreviewWrapper(TvManiacPreviewWrapperProvider::class)

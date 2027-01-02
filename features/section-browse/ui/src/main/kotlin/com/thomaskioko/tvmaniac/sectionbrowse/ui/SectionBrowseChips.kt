@@ -37,6 +37,7 @@ internal fun SectionBrowseChips(
     rows: ImmutableList<SectionRowModel>,
     selectedId: String?,
     isLoading: Boolean,
+    sidePadding: PaddingValues,
     onChipClicked: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -57,6 +58,7 @@ internal fun SectionBrowseChips(
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
+            .padding(sidePadding)
             .testTag(SectionBrowseTestTags.CHIPS_TEST_TAG),
         contentPadding = PaddingValues(horizontal = TvManiacSpacing.medium),
         horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
@@ -98,6 +100,7 @@ private fun SectionBrowseChipsPreview() {
         rows = sectionBrowseContentState.rows,
         selectedId = "genre:action",
         isLoading = false,
+        sidePadding = PaddingValues(),
         onChipClicked = {},
     )
 }

@@ -6,7 +6,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import coil.Coil
 import coil.ImageLoader
@@ -15,6 +18,7 @@ import coil.intercept.Interceptor
 import coil.request.ErrorResult
 import coil.request.SuccessResult
 import com.thomaskioko.tvmaniac.compose.components.TvManiacBackground
+import com.thomaskioko.tvmaniac.core.view.UiMessage
 import com.thomaskioko.tvmaniac.screenshottests.captureMultiDevice
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.SectionBrowseState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.SectionBrowseScreen
@@ -25,6 +29,7 @@ import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseGenresLoadingState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowsePageErrorState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseRowErrorState
 import com.thomaskioko.tvmaniac.sectionbrowse.ui.sectionBrowseRowsLoadingState
+import com.thomaskioko.tvmaniac.testtags.sectionbrowse.SectionBrowseTestTags
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -77,6 +82,29 @@ class SectionBrowseScreenshotTest {
 
     @Test
     fun sectionBrowseEmptyState() = capture("SectionBrowseEmptyState", sectionBrowseEmptyState)
+
+    @Test
+    fun sectionBrowseMessageState() = capture(
+        name = "SectionBrowseMessageState",
+        state = sectionBrowseContentState.copy(message = UiMessage(message = "Couldn't refresh shows.")),
+    )
+
+    @Test
+    fun sectionBrowseRefreshingState() =
+        capture("SectionBrowseRefreshingState", sectionBrowseContentState.copy(isRefreshing = true))
+
+    @Test
+    fun sectionBrowseScrolledState() {
+        composeTestRule.captureMultiDevice(
+            name = "SectionBrowseScrolledState",
+            beforeCapture = {
+                composeTestRule.onNodeWithTag(SectionBrowseTestTags.chip("genre:action")).performSemanticsAction(SemanticsActions.OnClick)
+                composeTestRule.waitForIdle()
+            },
+        ) {
+            TvManiacBackground { SectionBrowseScreen(state = sectionBrowseContentState, onAction = {}) }
+        }
+    }
 
     @Test
     fun sectionBrowseLargeText() {

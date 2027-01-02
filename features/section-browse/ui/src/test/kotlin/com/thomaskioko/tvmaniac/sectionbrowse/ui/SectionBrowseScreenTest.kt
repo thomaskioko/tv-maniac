@@ -2,7 +2,10 @@ package com.thomaskioko.tvmaniac.sectionbrowse.ui
 
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -10,21 +13,26 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import com.thomaskioko.tvmaniac.core.view.UiMessage
+import com.thomaskioko.tvmaniac.sectionbrowse.presenter.RefreshSection
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.RetrySection
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.RowRetryClicked
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.RowSeeAllClicked
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.SectionBackClicked
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.SectionBrowseAction
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.SectionBrowseState
+import com.thomaskioko.tvmaniac.sectionbrowse.presenter.SectionMessageShown
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.SectionShowClicked
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.VisibleRowsChanged
 import com.thomaskioko.tvmaniac.testtags.sectionbrowse.SectionBrowseTestTags
@@ -76,13 +84,102 @@ class SectionBrowseScreenTest {
     }
 
     @Test
-    fun `should put the row directly below the chips given animations are off`() {
+    fun `should move to the row at once given animations are off`() {
         Settings.Global.putFloat(composeTestRule.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         showScreen(manyRows)
+        scrollToChip("genre:4")
+        composeTestRule.mainClock.autoAdvance = false
 
-        tapChip("genre:4")
+        chip("genre:4").performClick()
+        repeat(FRAMES) { composeTestRule.mainClock.advanceTimeByFrame() }
 
         rowIsBelowChips("genre:4")
+    }
+
+    @Test
+    fun `should keep the chips below the top bar and take a touch given the page is scrolled`() {
+        showScreen(manyRows)
+        tapChip("genre:2")
+
+        chips().getUnclippedBoundsInRoot().top.value shouldBe TOP_BAR_HEIGHT
+        chip("genre:1").performTouchInput { click() }
+        composeTestRule.waitForIdle()
+
+        chip("genre:1").assertIsSelected()
+        rowIsBelowChips("genre:1")
+    }
+
+    @Test
+    fun `should keep the last tapped chip selected given a second tap during the scroll`() {
+        showScreen(manyRows)
+        scrollToChip("genre:9")
+        composeTestRule.mainClock.autoAdvance = false
+
+        chip("genre:8").performSemanticsAction(SemanticsActions.OnClick)
+        repeat(FRAMES) { composeTestRule.mainClock.advanceTimeByFrame() }
+        chip("genre:9").performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        row("genre:9").assertIsDisplayed()
+        chip("genre:9").assertIsSelected()
+    }
+
+    @Test
+    fun `should stop at the tapped row given a row above it is removed during the scroll`() {
+        val state = mutableStateOf(manyRows)
+        showScreen(state)
+        scrollToChip("genre:5")
+        composeTestRule.mainClock.autoAdvance = false
+
+        chip("genre:5").performClick()
+        repeat(FRAMES) { composeTestRule.mainClock.advanceTimeByFrame() }
+        state.value = manyRows.without("genre:1")
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+
+        chip("genre:5").assertIsSelected()
+        rowIsBelowChips("genre:5")
+    }
+
+    @Test
+    fun `should select the chip of the top row given the tapped row is removed`() {
+        val state = mutableStateOf(manyRows)
+        showScreen(state)
+        tapChip("genre:4")
+
+        state.value = manyRows.without("genre:4")
+        composeTestRule.waitForIdle()
+
+        chip(topRow()).assertIsSelected()
+        chip("all").assertDoesNotExist()
+    }
+
+    @Test
+    fun `should leave out the row behind the chips given a chip is tapped`() {
+        showScreen(manyRows)
+        tapChip("genre:4")
+
+        actions.filterIsInstance<VisibleRowsChanged>().last().ids.first() shouldBe "genre:4"
+    }
+
+    @Test
+    fun `should refresh the page given a pull down`() {
+        showScreen(manyRows)
+        composeTestRule.onNodeWithTag(SectionBrowseTestTags.LIST_TEST_TAG).performTouchInput { swipeDown(startY = height * 0.3f) }
+        composeTestRule.waitForIdle()
+
+        actions shouldContain RefreshSection
+    }
+
+    @Test
+    fun `should send the id of the message given its time ends`() {
+        val message = UiMessage(message = "Couldn't refresh shows.")
+        showScreen(manyRows.copy(message = message))
+        composeTestRule.mainClock.advanceTimeBy(MESSAGE_MILLIS)
+        composeTestRule.waitForIdle()
+
+        actions shouldContain SectionMessageShown(message.id)
     }
 
     @Test
@@ -95,11 +192,7 @@ class SectionBrowseScreenTest {
         }
         composeTestRule.waitForIdle()
 
-        val chips = composeTestRule.onNodeWithTag(SectionBrowseTestTags.CHIPS_TEST_TAG).getUnclippedBoundsInRoot()
-        val topRow = manyRows.rows.map { it.id }.first { id ->
-            val node = composeTestRule.onAllNodes(hasTestTag(SectionBrowseTestTags.row(id))).fetchSemanticsNodes().singleOrNull()
-            node != null && row(id).getUnclippedBoundsInRoot().bottom > chips.bottom
-        }
+        val topRow = topRow()
         (topRow == "genre:9") shouldBe false
         chip(topRow).assertIsSelected().assertIsDisplayed()
     }
@@ -134,7 +227,10 @@ class SectionBrowseScreenTest {
             .assertContentDescriptionEquals("Loki, Score 8.2")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .performClick()
-        composeTestRule.onAllNodesWithText("Loki").assertCountEquals(0)
+        composeTestRule.onNodeWithTag(SectionBrowseTestTags.showCard("all", 2L))
+            .assertContentDescriptionEquals("Star Wars: Maul - Shadow Lord, Score 7.5, In your library")
+            .onChildren()
+            .assertCountEquals(0)
 
         actions shouldContain SectionShowClicked(1L)
     }
@@ -147,27 +243,49 @@ class SectionBrowseScreenTest {
         actions shouldBe listOf(VisibleRowsChanged(listOf("all", "genre:0")), SectionBackClicked)
     }
 
+    private fun SectionBrowseState.without(id: String) = copy(rows = rows.filterNot { it.id == id }.toImmutableList())
+
+    private fun topRow(): String {
+        val chipsBottom = chips().getUnclippedBoundsInRoot().bottom
+        return manyRows.rows.map { it.id }.first { id ->
+            val isComposed = composeTestRule.onAllNodes(hasTestTag(SectionBrowseTestTags.row(id))).fetchSemanticsNodes().isNotEmpty()
+            isComposed && row(id).getUnclippedBoundsInRoot().bottom > chipsBottom
+        }
+    }
+
+    private fun scrollToChip(id: String) {
+        chips().performScrollToNode(hasTestTag(SectionBrowseTestTags.chip(id)))
+    }
+
     private fun tapChip(id: String) {
-        composeTestRule.onNodeWithTag(SectionBrowseTestTags.CHIPS_TEST_TAG)
-            .performScrollToNode(hasTestTag(SectionBrowseTestTags.chip(id)))
+        scrollToChip(id)
         chip(id).performClick()
         composeTestRule.waitForIdle()
     }
 
     private fun rowIsBelowChips(id: String) {
-        val chips = composeTestRule.onNodeWithTag(SectionBrowseTestTags.CHIPS_TEST_TAG).getUnclippedBoundsInRoot()
-        val distance = row(id).getUnclippedBoundsInRoot().top - chips.bottom
+        val distance = row(id).getUnclippedBoundsInRoot().top - chips().getUnclippedBoundsInRoot().bottom
         (distance.value in -1f..1f) shouldBe true
     }
+
+    private fun chips() = composeTestRule.onNodeWithTag(SectionBrowseTestTags.CHIPS_TEST_TAG)
 
     private fun chip(id: String) = composeTestRule.onNodeWithTag(SectionBrowseTestTags.chip(id))
 
     private fun row(id: String) = composeTestRule.onNodeWithTag(SectionBrowseTestTags.row(id))
 
-    private fun showScreen(state: SectionBrowseState) {
+    private fun showScreen(state: SectionBrowseState) = showScreen(mutableStateOf(state))
+
+    private fun showScreen(state: State<SectionBrowseState>) {
         composeTestRule.setContent {
-            SectionBrowseScreen(state = state, onAction = { actions += it })
+            SectionBrowseScreen(state = state.value, onAction = { actions += it })
         }
         composeTestRule.waitForIdle()
+    }
+
+    private companion object {
+        private const val FRAMES = 4
+        private const val TOP_BAR_HEIGHT = 64f
+        private const val MESSAGE_MILLIS = 12_000L
     }
 }

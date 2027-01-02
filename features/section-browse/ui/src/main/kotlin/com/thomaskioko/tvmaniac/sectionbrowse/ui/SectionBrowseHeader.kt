@@ -2,6 +2,7 @@ package com.thomaskioko.tvmaniac.sectionbrowse.ui
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,6 +43,7 @@ internal fun SectionBrowseHeader(
     subtitle: String,
     icon: SectionIcon,
     imageUrl: String?,
+    sidePadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
@@ -60,6 +62,7 @@ internal fun SectionBrowseHeader(
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
+                    .padding(sidePadding)
                     .padding(horizontal = TvManiacSpacing.medium, vertical = TvManiacSpacing.small),
             ) {
                 Icon(
@@ -104,5 +107,6 @@ private fun SectionBrowseHeaderPreview() {
         subtitle = "By genre",
         icon = SectionIcon.GENRE,
         imageUrl = null,
+        sidePadding = PaddingValues(),
     )
 }
