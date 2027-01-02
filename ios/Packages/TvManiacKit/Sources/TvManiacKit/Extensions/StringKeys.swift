@@ -26,6 +26,7 @@ public enum StringKey: String {
     case cd_episode_options
     case cd_expand_collapse
     case cd_filter
+    case cd_in_library
     case cd_list_options
     case cd_locked
     case cd_navigate_back
@@ -43,6 +44,7 @@ public enum StringKey: String {
     case cd_show_images
     case cd_show_poster
     case cd_show_poster_image
+    case cd_show_score
     case cd_statistics_open
     case cd_toggle_list_style
     case cd_user_profile

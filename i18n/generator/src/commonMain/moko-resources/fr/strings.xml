@@ -163,6 +163,8 @@
     <string name="cd_show_images">%s Images</string>
     <string name="cd_clear_text">Effacer le texte</string>
     <string name="cd_search">Rechercher</string>
+    <string name="cd_show_score">Note %1$s</string>
+    <string name="cd_in_library">Dans votre bibliothèque</string>
     <string name="cd_toggle_list_style">Changer le style de liste</string>
     <string name="cd_filter">Filtrer</string>
     <string name="cd_refresh">Actualiser</string>

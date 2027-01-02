@@ -186,6 +186,8 @@
     <string name="cd_show_images">%s Images</string>
     <string name="cd_clear_text">Clear Text</string>
     <string name="cd_search">Search</string>
+    <string name="cd_show_score">Score %1$s</string>
+    <string name="cd_in_library">In your library</string>
     <string name="cd_toggle_list_style">Toggle list style</string>
     <string name="cd_filter">Filter</string>
     <string name="cd_refresh">Refresh</string>

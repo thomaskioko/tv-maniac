@@ -162,6 +162,8 @@
     <string name="cd_show_images">%s Bilder</string>
     <string name="cd_clear_text">Text löschen</string>
     <string name="cd_search">Suche</string>
+    <string name="cd_show_score">Bewertung %1$s</string>
+    <string name="cd_in_library">In Ihrer Bibliothek</string>
     <string name="cd_toggle_list_style">Listenstil umschalten</string>
     <string name="cd_filter">Filtern</string>
     <string name="cd_refresh">Aktualisieren</string>
