@@ -55,6 +55,17 @@ internal fun ColorsPage(modifier: Modifier = Modifier) {
         ColorRow("buttonBackground", brand.buttonBackground)
         ColorRow("onButtonBackground", brand.onButtonBackground)
 
+        Section("Shared")
+        ColorRow("success", brand.success)
+        ColorRow("onSuccess", brand.onSuccess)
+        ColorRow("syncing", brand.syncing)
+        ColorRow("grey", brand.grey)
+        ColorRow("placeholder", brand.placeholder)
+        ColorRow("pageIndicator", brand.pageIndicator)
+        ColorRow("shadow", brand.shadow)
+        ColorRow("scrim", brand.scrim)
+        ColorRow("onScrim", brand.onScrim)
+
         Section("Status")
         ColorRow("error", Color(ColorTokens.STATUS_ERROR))
         ColorRow("warning", Color(ColorTokens.STATUS_WARNING))

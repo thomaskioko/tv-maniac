@@ -1,7 +1,8 @@
 package com.thomaskioko.tvmaniac.android.catalog
 
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -27,14 +28,14 @@ internal class CatalogPageTest(private val page: CatalogPage) {
     fun `should match the images given a catalog page`() {
         composeTestRule.captureMultiTheme(
             name = "CatalogPage_${page.name}",
-            deviceSpec = "w411dp-h1280dp-420dpi",
+            deviceSpec = "w411dp-h1640dp-420dpi",
             themes = if (page == CatalogPage.Colors) {
                 Theme.entries - Theme.SYSTEM_THEME
             } else {
                 listOf(Theme.LIGHT_THEME, Theme.DARK_THEME)
             },
         ) {
-            Surface(modifier = Modifier.fillMaxWidth()) { page.content() }
+            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { page.content() }
         }
     }
 
