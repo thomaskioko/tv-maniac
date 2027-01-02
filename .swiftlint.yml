@@ -128,6 +128,7 @@ custom_rules:
     no_raw_color_init:
         name: "Raw Color/UIColor initializer in view code"
         regex: '\b(Color|UIColor)\(\s*(red|white|hue):\s*-?[0-9]'
+        excluded_match_kinds: [comment, doccomment, string]
         message: "Add the color to design-tokens/tokens.json, and read it from theme.colors."
         severity: error
 
