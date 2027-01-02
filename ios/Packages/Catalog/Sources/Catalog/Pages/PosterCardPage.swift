@@ -16,7 +16,7 @@ struct PosterCardPage: View {
     var body: some View {
         PageColumn {
             LazyVGrid(
-                columns: [GridItem(.flexible(), alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)],
+                columns: Array(repeating: GridItem(.flexible(), spacing: theme.spacing.medium, alignment: .topLeading), count: 2),
                 alignment: .leading,
                 spacing: theme.spacing.small
             ) {
