@@ -2,17 +2,12 @@ package com.thomaskioko.tvmaniac.android.catalog.pages
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -31,10 +26,7 @@ internal fun ColorsPage(modifier: Modifier = Modifier) {
     val material = MaterialTheme.colorScheme
     val brand = TvManiacTheme.colorScheme
 
-    Column(
-        modifier = modifier.padding(TvManiacSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(TvManiacSpacing.xSmall),
-    ) {
+    PageColumn(modifier = modifier) {
         Section("Theme")
         ColorRow("primary", material.primary)
         ColorRow("primaryContainer", material.primaryContainer)
@@ -87,15 +79,6 @@ internal fun ColorsPage(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Section(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(top = TvManiacSpacing.medium),
-    )
-}
-
-@Composable
 private fun ColorRow(name: String, color: Color) {
     EntryRow(value = color.hex()) {
         Box(
@@ -119,21 +102,6 @@ private fun LabelRow(name: String, colors: LabelColors) {
                 .background(colors.container, MaterialTheme.shapes.small)
                 .padding(horizontal = TvManiacSpacing.xSmall, vertical = TvManiacSpacing.xxSmall),
         )
-    }
-}
-
-@Composable
-private fun EntryRow(value: String, sample: @Composable () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(TvManiacSpacing.small),
-            verticalAlignment = Alignment.CenterVertically,
-        ) { sample() }
-        Text(text = value, style = MaterialTheme.typography.bodySmall)
     }
 }
 
