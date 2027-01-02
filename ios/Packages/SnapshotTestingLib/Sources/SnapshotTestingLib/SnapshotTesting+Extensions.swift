@@ -4,6 +4,7 @@ import XCTest
 
 public extension SwiftUISnapshotLayout {
     static let defaultDevice = SwiftUISnapshotLayout.device(config: .iPhone13Pro)
+    static let smallPhone = SwiftUISnapshotLayout.device(config: .iPhoneSe)
 }
 
 public struct SnapshotStyles: OptionSet {

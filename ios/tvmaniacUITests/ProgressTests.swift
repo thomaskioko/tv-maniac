@@ -48,7 +48,7 @@ final class ProgressTests: XCTestCase {
         )
     }
 
-    func test_Progress_ListsTheNextEpisodeOfATrackedShowOnUpcomingAndOpensTheShow() {
+    func test_Progress_ListsTheNextEpisodeOfATrackedShowOnUpcomingAndOpensTheShow() throws {
         let app = XCUIApplication.launchShowDetails(scenario: StubScenario.upcomingEpisode)
         app.buttons["Track"].firstMatch.tap()
         XCTAssertTrue(
@@ -62,10 +62,13 @@ final class ProgressTests: XCTestCase {
         let row = app.element(UpcomingTestTags.shared.showRow(showId: FixtureData.breakingBadId))
         XCTAssertTrue(row.waitToAppear(timeout: UITestTimeouts.screen), "Upcoming never listed the tracked show.")
         XCTAssertEqual(row.elementType, .button, "VoiceOver does not read the row as one button.")
-        XCTAssertTrue(
-            row.label.hasPrefix("Breaking Bad, S02E02, Sun, Apr 21, "),
-            "VoiceOver reads \(row.label), not the show, the episode, the day and the days left."
-        )
+        let airDay = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2126, month: 4, day: 21)))
+        let today = Calendar.current.startOfDay(for: Date())
+        let daysLeft = try XCTUnwrap(Calendar.current.dateComponents([.day], from: today, to: airDay).day)
+        XCTAssertEqual(row.label, "Breaking Bad, S02E02, Sun, Apr 21, \(daysLeft) days")
+        for text in ["Breaking Bad", "S02E02 · Sun, Apr 21", "\(daysLeft)", "days"] {
+            XCTAssertTrue(row.staticTexts[text].exists, "The row does not show \(text).")
+        }
         let title = app.element(UpcomingTestTags.shared.groupTitle(title: "April 2126"))
         XCTAssertTrue(title.exists, "The show is not under its month.")
         XCTAssertTrue(try title.isHeading(), "VoiceOver does not read the month as a heading.")

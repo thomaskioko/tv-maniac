@@ -10,10 +10,10 @@ class UpcomingPageContentTest: SnapshotTestCase {
             .assertSnapshot(layout: .defaultDevice, testName: "UpcomingPage_Loaded")
     }
 
-    func test_UpcomingPage_GermanLargeText() {
+    func test_UpcomingPage_GermanLargeTextSmallPhone() {
         page(groups: germanGroups)
             .environment(\.dynamicTypeSize, .accessibility3)
-            .assertSnapshot(layout: .defaultDevice, testName: "UpcomingPage_GermanLargeText")
+            .assertSnapshot(layout: .smallPhone, testName: "UpcomingPage_GermanLargeTextSmallPhone")
     }
 
     func test_UpcomingPage_Empty() {

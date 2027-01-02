@@ -101,7 +101,6 @@ public struct UpcomingPageContent: View {
             LazyVStack(spacing: theme.spacing.small) {
                 ForEach(groups) { group in
                     ChevronTitle(title: group.title)
-                        .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isHeader)
                         .testTag(groupTag(group.title))
                         .padding(.top, theme.spacing.small)
