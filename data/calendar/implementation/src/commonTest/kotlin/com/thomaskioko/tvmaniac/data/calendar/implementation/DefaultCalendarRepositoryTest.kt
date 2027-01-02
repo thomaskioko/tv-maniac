@@ -317,6 +317,7 @@ internal class DefaultCalendarRepositoryTest : BaseDatabaseTest() {
         episodeNumber = 1,
         episodeTitle = "Pilot",
         airDate = DAY_MILLIS,
+        hasAirTime = true,
         showTitle = "Breaking Bad",
         showPosterPath = null,
         network = null,

@@ -1,5 +1,7 @@
 package com.thomaskioko.tvmaniac.data.calendar
 
+import kotlinx.datetime.LocalDate
+
 public data class RemoteCalendarEntry(
     val tmdbId: Long,
     val episodeTraktId: Long?,
@@ -12,4 +14,5 @@ public data class RemoteCalendarEntry(
     val overview: String?,
     val rating: Double?,
     val votes: Int?,
+    val dayWithoutAirTime: LocalDate? = null,
 )

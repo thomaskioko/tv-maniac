@@ -15,6 +15,7 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.atStartOfDayIn
 import kotlin.time.Instant
 
 @SingleIn(AppScope::class)
@@ -52,19 +53,21 @@ public class DefaultCalendarDao(
             overview = entry.overview,
             rating = entry.rating,
             votes = entry.votes?.toLong(),
+            has_air_time = entry.hasAirTime,
         )
     }
 
     override fun upsertFromRemote(entry: RemoteCalendarEntry, posterPath: String?) {
         val internalShowId = showIdResolver.showIdForTmdbId(entry.tmdbId) ?: return
-        val airDateEpoch = Instant.parse(entry.firstAiredIso).toEpochMilliseconds()
+        val airDate = entry.dayWithoutAirTime?.atStartOfDayIn(dateTimeProvider.getTimeZone())
+            ?: Instant.parse(entry.firstAiredIso)
         database.calendarQueries.upsert(
             show_id = internalShowId,
             trakt_id = entry.episodeTraktId,
             season_number = entry.seasonNumber.toLong(),
             episode_number = entry.episodeNumber.toLong(),
             episode_title = entry.episodeTitle,
-            air_date = airDateEpoch,
+            air_date = airDate.toEpochMilliseconds(),
             show_title = entry.showTitle,
             show_poster_path = posterPath,
             network = null,
@@ -72,6 +75,7 @@ public class DefaultCalendarDao(
             overview = entry.overview,
             rating = entry.rating,
             votes = entry.votes?.toLong(),
+            has_air_time = entry.dayWithoutAirTime == null,
         )
     }
 
@@ -98,6 +102,7 @@ private fun ObserveEntriesBetweenDates.toCalendarEntry(nowMillis: Long): Calenda
         episodeNumber = episode_number.toInt(),
         episodeTitle = episode_title,
         airDate = air_date,
+        hasAirTime = has_air_time,
         showTitle = show_title,
         showPosterPath = show_poster_path,
         network = network,

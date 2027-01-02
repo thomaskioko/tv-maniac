@@ -16,6 +16,9 @@ import dev.zacsweers.metro.SingleIn
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpMethod
 import io.ktor.http.path
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 @SingleIn(AppScope::class)
 @ContributesIntoSet(AppScope::class)
@@ -52,6 +55,8 @@ public class SimklCalendarRemoteDataSource(
         }
 }
 
+private val homeTimeZone = TimeZone.of("America/New_York")
+
 private fun SimklCalendarEntry.toRemoteCalendarEntry(tmdbId: Long, showTitle: String): RemoteCalendarEntry? {
     val episodeNumber = episode?.episode ?: return null
     return RemoteCalendarEntry(
@@ -66,5 +71,6 @@ private fun SimklCalendarEntry.toRemoteCalendarEntry(tmdbId: Long, showTitle: St
         overview = null,
         rating = null,
         votes = null,
+        dayWithoutAirTime = if (hasTime) null else Instant.parse(date).toLocalDateTime(homeTimeZone).date,
     )
 }

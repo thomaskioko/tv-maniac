@@ -6,6 +6,7 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
+                api(libs.kotlinx.datetime)
                 api(projects.core.networkUtil.api)
                 api(projects.data.accountManager.api)
             }

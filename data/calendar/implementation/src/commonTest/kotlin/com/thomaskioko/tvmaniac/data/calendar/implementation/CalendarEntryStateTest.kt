@@ -13,6 +13,9 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -45,6 +48,22 @@ internal class CalendarEntryStateTest : BaseDatabaseTest() {
     @AfterTest
     fun tearDown() {
         closeDb()
+    }
+
+    @Test
+    fun `should list an episode on its day in each time zone given only the day is known`() = runTest(testDispatcher) {
+        followShow()
+
+        listOf("America/Los_Angeles", "America/New_York", "Europe/Berlin", "Pacific/Auckland").forEach { zoneId ->
+            val timeZone = TimeZone.of(zoneId)
+            dateTimeProvider.setTimeZone(timeZone)
+            insertEntry(airDate = "2026-12-22T05:00:00Z", dayWithoutAirTime = LocalDate(2026, 12, 22))
+
+            val entry = calendarDao.observeEntriesBetweenDates(0, Long.MAX_VALUE).first().single()
+
+            Instant.fromEpochMilliseconds(entry.airDate).toLocalDateTime(timeZone).date shouldBe LocalDate(2026, 12, 22)
+            entry.hasAirTime shouldBe false
+        }
     }
 
     @Test
@@ -248,7 +267,7 @@ internal class CalendarEntryStateTest : BaseDatabaseTest() {
         )
     }
 
-    private fun insertEntry(airDate: String = PAST) {
+    private fun insertEntry(airDate: String = PAST, dayWithoutAirTime: LocalDate? = null) {
         calendarDao.upsertFromRemote(
             entry = RemoteCalendarEntry(
                 tmdbId = SHOW_ID,
@@ -262,6 +281,7 @@ internal class CalendarEntryStateTest : BaseDatabaseTest() {
                 overview = null,
                 rating = null,
                 votes = null,
+                dayWithoutAirTime = dayWithoutAirTime,
             ),
             posterPath = null,
         )

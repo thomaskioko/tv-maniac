@@ -13,6 +13,7 @@ public data class SimklCalendarResponse(
 public data class SimklCalendarEntry(
     @SerialName("simkl_id") val simklId: Long,
     @SerialName("date") val date: String,
+    @SerialName("has_time") val hasTime: Boolean = true,
     @SerialName("episode") val episode: SimklCalendarEpisode? = null,
 )
 

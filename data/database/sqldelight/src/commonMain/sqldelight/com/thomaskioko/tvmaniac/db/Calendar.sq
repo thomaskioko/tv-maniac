@@ -1,5 +1,6 @@
 import com.thomaskioko.tvmaniac.db.Id;
 import com.thomaskioko.tvmaniac.db.ShowId;
+import kotlin.Boolean;
 import kotlin.String;
 
 CREATE TABLE IF NOT EXISTS calendar_entry (
@@ -17,6 +18,7 @@ CREATE TABLE IF NOT EXISTS calendar_entry (
     overview TEXT,
     rating REAL,
     votes INTEGER,
+    has_air_time INTEGER AS Boolean NOT NULL DEFAULT 1,
     UNIQUE(show_id, season_number, episode_number)
 );
 
@@ -36,9 +38,10 @@ INSERT OR REPLACE INTO calendar_entry(
     runtime,
     overview,
     rating,
-    votes
+    votes,
+    has_air_time
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 observeEntriesBetweenDates:
 SELECT
@@ -51,6 +54,7 @@ SELECT
     ce.episode_number,
     ce.episode_title,
     ce.air_date,
+    ce.has_air_time,
     ce.show_title,
     ce.show_poster_path,
     ce.network,
