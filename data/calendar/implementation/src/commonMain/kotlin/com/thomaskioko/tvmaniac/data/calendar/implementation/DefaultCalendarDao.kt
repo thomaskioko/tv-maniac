@@ -52,7 +52,7 @@ public class DefaultCalendarDao(
             season_number = entry.seasonNumber.toLong(),
             episode_number = entry.episodeNumber.toLong(),
             episode_title = entry.episodeTitle,
-            air_date = entry.airDate,
+            air_date = if (entry.hasAirTime) entry.airDate else entry.airDate.toStoredDay(),
             show_title = entry.showTitle,
             show_poster_path = entry.showPosterPath,
             network = entry.network,
