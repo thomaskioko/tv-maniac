@@ -62,22 +62,22 @@ public struct PosterCaptionView: View {
             )
 
             ZStack(alignment: .topLeading) {
-                Text(verbatim: " \n ")
+                Text(verbatim: " \n \n ")
                     .hidden()
-                Text(title)
-                    .lineLimit(DimensionConstants.titleLines)
-                    .multilineTextAlignment(.leading)
+                    .padding(.top, theme.spacing.xxSmall)
+                VStack(alignment: .leading, spacing: theme.spacing.xxSmall) {
+                    Text(title)
+                        .foregroundStyle(theme.colors.onSurface)
+                        .lineLimit(DimensionConstants.titleLines)
+                        .multilineTextAlignment(.leading)
+                    caption
+                        .foregroundStyle(theme.colors.onSurfaceVariant.opacity(DimensionConstants.mutedAlpha))
+                        .lineLimit(1)
+                }
             }
             .textStyle(theme.typography.bodySmall)
-            .foregroundStyle(theme.colors.onSurface)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, theme.spacing.xSmall)
-
-            caption
-                .textStyle(theme.typography.bodySmall)
-                .foregroundStyle(theme.colors.onSurfaceVariant.opacity(DimensionConstants.mutedAlpha))
-                .lineLimit(1)
-                .padding(.top, theme.spacing.xxSmall)
         }
         .frame(width: posterWidth, alignment: .leading)
     }
@@ -91,8 +91,6 @@ public struct PosterCaptionView: View {
                 Image(systemName: "star.fill")
                 Text(score.scoreText)
             }
-        } else {
-            Text(" ")
         }
     }
 }

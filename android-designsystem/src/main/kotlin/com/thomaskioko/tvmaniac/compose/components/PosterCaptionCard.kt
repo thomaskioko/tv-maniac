@@ -1,6 +1,8 @@
 package com.thomaskioko.tvmaniac.compose.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -65,16 +67,25 @@ public fun PosterCaptionCard(
             }
         },
         footer = {
-            Text(
-                text = title,
-                modifier = Modifier.padding(top = TvManiacSpacing.xSmall),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                minLines = TITLE_LINES,
-                maxLines = TITLE_LINES,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Caption(text = date ?: scoreText.orEmpty(), hasStar = date == null && scoreText != null)
+            Box {
+                Text(
+                    text = "",
+                    modifier = Modifier.padding(top = TvManiacSpacing.xSmall + TvManiacSpacing.xxSmall),
+                    style = MaterialTheme.typography.bodySmall,
+                    minLines = TITLE_LINES + 1,
+                )
+                Column {
+                    Text(
+                        text = title,
+                        modifier = Modifier.padding(top = TvManiacSpacing.xSmall),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = TITLE_LINES,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    (date ?: scoreText)?.let { Caption(text = it, hasStar = date == null) }
+                }
+            }
         },
     )
 }
