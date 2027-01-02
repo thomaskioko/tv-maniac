@@ -121,6 +121,16 @@ class GenreShowsPresenterTest {
     }
 
     @Test
+    fun `should show the year of a show given it is a number`() = runTest {
+        val storedYears = listOf("2024", null, "--", "TBA")
+        genreRepository.setPagedGenreShows(PagingData.from(storedYears.map { show(id = 1).copy(year = it) }))
+        val presenter = buildPresenter()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        presenter.state.value.items.map { it.year } shouldBe listOf("2024", null, null, null)
+    }
+
+    @Test
     fun `should drop a show from the page given it leaves the genre`() = runTest {
         genreRepository.setPagedGenreShows(PagingData.from(listOf(show(id = 1), show(id = 2))))
         val presenter = buildPresenter()

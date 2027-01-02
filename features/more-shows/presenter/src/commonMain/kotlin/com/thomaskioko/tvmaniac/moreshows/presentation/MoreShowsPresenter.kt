@@ -21,6 +21,8 @@ import com.thomaskioko.tvmaniac.data.popularshows.api.PopularShowsRepository
 import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingShowsRepository
 import com.thomaskioko.tvmaniac.discover.api.TrendingShowsRepository
 import com.thomaskioko.tvmaniac.domain.startwatching.SyncStartWatchingInteractor
+import com.thomaskioko.tvmaniac.i18n.StringResourceKey
+import com.thomaskioko.tvmaniac.i18n.api.Localizer
 import com.thomaskioko.tvmaniac.moreshows.nav.MoreShowsRoute
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
@@ -69,6 +71,7 @@ public class MoreShowsPresenter internal constructor(
     private val startWatchingRepository: StartWatchingRepository,
     private val syncStartWatchingInteractor: SyncStartWatchingInteractor,
     private val errorToStringMapper: ErrorToStringMapper,
+    private val localizer: Localizer,
     private val logger: Logger,
 ) : ComponentContext by componentContext {
 
@@ -144,7 +147,7 @@ public class MoreShowsPresenter internal constructor(
                     .mapToTvShow()
                     .cachedIn(coroutineScope)
 
-            updateState(pagingList = pagingList, title = POPULAR.title)
+            updateState(pagingList = pagingList, title = localizer.getString(StringResourceKey.LabelDiscoverPopular))
         }
     }
 
@@ -156,7 +159,7 @@ public class MoreShowsPresenter internal constructor(
                     .mapToTvShow()
                     .cachedIn(coroutineScope)
 
-            updateState(pagingList = pagingList, title = UPCOMING.title)
+            updateState(pagingList = pagingList, title = localizer.getString(StringResourceKey.LabelDiscoverUpcoming))
         }
     }
 
@@ -168,7 +171,7 @@ public class MoreShowsPresenter internal constructor(
                     .mapToTvShow()
                     .cachedIn(coroutineScope)
 
-            updateState(pagingList = pagingList, title = TRENDING_TODAY.title)
+            updateState(pagingList = pagingList, title = localizer.getString(StringResourceKey.LabelDiscoverTrendingToday))
         }
     }
 
@@ -180,7 +183,7 @@ public class MoreShowsPresenter internal constructor(
                     .mapToTvShow()
                     .cachedIn(coroutineScope)
 
-            updateState(pagingList = pagingList, title = TOP_RATED.title)
+            updateState(pagingList = pagingList, title = localizer.getString(StringResourceKey.LabelDiscoverTopRated))
         }
     }
 
@@ -192,7 +195,7 @@ public class MoreShowsPresenter internal constructor(
                     .observeStartWatching()
                     .map { shows -> PagingData.from(shows.map { it.toTvShow() }) }
 
-            updateState(pagingList = pagingList, title = START_WATCHING.title)
+            updateState(pagingList = pagingList, title = localizer.getString(StringResourceKey.LabelStartWatching))
         }
     }
 
@@ -291,6 +294,7 @@ public class MoreShowsPresenter internal constructor(
                 title = show.title,
                 posterImageUrl = show.posterPath,
                 inLibrary = show.inLibrary,
+                year = show.year?.takeIf { it.toIntOrNull() != null },
             )
         }
     }
@@ -301,6 +305,7 @@ public class MoreShowsPresenter internal constructor(
         title = title,
         posterImageUrl = posterPath,
         inLibrary = inLibrary,
+        year = year?.takeIf { it.toIntOrNull() != null },
     )
 
     private companion object {

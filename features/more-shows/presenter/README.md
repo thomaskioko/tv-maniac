@@ -130,6 +130,7 @@ graph TB
   end
   subgraph :i18n
     direction TB
+    :i18n:api[api]:::multiplatform
     :i18n:generator[generator]:::multiplatform
   end
   subgraph :navigation
@@ -208,8 +209,10 @@ graph TB
   :features:more-shows:presenter --> :domain:start-watching
   :features:more-shows:presenter --> :features:more-shows:nav
   :features:more-shows:presenter -.-> :features:show-details:nav
+  :features:more-shows:presenter --> :i18n:api
   :features:more-shows:presenter --> :navigation:api
   :features:show-details:nav --> :navigation:api
+  :i18n:api --> :i18n:generator
 
 classDef application fill:#CAFFBF,stroke:#000,stroke-width:2px,color:#000;
 classDef multiplatform fill:#FFD6A5,stroke:#000,stroke-width:2px,color:#000;
