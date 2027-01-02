@@ -118,9 +118,9 @@ internal class UpcomingShowsStoreTest : BaseDatabaseTest() {
 
     @Test
     fun `should store only the shows that start in the month given other dates in the response`() = runTest(testDispatcher) {
-        addShowsToDatabase(1L..5L)
+        addShowsToDatabase(1L..6L)
         tmdbSource.setUpcomingShows(
-            showResult(1 to "2027-01-01", 2 to null, 3 to "", 4 to "2026-11-20", 5 to "2027-01-31"),
+            showResult(1 to "2027-01-01", 2 to null, 3 to "", 4 to "2026-12-31", 5 to "2027-01-31", 6 to "2027-02-01"),
         )
 
         val shows = store.fresh(UpcomingShowsKey(UpcomingList.Month("2027-01")))
@@ -143,13 +143,61 @@ internal class UpcomingShowsStoreTest : BaseDatabaseTest() {
         storedShowIds(january) shouldBe listOf(2L)
     }
 
-    private suspend fun storedShowIds(list: UpcomingList): List<Long> =
-        dao.observeUpcomingShows(list = list, page = 1, today = dateTimeProvider.todayAsIsoDate()).first().map { it.showId }
+    @Test
+    fun `should keep the stored shows given Trakt does not answer`() = runTest(testDispatcher) {
+        addShowsToDatabase(1L..2L)
+        tmdbSource.setUpcomingShows(showResult(1 to "2027-01-15"))
+        store.fresh(NEXT_KEY)
+        tmdbSource.setUpcomingShows(showResult(1 to "2027-01-15", 2 to "2027-01-20"))
+        traktSource.setSearchError(
+            tmdbId = 2L,
+            error = ApiResponse.Error.NetworkFailure(kind = ApiResponse.Error.NetworkFailure.Kind.Timeout),
+        )
 
-    private fun showResult(vararg shows: Pair<Int, String?>): ApiResponse<TmdbShowResult> = ApiResponse.Success(
+        store.errorOfFreshRead(NEXT_KEY).toSyncError().shouldBeInstanceOf<SyncError.Retryable.Timeout>()
+
+        storedShowIds(UpcomingList.Next) shouldBe listOf(1L)
+    }
+
+    @Test
+    fun `should store the shows of the next page given Trakt knows no show of the first page`() = runTest(testDispatcher) {
+        addShowsToDatabase(1L..2L)
+        traktSource.setSearchResults(tmdbId = 1L, results = emptyList())
+        tmdbSource.setUpcomingShows(showResult(1 to "2027-01-15", totalPages = 2), page = 1L)
+        tmdbSource.setUpcomingShows(showResult(2 to "2027-01-20", totalPages = 2), page = 2L)
+
+        store.fresh(NEXT_KEY).map { it.showId } shouldBe listOf(2L)
+    }
+
+    @Test
+    fun `should remove a show from a later page and keep the first page given the later page loads again`() = runTest(testDispatcher) {
+        addShowsToDatabase(1L..3L)
+        tmdbSource.setUpcomingShows(showResult(1 to "2027-01-15"), page = 1L)
+        tmdbSource.setUpcomingShows(showResult(2 to "2027-01-20", 3 to "2027-01-21"), page = 2L)
+        store.fresh(NEXT_KEY)
+        store.fresh(NEXT_KEY.copy(page = 2L))
+
+        tmdbSource.setUpcomingShows(showResult(3 to "2027-01-21"), page = 2L)
+        store.fresh(NEXT_KEY.copy(page = 2L))
+
+        storedShowIds(UpcomingList.Next) shouldBe listOf(1L)
+        storedShowIds(UpcomingList.Next, page = 2L) shouldBe listOf(3L)
+    }
+
+    @Test
+    fun `should send no request given the month is over`() = runTest(testDispatcher) {
+        store.fresh(UpcomingShowsKey(UpcomingList.Month("2026-11"))) shouldBe emptyList()
+
+        tmdbSource.upcomingShowsDates() shouldBe emptyList()
+    }
+
+    private suspend fun storedShowIds(list: UpcomingList, page: Long = 1L): List<Long> =
+        dao.observeUpcomingShows(list = list, page = page, today = dateTimeProvider.todayAsIsoDate()).first().map { it.showId }
+
+    private fun showResult(vararg shows: Pair<Int, String?>, totalPages: Int = 1): ApiResponse<TmdbShowResult> = ApiResponse.Success(
         TmdbShowResult(
             page = 1,
-            totalPages = 1,
+            totalPages = totalPages,
             totalResults = shows.size,
             results = shows.mapTo(arrayListOf()) { (id, firstAirDate) ->
                 TmdbShowResponse(

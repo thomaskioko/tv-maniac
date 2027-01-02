@@ -174,7 +174,7 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
     @Test
     fun `stable query should handle empty results`() = runTest {
         // Given - clear all data
-        dao.deleteUpcomingShows(UpcomingList.Next)
+        dao.deleteUpcomingShows(UpcomingList.Next, fromPage = 1)
 
         // When & Then
         dao.observeUpcomingShows(list = UpcomingList.Next, today = TODAY, page = 1).test {
@@ -227,13 +227,13 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
     }
 
     @Test
-    fun `should delete all upcoming shows`() = runTest {
+    fun `should delete the shows of the list`() = runTest {
         dao.observeUpcomingShows(list = UpcomingList.Next, today = TODAY, page = 1).test {
             val initialShows = awaitItem()
             initialShows.size shouldBe 2
 
             // When
-            dao.deleteUpcomingShows(UpcomingList.Next)
+            dao.deleteUpcomingShows(UpcomingList.Next, fromPage = 1)
 
             // Then
             val emptyShows = awaitItem()
@@ -309,7 +309,11 @@ internal class DefaultUpcomingShowsDaoTest : BaseDatabaseTest() {
     fun `should keep the same show in each list given it is stored in two lists`() = runTest {
         insertShow(list = december, showId = showId1, firstAirDate = TODAY)
 
-        dao.deleteUpcomingShows(UpcomingList.Next)
+        listOf(UpcomingList.Next, december).forEach { list ->
+            dao.observeUpcomingShows(list = list, page = 1, today = TODAY).first().any { it.showId == 1L } shouldBe true
+        }
+
+        dao.deleteUpcomingShows(UpcomingList.Next, fromPage = 1)
 
         dao.observeUpcomingShows(list = UpcomingList.Next, page = 1, today = TODAY).first() shouldBe emptyList()
         dao.observeUpcomingShows(list = december, page = 1, today = TODAY).first().map { it.showId } shouldBe listOf(1L)

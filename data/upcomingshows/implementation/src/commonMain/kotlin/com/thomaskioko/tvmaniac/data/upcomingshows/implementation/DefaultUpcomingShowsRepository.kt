@@ -54,7 +54,7 @@ public class DefaultUpcomingShowsRepository(
         pagingSourceFactory = { dao.getPagedUpcomingShows(list = list, today = dateTimeProvider.todayAsIsoDate()) },
     ).flow
 
-    private suspend fun fetchPage(key: UpcomingShowsKey, forceRefresh: Boolean): FetchResult {
+    internal suspend fun fetchPage(key: UpcomingShowsKey, forceRefresh: Boolean): FetchResult {
         return if (forceRefresh || !dao.pageExists(list = key.list, page = key.page) || isExpired(key)) {
             try {
                 FetchResult.Success(endOfPaginationReached = store.fresh(key).isEmpty())

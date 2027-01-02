@@ -16,16 +16,17 @@ final class DiscoverTests: XCTestCase {
         let app = XCUIApplication.launchTvManiac()
         app.awaitScreen(DiscoverTestTags.shared.SCREEN_TEST_TAG)
 
-        for row in [DiscoverRow.trending, .upcoming] {
-            let card = app.element(DiscoverTestTags.shared.showCard(
-                rowKey: row.key,
-                traktId: FixtureData.breakingBadId
-            ))
+        let expectedCards = [
+            (row: DiscoverRow.trending, showId: FixtureData.breakingBadId, label: "Breaking Bad, Score 9.3"),
+            (row: DiscoverRow.upcoming, showId: FixtureData.betterCallSaulId, label: "Better Call Saul, Score 8.9"),
+        ]
+        for expected in expectedCards {
+            let card = app.element(DiscoverTestTags.shared.showCard(rowKey: expected.row.key, traktId: expected.showId))
             XCTAssertTrue(
                 card.waitToAppear(timeout: UITestTimeouts.screen),
-                "The \(row.key) row never showed the show from the saved responses."
+                "The \(expected.row.key) row never showed the show from the saved responses."
             )
-            XCTAssertEqual(card.label, "Breaking Bad, Score 9.3", "The \(row.key) card has the wrong label.")
+            XCTAssertEqual(card.label, expected.label, "The \(expected.row.key) card has the wrong label.")
         }
     }
 

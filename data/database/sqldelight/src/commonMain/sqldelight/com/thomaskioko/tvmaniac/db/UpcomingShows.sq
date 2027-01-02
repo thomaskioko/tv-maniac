@@ -99,6 +99,6 @@ FROM upcoming_shows
 INNER JOIN tvshow ON tvshow.id = upcoming_shows.show_id
 WHERE upcoming_shows.list_key = :list_key AND upcoming_shows.first_air_date >= :today;
 
-deleteByList:
+deleteFromPage:
 DELETE FROM upcoming_shows
-WHERE list_key = :list_key;
+WHERE list_key = :list_key AND page >= :page;

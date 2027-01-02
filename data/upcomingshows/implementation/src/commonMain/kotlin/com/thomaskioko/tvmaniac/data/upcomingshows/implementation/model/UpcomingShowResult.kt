@@ -5,5 +5,5 @@ import com.thomaskioko.tvmaniac.trakt.api.model.TraktShowResponse
 
 internal data class UpcomingShowResult(
     val tmdbShow: TmdbShowResponse,
-    val traktShow: TraktShowResponse?,
+    val traktShow: TraktShowResponse,
 )

@@ -19,6 +19,8 @@ public class FakeTmdbShowsNetworkDataSource(
     private var upcomingShowsResponse: ApiResponse<TmdbShowResult> =
         ApiResponse.Error.HttpError(code = 500, errorBody = null, errorMessage = "FakeTmdbShowsNetworkDataSource: getUpComingShows not configured")
 
+    private val upcomingShowsPages = mutableMapOf<Long, ApiResponse<TmdbShowResult>>()
+
     private val upcomingShowsDates = mutableListOf<ClosedRange<String>>()
 
     public fun upcomingShowsDates(): List<ClosedRange<String>> = upcomingShowsDates.toList()
@@ -29,6 +31,10 @@ public class FakeTmdbShowsNetworkDataSource(
 
     public fun setUpcomingShows(response: ApiResponse<TmdbShowResult>) {
         upcomingShowsResponse = response
+    }
+
+    public fun setUpcomingShows(response: ApiResponse<TmdbShowResult>, page: Long) {
+        upcomingShowsPages[page] = response
     }
 
     public fun setShowAggregateCredits(response: ApiResponse<TmdbAggregateCreditsResponse>) {
@@ -74,7 +80,7 @@ public class FakeTmdbShowsNetworkDataSource(
         sortBy: String,
     ): ApiResponse<TmdbShowResult> {
         upcomingShowsDates.add(firstAirDate..lastAirDate)
-        return upcomingShowsResponse
+        return upcomingShowsPages[page] ?: upcomingShowsResponse
     }
 
     override suspend fun searchShows(query: String): ApiResponse<TmdbShowResult> =

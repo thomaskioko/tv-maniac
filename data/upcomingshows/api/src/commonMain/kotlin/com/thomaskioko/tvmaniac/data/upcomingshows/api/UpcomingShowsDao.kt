@@ -14,5 +14,5 @@ public interface UpcomingShowsDao {
 
     public fun pageExists(list: UpcomingList, page: Long): Boolean
 
-    public fun deleteUpcomingShows(list: UpcomingList)
+    public fun deleteUpcomingShows(list: UpcomingList, fromPage: Long)
 }

@@ -13,14 +13,18 @@ import com.thomaskioko.tvmaniac.trakt.api.model.TraktWatchedProgressResponse
 
 public class FakeTraktShowsRemoteDataSource : TraktShowsRemoteDataSource {
     private val relatedShows = mutableMapOf<Long, List<TraktShowResponse>>()
-    private val searchResults = mutableMapOf<Long, List<TraktSearchResult>>()
+    private val searchResults = mutableMapOf<Long, ApiResponse<List<TraktSearchResult>>>()
 
     public fun setRelatedShows(traktId: Long, shows: List<TraktShowResponse>) {
         relatedShows[traktId] = shows
     }
 
     public fun setSearchResults(tmdbId: Long, results: List<TraktSearchResult>) {
-        searchResults[tmdbId] = results
+        searchResults[tmdbId] = ApiResponse.Success(results)
+    }
+
+    public fun setSearchError(tmdbId: Long, error: ApiResponse.Error<Nothing>) {
+        searchResults[tmdbId] = error
     }
 
     override suspend fun getRelatedShows(showId: Long, page: Int, limit: Int): ApiResponse<List<TraktShowResponse>> =
@@ -43,7 +47,7 @@ public class FakeTraktShowsRemoteDataSource : TraktShowsRemoteDataSource {
     ): ApiResponse<List<TraktShowsResponse>> = notConfigured()
     override suspend fun getShowDetails(showId: Long): ApiResponse<TraktShowResponse> = notConfigured()
     override suspend fun getShowByTmdbId(tmdbId: Long): ApiResponse<List<TraktSearchResult>> =
-        ApiResponse.Success(searchResults[tmdbId] ?: error("No search results set for TMDB id $tmdbId"))
+        searchResults[tmdbId] ?: error("No search results set for TMDB id $tmdbId")
 
     override suspend fun searchShows(query: String, page: Int, limit: Int): ApiResponse<List<TraktSearchResult>> = notConfigured()
     override suspend fun getShowPeople(showId: Long): ApiResponse<TraktShowPeopleResponse> = notConfigured()

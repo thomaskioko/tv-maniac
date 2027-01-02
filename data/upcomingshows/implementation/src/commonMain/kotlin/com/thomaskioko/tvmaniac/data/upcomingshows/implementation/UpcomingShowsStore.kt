@@ -3,7 +3,6 @@ package com.thomaskioko.tvmaniac.data.upcomingshows.implementation
 import com.thomaskioko.tvmaniac.core.base.model.AppCoroutineDispatchers
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.storeBuilder
 import com.thomaskioko.tvmaniac.core.networkutil.api.extensions.usingDispatchers
-import com.thomaskioko.tvmaniac.core.networkutil.api.model.ApiResponse
 import com.thomaskioko.tvmaniac.core.networkutil.api.model.getOrThrow
 import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingShowsDao
 import com.thomaskioko.tvmaniac.data.upcomingshows.implementation.model.UpcomingShowResult
@@ -19,6 +18,7 @@ import com.thomaskioko.tvmaniac.shows.api.TvShowsDao
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
 import com.thomaskioko.tvmaniac.shows.api.traktGenreName
 import com.thomaskioko.tvmaniac.tmdb.api.TmdbShowsNetworkDataSource
+import com.thomaskioko.tvmaniac.tmdb.api.model.TmdbShowResponse
 import com.thomaskioko.tvmaniac.trakt.api.TraktShowsRemoteDataSource
 import com.thomaskioko.tvmaniac.util.api.DateTimeProvider
 import com.thomaskioko.tvmaniac.util.api.FormatterUtil
@@ -46,33 +46,22 @@ public class UpcomingShowsStore(
 ) : Store<UpcomingShowsKey, List<ShowEntity>> by storeBuilder(
     fetcher = Fetcher.of { key: UpcomingShowsKey ->
         val dates = key.list.dates(today = dateTimeProvider.todayAsIsoDate())
-        coroutineScope {
+        if (dates.isEmpty()) return@of emptyList()
+
+        var page = key.page
+        var shows: List<UpcomingShowResult>
+        do {
             val tmdbResult = tmdbRemoteDataSource.getUpComingShows(
-                page = key.page,
+                page = page,
                 firstAirDate = dates.start,
                 lastAirDate = dates.endInclusive,
             ).getOrThrow()
-
-            tmdbResult.results
+            shows = tmdbResult.results
                 .filter { show -> show.firstAirDate?.let { it in dates } == true }
-                .map { tmdbShow ->
-                    async {
-                        val traktResult = runCatching {
-                            traktRemoteDataSource.getShowByTmdbId(tmdbShow.id.toLong())
-                        }
-                        val traktShow = traktResult.getOrNull()?.let {
-                            (it as? ApiResponse.Success)?.body?.firstOrNull { result ->
-                                result.type == "show"
-                            }?.show
-                        }
-                        UpcomingShowResult(
-                            tmdbShow = tmdbShow,
-                            traktShow = traktShow,
-                        )
-                    }
-                }
-                .awaitAll()
-        }
+                .withTraktShows(traktRemoteDataSource)
+            page++
+        } while (shows.isEmpty() && page <= tmdbResult.totalPages)
+        shows
     },
     sourceOfTruth = SourceOfTruth.of<UpcomingShowsKey, List<UpcomingShowResult>, List<ShowEntity>>(
         reader = { key ->
@@ -81,17 +70,14 @@ public class UpcomingShowsStore(
         writer = { key: UpcomingShowsKey, response ->
             withContext(dispatchers.databaseWrite) {
                 databaseTransactionRunner {
-                    if (key.page == 1L) {
-                        upcomingShowsDao.deleteUpcomingShows(key.list)
-                    }
+                    upcomingShowsDao.deleteUpcomingShows(list = key.list, fromPage = key.page)
                     requestManagerRepository.upsert(
                         entityId = upcomingShowsRequestId(list = key.list, page = key.page),
                         requestType = UPCOMING_SHOWS.name,
                     )
 
                     response.forEachIndexed { index, result ->
-                        val traktShow = result.traktShow ?: return@forEachIndexed
-                        val showId = traktShow.ids.trakt
+                        val showId = result.traktShow.ids.trakt
                         val firstAirDate = result.tmdbShow.firstAirDate ?: return@forEachIndexed
                         val tmdbId = result.tmdbShow.id.toLong()
 
@@ -122,6 +108,20 @@ public class UpcomingShowsStore(
     ),
 ).build()
 
+private suspend fun List<TmdbShowResponse>.withTraktShows(
+    traktRemoteDataSource: TraktShowsRemoteDataSource,
+): List<UpcomingShowResult> = coroutineScope {
+    map { tmdbShow ->
+        async {
+            traktRemoteDataSource.getShowByTmdbId(tmdbShow.id.toLong())
+                .getOrThrow()
+                .firstOrNull { it.type == "show" }
+                ?.show
+                ?.let { traktShow -> UpcomingShowResult(tmdbShow = tmdbShow, traktShow = traktShow) }
+        }
+    }.awaitAll().filterNotNull()
+}
+
 private fun UpcomingShowResult.toTvshow(
     showId: Long,
     tmdbId: Long,
@@ -130,21 +130,21 @@ private fun UpcomingShowResult.toTvshow(
 ): ShowToPersist {
     val tmdb = tmdbShow
     val trakt = traktShow
-    val dateString = tmdb.firstAirDate ?: trakt?.firstAirDate
+    val dateString = tmdb.firstAirDate ?: trakt.firstAirDate
     return ShowToPersist(
         showId = Id(showId),
         tmdbId = Id(tmdbId),
         name = tmdb.name,
         overview = tmdb.overview,
-        language = tmdb.originalLanguage ?: trakt?.language,
+        language = tmdb.originalLanguage ?: trakt.language,
         year = dateString?.let { dateTimeProvider.extractYear(it) },
         ratings = tmdb.voteAverage,
         voteCount = tmdb.voteCount.toLong(),
         posterPath = tmdb.posterPath?.let { formatterUtil.formatTmdbPosterPath(it) },
         backdropPath = tmdb.backdropPath?.let { formatterUtil.formatTmdbPosterPath(it) },
-        status = trakt?.status,
-        genres = trakt?.genres?.map(::traktGenreName),
-        episodeNumbers = trakt?.airedEpisodes?.toString(),
+        status = trakt.status,
+        genres = trakt.genres?.map(::traktGenreName),
+        episodeNumbers = trakt.airedEpisodes?.toString(),
         seasonNumbers = null,
     )
 }

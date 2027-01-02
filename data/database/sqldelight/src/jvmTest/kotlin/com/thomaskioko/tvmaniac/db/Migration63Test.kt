@@ -22,9 +22,7 @@ class Migration63Test {
                     "VALUES ('NEXT', 1, 100, 1, '2027-01-15'), ('2027-01', 1, 100, 1, '2027-01-15')",
             )
             driver.singleValue("SELECT group_concat(list_key) FROM upcoming_shows WHERE show_id = 1") shouldBe "2027-01,NEXT"
-            driver.singleValue(
-                "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = 'index_upcoming_shows_tmdb_id'",
-            ) shouldBe "1"
+            driver.singleValue("SELECT group_concat(name) FROM pragma_index_info('index_upcoming_shows_tmdb_id')") shouldBe "tmdb_id"
         }
     }
 

@@ -92,7 +92,7 @@ public class DefaultUpcomingShowsDao(
     override fun pageExists(list: UpcomingList, page: Long): Boolean =
         upcomingShowsQueries.pageExists(list_key = list.key, page = Id(page)).executeAsOne()
 
-    override fun deleteUpcomingShows(list: UpcomingList) {
-        upcomingShowsQueries.transaction { upcomingShowsQueries.deleteByList(list.key) }
+    override fun deleteUpcomingShows(list: UpcomingList, fromPage: Long) {
+        upcomingShowsQueries.transaction { upcomingShowsQueries.deleteFromPage(list_key = list.key, page = Id(fromPage)) }
     }
 }
