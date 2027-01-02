@@ -11,6 +11,8 @@ import com.thomaskioko.tvmaniac.core.view.ErrorToStringMapper
 import com.thomaskioko.tvmaniac.data.popularshows.testing.FakePopularShowsRepository
 import com.thomaskioko.tvmaniac.data.topratedshows.testing.FakeTopRatedShowsRepository
 import com.thomaskioko.tvmaniac.data.trendingshows.testing.FakeTrendingShowsRepository
+import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingList
+import com.thomaskioko.tvmaniac.data.upcomingshows.testing.FakeUpcomingShowsRepository
 import com.thomaskioko.tvmaniac.domain.discover.FetchSectionRowInteractor
 import com.thomaskioko.tvmaniac.domain.discover.ObserveSectionRowsInteractor
 import com.thomaskioko.tvmaniac.domain.genre.FetchGenresInteractor
@@ -23,16 +25,20 @@ import com.thomaskioko.tvmaniac.genreshows.nav.model.GenreShowsParam
 import com.thomaskioko.tvmaniac.i18n.testing.FakeLocalizer
 import com.thomaskioko.tvmaniac.i18n.testing.util.BaseLocalizerTest
 import com.thomaskioko.tvmaniac.moreshows.nav.MoreShowsRoute
+import com.thomaskioko.tvmaniac.moreshows.nav.UpcomingMonthRoute
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.navigation.testing.NoOpNavigator
 import com.thomaskioko.tvmaniac.navigation.testing.TestNavigator
 import com.thomaskioko.tvmaniac.navigation.testing.test
 import com.thomaskioko.tvmaniac.sectionbrowse.nav.model.BrowseSection
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.model.SectionBrowseLabels
+import com.thomaskioko.tvmaniac.sectionbrowse.presenter.model.SectionIcon
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
 import com.thomaskioko.tvmaniac.shows.api.model.Category
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
+import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
+import com.thomaskioko.tvmaniac.util.testing.FakeFormatterUtil
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +68,8 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
     private val trendingRepository = FakeTrendingShowsRepository()
     private val popularRepository = FakePopularShowsRepository()
     private val topRatedRepository = FakeTopRatedShowsRepository()
+    private val upcomingRepository = FakeUpcomingShowsRepository()
+    private val dateTimeProvider = FakeDateTimeProvider()
 
     @BeforeTest
     fun before() {
@@ -500,6 +508,95 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
         }
     }
 
+    @Test
+    fun `should show the months with a year only for the next year and dates in place of scores given Coming Soon opens in December`() =
+        runTest(testDispatcher) {
+            val presenter = buildComingSoonPresenter()
+
+            presenter.state.test {
+                advanceUntilIdle()
+                val state = expectMostRecentItem()
+
+                state.title shouldBe "Coming Soon"
+                state.subtitle shouldBe "By month"
+                state.icon shouldBe SectionIcon.MONTH
+                state.isLoadingRows shouldBe false
+                state.headerImageUrl shouldBe "/backdrop-1.jpg"
+                state.rows.map { it.id } shouldBe MONTHS.map { "month:$it" }
+                state.rows.take(2).map { it.title } shouldBe listOf("2026-12-01T00:00:00Z MMMM en", "2027-01-01T00:00:00Z yMMMM en")
+                val show = state.rows.first().shows.single()
+                show.date shouldBe "2026-12-28T00:00:00Z MMMd en"
+                show.score shouldBe null
+                upcomingRepository.fetchedLists() shouldBe MONTHS.take(2).map { UpcomingList.Month(it) }
+                genreRepository.fetchedGenreSlugs() shouldBe emptyList()
+            }
+        }
+
+    @Test
+    fun `should request each month once given all months become visible with nothing stored`() = runTest(testDispatcher) {
+        val presenter = buildComingSoonPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            MONTHS.forEach { month ->
+                presenter.dispatch(VisibleRowsChanged(listOf("month:$month")))
+                advanceUntilIdle()
+            }
+
+            upcomingRepository.fetchedLists() shouldBe MONTHS.map { UpcomingList.Month(it) }
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should remove a month given it has no shows after its load`() = runTest(testDispatcher) {
+        val presenter = buildComingSoonPresenter()
+        upcomingRepository.setUpcomingShowsOnFetch(emptyList(), UpcomingList.Month("2027-01"))
+
+        presenter.state.test {
+            advanceUntilIdle()
+            expectMostRecentItem().rows.map { it.id } shouldBe MONTHS.minus("2027-01").map { "month:$it" }
+        }
+    }
+
+    @Test
+    fun `should load only the failed month again given a retry of the page`() = runTest(testDispatcher) {
+        val failed = UpcomingList.Month("2027-01")
+        upcomingRepository.setFetchError(IllegalStateException("boom"), failed)
+        val presenter = buildComingSoonPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            expectMostRecentItem().rows[1].error shouldBe "mapped:boom"
+
+            presenter.dispatch(RetrySection)
+            advanceUntilIdle()
+
+            upcomingRepository.fetchedLists().count { it == failed } shouldBe 2
+            upcomingRepository.fetchedLists().size shouldBe 3
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `should open the list of the month given See All is tapped`() = runTest(testDispatcher) {
+        val navigator = TestNavigator()
+        val presenter = buildComingSoonPresenter(navigator)
+
+        navigator.test {
+            presenter.dispatch(RowSeeAllClicked("month:2027-01"))
+            awaitNavigateTo(UpcomingMonthRoute("2027-01"))
+        }
+    }
+
+    private fun buildComingSoonPresenter(navigator: Navigator = NoOpNavigator()): SectionBrowsePresenter {
+        dateTimeProvider.setFakeToday(year = 2026, month = 12, day = 29)
+        MONTHS.forEach { month ->
+            upcomingRepository.setUpcomingShowsOnFetch(listOf(show(id = 1L).copy(firstAirDate = "$month-28")), UpcomingList.Month(month))
+        }
+        return buildPresenter(navigator = navigator, section = BrowseSection.COMING_SOON)
+    }
+
     private fun buildPresenter(
         navigator: Navigator = NoOpNavigator(),
         section: BrowseSection = BrowseSection.TRENDING,
@@ -512,17 +609,22 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
                 trendingShowsRepository = trendingRepository,
                 popularShowsRepository = popularRepository,
                 topRatedShowsRepository = topRatedRepository,
+                upcomingShowsRepository = upcomingRepository,
                 genreRepository = genreRepository,
+                dateTimeProvider = dateTimeProvider,
             ),
             fetchSectionRowInteractor = FetchSectionRowInteractor(
                 trendingShowsRepository = trendingRepository,
                 popularShowsRepository = popularRepository,
                 topRatedShowsRepository = topRatedRepository,
+                upcomingShowsRepository = upcomingRepository,
                 genreRepository = genreRepository,
                 dispatchers = dispatchers,
             ),
             fetchGenresInteractor = FetchGenresInteractor(repository = genreRepository, dispatchers = dispatchers),
             localizer = FakeLocalizer(),
+            formatterUtil = FakeFormatterUtil(),
+            dateTimeProvider = dateTimeProvider,
             errorToStringMapper = ErrorToStringMapper { throwable, _ -> "mapped:${throwable.message}" },
             logger = FakeLogger(),
         )
@@ -539,6 +641,7 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
     )
 
     private companion object {
+        private val MONTHS = listOf("2026-12", "2027-01", "2027-02", "2027-03", "2027-04")
         private val GENRES = listOf(
             TraktGenreEntity(slug = "action", name = "Action"),
             TraktGenreEntity(slug = "comedy", name = "Comedy"),

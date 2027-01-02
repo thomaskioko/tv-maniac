@@ -16,6 +16,7 @@ import com.thomaskioko.tvmaniac.genreshows.nav.GenreShowsRoute
 import com.thomaskioko.tvmaniac.genreshows.nav.model.GenreShowsListType
 import com.thomaskioko.tvmaniac.genreshows.nav.model.GenreShowsParam
 import com.thomaskioko.tvmaniac.moreshows.nav.MoreShowsRoute
+import com.thomaskioko.tvmaniac.moreshows.nav.UpcomingMonthRoute
 import com.thomaskioko.tvmaniac.myshows.nav.MyShowsRoot
 import com.thomaskioko.tvmaniac.navigation.NavRoot
 import com.thomaskioko.tvmaniac.navigation.NavRoute
@@ -51,6 +52,7 @@ internal class NavigationRouteTest : BaseAppFlowTest() {
                 param = SeasonDetailsUiParam(showId = 1L, seasonId = 1L, seasonNumber = 1L),
             ),
             MoreShowsRoute(categoryId = 1L),
+            UpcomingMonthRoute(isoMonth = "2027-01"),
             SectionBrowseRoute(section = BrowseSection.TRENDING),
             GenreShowsRoute(GenreShowsParam(slug = "drama", name = "Drama", category = GenreShowsListType.POPULAR)),
             EpisodeSheetRoute(EpisodeSheetParam(episodeId = 1L)),
@@ -101,6 +103,7 @@ internal class NavigationRouteTest : BaseAppFlowTest() {
             ShowDetailsRoute::class,
             SeasonDetailsRoute::class,
             MoreShowsRoute::class,
+            UpcomingMonthRoute::class,
             SectionBrowseRoute::class,
             GenreShowsRoute::class,
             EpisodeSheetRoute::class,

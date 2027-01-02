@@ -12,6 +12,7 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
+                api(projects.core.util.api)
                 api(projects.data.featuredshows.api)
                 api(projects.data.genre.api)
                 api(projects.data.popularshows.api)
@@ -25,6 +26,7 @@ kotlin {
 
         commonTest {
             dependencies {
+                implementation(projects.core.util.testing)
                 implementation(projects.data.featuredshows.testing)
                 implementation(projects.data.genre.testing)
                 implementation(projects.data.popularshows.testing)

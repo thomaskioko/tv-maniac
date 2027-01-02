@@ -213,6 +213,7 @@ graph TB
   :features:more-shows:nav --> :navigation:api
   :features:more-shows:presenter --> :core:base
   :features:more-shows:presenter --> :core:logger:api
+  :features:more-shows:presenter --> :core:util:api
   :features:more-shows:presenter --> :data:popularshows:api
   :features:more-shows:presenter --> :data:start-watching:api
   :features:more-shows:presenter --> :data:topratedshows:api

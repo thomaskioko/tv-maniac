@@ -4,6 +4,8 @@ import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.data.popularshows.testing.FakePopularShowsRepository
 import com.thomaskioko.tvmaniac.data.topratedshows.testing.FakeTopRatedShowsRepository
 import com.thomaskioko.tvmaniac.data.trendingshows.testing.FakeTrendingShowsRepository
+import com.thomaskioko.tvmaniac.data.upcomingshows.api.UpcomingList
+import com.thomaskioko.tvmaniac.data.upcomingshows.testing.FakeUpcomingShowsRepository
 import com.thomaskioko.tvmaniac.domain.discover.model.SectionKind
 import com.thomaskioko.tvmaniac.domain.discover.model.SectionRow
 import com.thomaskioko.tvmaniac.domain.discover.model.SectionRowKey
@@ -11,6 +13,7 @@ import com.thomaskioko.tvmaniac.genre.FakeGenreRepository
 import com.thomaskioko.tvmaniac.genre.model.GenreShowCategory
 import com.thomaskioko.tvmaniac.genre.model.TraktGenreEntity
 import com.thomaskioko.tvmaniac.shows.api.model.ShowEntity
+import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -22,12 +25,16 @@ internal class ObserveSectionRowsInteractorTest {
     private val trendingRepository = FakeTrendingShowsRepository()
     private val popularRepository = FakePopularShowsRepository()
     private val topRatedRepository = FakeTopRatedShowsRepository()
+    private val upcomingRepository = FakeUpcomingShowsRepository()
     private val genreRepository = FakeGenreRepository()
+    private val dateTimeProvider = FakeDateTimeProvider()
     private val interactor = ObserveSectionRowsInteractor(
         trendingShowsRepository = trendingRepository,
         popularShowsRepository = popularRepository,
         topRatedShowsRepository = topRatedRepository,
+        upcomingShowsRepository = upcomingRepository,
         genreRepository = genreRepository,
+        dateTimeProvider = dateTimeProvider,
     )
 
     @Test
@@ -66,6 +73,21 @@ internal class ObserveSectionRowsInteractorTest {
         popularRepository.setPopularShows(listOf(show(4L)))
 
         rowsOf(SectionKind.POPULAR) shouldBe listOf(SectionRow(key = SectionRowKey.All, shows = listOf(show(4L))))
+    }
+
+    @Test
+    fun `should give five months that go into the next year given a day in November`() = runTest {
+        dateTimeProvider.setFakeToday(year = 2026, month = 11, day = 30)
+        upcomingRepository.setUpcomingShows(listOf(show(1L)), UpcomingList.Month("2026-11"))
+        upcomingRepository.setUpcomingShows(listOf(show(2L)), UpcomingList.Month("2027-03"))
+
+        rowsOf(SectionKind.COMING_SOON) shouldBe listOf(
+            SectionRow(key = SectionRowKey.Month("2026-11"), shows = listOf(show(1L))),
+            SectionRow(key = SectionRowKey.Month("2026-12"), shows = emptyList()),
+            SectionRow(key = SectionRowKey.Month("2027-01"), shows = emptyList()),
+            SectionRow(key = SectionRowKey.Month("2027-02"), shows = emptyList()),
+            SectionRow(key = SectionRowKey.Month("2027-03"), shows = listOf(show(2L))),
+        )
     }
 
     private suspend fun TestScope.rowsOf(kind: SectionKind): List<SectionRow> {

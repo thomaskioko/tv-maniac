@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.TheaterComedy
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -96,6 +97,7 @@ internal fun SectionBrowseHeader(
 private val SectionIcon.imageVector: ImageVector
     get() = when (this) {
         SectionIcon.GENRE -> Icons.Outlined.TheaterComedy
+        SectionIcon.MONTH -> Icons.Outlined.CalendarMonth
     }
 
 @ThemePreviews

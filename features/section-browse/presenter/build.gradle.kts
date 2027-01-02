@@ -14,6 +14,7 @@ kotlin {
         commonMain {
             dependencies {
                 api(projects.core.logger.api)
+                api(projects.core.util.api)
                 api(projects.core.view)
                 api(projects.domain.discover)
                 api(projects.domain.genre)
@@ -33,10 +34,13 @@ kotlin {
         commonTest {
             dependencies {
                 implementation(projects.core.logger.testing)
+                implementation(projects.core.util.testing)
                 implementation(projects.data.genre.testing)
                 implementation(projects.data.popularshows.testing)
                 implementation(projects.data.topratedshows.testing)
                 implementation(projects.data.trendingshows.testing)
+                implementation(projects.data.upcomingshows.api)
+                implementation(projects.data.upcomingshows.testing)
                 implementation(projects.i18n.generator)
                 implementation(projects.i18n.testing)
             }

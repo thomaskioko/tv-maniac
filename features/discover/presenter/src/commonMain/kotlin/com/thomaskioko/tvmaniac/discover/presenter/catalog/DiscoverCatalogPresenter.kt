@@ -29,15 +29,14 @@ import com.thomaskioko.tvmaniac.domain.discover.ObserveUpcomingShowsInteractor
 import com.thomaskioko.tvmaniac.domain.genre.GenreShowsInteractor
 import com.thomaskioko.tvmaniac.i18n.StringResourceKey
 import com.thomaskioko.tvmaniac.i18n.api.Localizer
-import com.thomaskioko.tvmaniac.moreshows.nav.MoreShowsRoute
 import com.thomaskioko.tvmaniac.navigation.Navigator
 import com.thomaskioko.tvmaniac.sectionbrowse.nav.SectionBrowseRoute
 import com.thomaskioko.tvmaniac.sectionbrowse.nav.model.BrowseSection
 import com.thomaskioko.tvmaniac.showdetails.nav.ShowDetailsRoute
 import com.thomaskioko.tvmaniac.showdetails.nav.model.ShowDetailsParam
-import com.thomaskioko.tvmaniac.shows.api.model.Category
 import com.thomaskioko.tvmaniac.topratedshows.data.api.TopRatedShowsInteractor
 import com.thomaskioko.tvmaniac.util.api.FormatterUtil
+import com.thomaskioko.tvmaniac.util.api.formatDay
 import dev.zacsweers.metro.Inject
 import io.github.thomaskioko.codegen.annotations.ChildPresenter
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,11 +48,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
-
-private const val START_DATE_SKELETON = "MMMd"
 
 @ChildPresenter(scope = DiscoverChildScope::class, parentScope = DiscoverRoot::class)
 @Inject
@@ -137,7 +131,7 @@ public class DiscoverCatalogPresenter internal constructor(
         when (action) {
             is CatalogShowClicked -> navigator.navigateTo(ShowDetailsRoute(ShowDetailsParam(showId = action.showId)))
             TrendingMoreClicked -> navigator.navigateTo(SectionBrowseRoute(BrowseSection.TRENDING))
-            UpcomingMoreClicked -> navigator.navigateTo(MoreShowsRoute(Category.UPCOMING.id))
+            UpcomingMoreClicked -> navigator.navigateTo(SectionBrowseRoute(BrowseSection.COMING_SOON))
             PopularMoreClicked -> navigator.navigateTo(SectionBrowseRoute(BrowseSection.POPULAR))
             TopRatedMoreClicked -> navigator.navigateTo(SectionBrowseRoute(BrowseSection.TOP_RATED))
         }
@@ -151,13 +145,10 @@ public class DiscoverCatalogPresenter internal constructor(
         latestLoadMessages.value.clearMessagesLike(id, shown)
     }
 
-    private fun formatStartDate(isoDate: String): String? = LocalDate.Formats.ISO.parseOrNull(isoDate)?.let { date ->
-        formatterUtil.formatLocalizedDate(
-            epochMillis = date.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
-            skeleton = START_DATE_SKELETON,
-            languageTag = localizer.getString(StringResourceKey.LanguageTag),
-        )
-    }
+    private fun formatStartDate(isoDate: String): String? = formatterUtil.formatDay(
+        isoDate = isoDate,
+        languageTag = localizer.getString(StringResourceKey.LanguageTag),
+    )
 
     private fun observeAuthState() {
         coroutineScope.launch {

@@ -96,6 +96,31 @@ class MoreShowsScreenTest {
     }
 
     @Test
+    fun upcomingMonthLoadedState() {
+        composeTestRule.captureMultiDevice("UpcomingMonthLoadedState") {
+            TvManiacBackground {
+                MoreShowsScreen(
+                    state = MoreShowsState(
+                        categoryTitle = "January 2027",
+                        pagingDataFlow = flowOf(
+                            PagingData.from(
+                                listOf(
+                                    TvShow(showId = 1, title = "Lanterns", inLibrary = true, date = "Jan 15"),
+                                    TvShow(showId = 2, title = "The Night Manager", date = "Jan 18"),
+                                ),
+                            ),
+                        ),
+                    ),
+                    onAction = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag(MoreShowsTestTags.showCard(1))
+            .assertContentDescriptionEquals("Lanterns, Starts Jan 15, In your library")
+    }
+
+    @Test
     fun moreShowsEmptyState() {
         composeTestRule.captureMultiDevice("MoreShowsEmptyState") {
             TvManiacBackground {

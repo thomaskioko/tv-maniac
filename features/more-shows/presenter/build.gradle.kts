@@ -13,6 +13,7 @@ kotlin {
         commonMain {
             dependencies {
                 api(projects.core.logger.api)
+                api(projects.core.util.api)
                 api(projects.data.popularshows.api)
                 api(projects.data.startWatching.api)
                 api(projects.data.topratedshows.api)
@@ -31,6 +32,7 @@ kotlin {
         commonTest {
             dependencies {
                 implementation(projects.core.logger.testing)
+                implementation(projects.core.util.testing)
                 implementation(projects.data.episode.testing)
                 implementation(projects.data.popularshows.testing)
                 implementation(projects.data.seasondetails.testing)

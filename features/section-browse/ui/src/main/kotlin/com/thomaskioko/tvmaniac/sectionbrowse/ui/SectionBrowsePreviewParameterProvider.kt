@@ -3,6 +3,7 @@ package com.thomaskioko.tvmaniac.sectionbrowse.ui
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.SectionBrowseState
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.model.SectionBrowseLabels
+import com.thomaskioko.tvmaniac.sectionbrowse.presenter.model.SectionIcon
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.model.SectionRowModel
 import com.thomaskioko.tvmaniac.sectionbrowse.presenter.model.SectionShowModel
 import kotlinx.collections.immutable.persistentListOf
@@ -56,6 +57,31 @@ internal val sectionBrowseGenresErrorState = sectionBrowseContentState.copy(
 
 internal val sectionBrowseEmptyState = sectionBrowseContentState.copy(rows = persistentListOf())
 
+private val comingSoonShows = listOf("Lanterns" to "Jan 15", "The Night Manager" to "Jan 18", "Andor" to "Jan 20", "Severance" to "Jan 31")
+    .mapIndexed { index, (title, date) ->
+        SectionShowModel(showId = index + 1L, title = title, posterUrl = null, inLibrary = index == 1, date = date)
+    }
+    .toImmutableList()
+
+internal val sectionBrowseMonthsState = sectionBrowseContentState.copy(
+    title = "Coming Soon",
+    subtitle = "By month",
+    icon = SectionIcon.MONTH,
+    rows = listOf("month:2026-12" to "December", "month:2027-01" to "January 2027", "month:2027-02" to "February 2027")
+        .map { (id, title) -> SectionRowModel(id = id, title = title, shows = comingSoonShows) }
+        .toImmutableList(),
+)
+
+internal val sectionBrowseMonthsLoadingState = sectionBrowseMonthsState.copy(
+    rows = sectionBrowseMonthsState.rows.map { it.copy(shows = persistentListOf(), isLoading = true) }.toImmutableList(),
+)
+
+internal val sectionBrowseMonthErrorState = sectionBrowseMonthsState.copy(
+    rows = sectionBrowseMonthsState.rows.mapIndexed { index, row ->
+        if (index == 0) row.copy(shows = persistentListOf(), error = ERROR) else row
+    }.toImmutableList(),
+)
+
 internal class SectionBrowsePreviewParameterProvider : PreviewParameterProvider<SectionBrowseState> {
     override val values: Sequence<SectionBrowseState> = sequenceOf(
         sectionBrowseContentState,
@@ -63,5 +89,6 @@ internal class SectionBrowsePreviewParameterProvider : PreviewParameterProvider<
         sectionBrowseRowErrorState,
         sectionBrowsePageErrorState,
         sectionBrowseEmptyState,
+        sectionBrowseMonthsState,
     )
 }

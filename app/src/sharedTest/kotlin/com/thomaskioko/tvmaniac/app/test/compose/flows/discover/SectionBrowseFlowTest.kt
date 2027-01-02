@@ -2,10 +2,14 @@ package com.thomaskioko.tvmaniac.app.test.compose.flows.discover
 
 import com.thomaskioko.tvmaniac.app.test.BaseAppFlowTest
 import org.junit.Test
+import java.time.YearMonth
+import java.time.format.TextStyle
+import java.util.Locale
 
 internal class SectionBrowseFlowTest : BaseAppFlowTest() {
 
     private val breakingBadTmdbId = 1396L
+    private val betterCallSaulTmdbId = 60059L
 
     @Test
     fun givenTrending_whenGenreIsOpened_thenReturnsToDiscover() = runAppFlowTest {
@@ -22,6 +26,35 @@ internal class SectionBrowseFlowTest : BaseAppFlowTest() {
             .assertGenreShowsScreenDisplayed()
             .assertTitleDisplayed("Drama")
             .assertShowDisplayed(showId = breakingBadTmdbId, text = "Breaking Bad, 2008")
+            .pressBack()
+
+        sectionBrowseRobot
+            .assertSectionPageDisplayed()
+            .clickBackButton()
+
+        discoverRobot.assertDiscoverScreenDisplayed()
+    }
+
+    @Test
+    fun givenComingSoon_whenMonthIsOpened_thenReturnsToDiscover() = runAppFlowTest {
+        val thisMonth = YearMonth.parse(graph.dateTimeProvider.todayAsIsoDate().substringBeforeLast('-'))
+        val nextMonth = thisMonth.plusMonths(1)
+        val rowId = "month:$nextMonth"
+
+        discoverRobot
+            .assertDiscoverScreenDisplayed()
+            .clickUpcomingMore()
+            .assertSectionPageDisplayed()
+            .assertTitleDisplayed("Coming Soon")
+            .assertTitleDisplayed("By month")
+            .assertShowDisplayed("month:$thisMonth", betterCallSaulTmdbId)
+            .clickChip(rowId)
+            .assertChipSelected(rowId)
+            .assertShowDisplayed(rowId, betterCallSaulTmdbId)
+            .clickMonthSeeAll(rowId)
+            .assertMoreShowsScreenDisplayed()
+            .assertTitleDisplayed(nextMonth.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH))
+            .assertShowCardDisplayed(betterCallSaulTmdbId)
             .pressBack()
 
         sectionBrowseRobot

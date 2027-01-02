@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.persistentListOf
 
 public enum class SectionIcon {
     GENRE,
+    MONTH,
 }
 
 public data class SectionRowModel(
@@ -21,6 +22,7 @@ public data class SectionShowModel(
     val posterUrl: String?,
     val inLibrary: Boolean,
     val score: Double? = null,
+    val date: String? = null,
 )
 
 public data class SectionBrowseLabels(

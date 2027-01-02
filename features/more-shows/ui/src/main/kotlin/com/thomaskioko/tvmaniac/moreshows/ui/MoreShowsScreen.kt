@@ -52,6 +52,7 @@ import com.thomaskioko.tvmaniac.moreshows.presentation.MoreShowsPresenter
 import com.thomaskioko.tvmaniac.moreshows.presentation.MoreShowsState
 import com.thomaskioko.tvmaniac.moreshows.presentation.RefreshMoreShows
 import com.thomaskioko.tvmaniac.moreshows.presentation.TvShow
+import com.thomaskioko.tvmaniac.moreshows.presentation.UpcomingMonthPresenter
 import com.thomaskioko.tvmaniac.testtags.moreshows.MoreShowsTestTags
 import io.github.thomaskioko.codegen.annotations.ScreenUi
 
@@ -59,6 +60,21 @@ import io.github.thomaskioko.codegen.annotations.ScreenUi
 @Composable
 public fun MoreShowsScreen(
     presenter: MoreShowsPresenter,
+    modifier: Modifier = Modifier,
+) {
+    val state by presenter.state.collectAsState()
+
+    MoreShowsScreen(
+        modifier = modifier,
+        state = state,
+        onAction = presenter::dispatch,
+    )
+}
+
+@ScreenUi(presenter = UpcomingMonthPresenter::class, parentScope = ActivityScope::class)
+@Composable
+public fun UpcomingMonthScreen(
+    presenter: UpcomingMonthPresenter,
     modifier: Modifier = Modifier,
 ) {
     val state by presenter.state.collectAsState()
@@ -158,6 +174,7 @@ internal fun GridContent(
                             .animateItem()
                             .fillMaxWidth()
                             .testTag(MoreShowsTestTags.showCard(show.showId)),
+                        date = show.date,
                         year = show.year,
                         imageWidth = Dp.Unspecified,
                         isInLibrary = show.inLibrary,

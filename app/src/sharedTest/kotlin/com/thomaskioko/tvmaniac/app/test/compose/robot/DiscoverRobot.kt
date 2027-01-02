@@ -181,6 +181,13 @@ internal class DiscoverRobot(composeUi: ComposeUiTest) : BaseRobot<DiscoverRobot
         return SectionBrowseRobot(composeUi)
     }
 
+    fun clickUpcomingMore(): SectionBrowseRobot {
+        val seeAll = DiscoverTestTags.moreButton(DiscoverTestTags.ROW_KEY_UPCOMING)
+        scrollDownUntilTag(DiscoverTestTags.DISCOVER_LIST_TEST_TAG, seeAll)
+        click(seeAll)
+        return SectionBrowseRobot(composeUi)
+    }
+
     fun assertErrorStateDisplayed() = apply {
         assertDisplayed(DiscoverTestTags.ERROR_RETRY_BUTTON_TEST_TAG)
     }

@@ -4033,6 +4033,7 @@ kmp_library(
     visibility = ["//visibility:private"],
     deps = {"androidMain": [
         ":core_base",
+        ":core_util_api",
         ":data_featuredshows_api",
         ":data_genre_api",
         ":data_popularshows_api",
@@ -7440,6 +7441,7 @@ kmp_ksp(
     deps = [
         ":core_base_android",
         ":core_logger_api_android",
+        ":core_util_api_android",
         ":data_popularshows_api_android",
         ":data_shows_api_android",
         ":data_start-watching_api_android",
@@ -7486,6 +7488,7 @@ kmp_library(
     deps = {"androidMain": [
         ":core_base",
         ":core_logger_api",
+        ":core_util_api",
         ":data_popularshows_api",
         ":data_shows_api",
         ":data_start-watching_api",
@@ -9462,6 +9465,7 @@ kmp_ksp(
     deps = [
         ":core_base_android",
         ":core_logger_api_android",
+        ":core_util_api_android",
         ":core_view_android",
         ":data_shows_api_android",
         ":domain_discover_android",
@@ -9510,6 +9514,7 @@ kmp_library(
     deps = {"androidMain": [
         ":core_base",
         ":core_logger_api",
+        ":core_util_api",
         ":core_view",
         ":data_shows_api",
         ":domain_discover",

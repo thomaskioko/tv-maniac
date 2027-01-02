@@ -46,6 +46,14 @@ internal class UnauthenticatedUserJourneyTest : BaseAppFlowTest() {
             .assertShowDisplayed("all", breakingBadTmdbId)
             .clickBackButton()
 
+        // Open the Coming Soon page and return
+        discoverRobot
+            .assertDiscoverScreenDisplayed()
+            .clickUpcomingMore()
+            .assertSectionPageDisplayed()
+            .assertShowDisplayed("month:${graph.dateTimeProvider.todayAsIsoDate().substringBeforeLast('-')}", betterCallSaulTmdbId)
+            .clickBackButton()
+
         discoverRobot
             .assertDiscoverScreenDisplayed()
             .scrollToFeaturedPager()

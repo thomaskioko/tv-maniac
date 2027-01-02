@@ -207,6 +207,7 @@ graph TB
   :data:user:api --> :data:account-manager:api
   :data:user:api --> :data:database:sqldelight
   :domain:discover --> :core:base
+  :domain:discover --> :core:util:api
   :domain:discover --> :data:featuredshows:api
   :domain:discover --> :data:genre:api
   :domain:discover --> :data:popularshows:api
@@ -245,6 +246,7 @@ graph TB
   :features:section-browse:nav --> :navigation:api
   :features:section-browse:presenter --> :core:base
   :features:section-browse:presenter --> :core:logger:api
+  :features:section-browse:presenter --> :core:util:api
   :features:section-browse:presenter --> :core:view
   :features:section-browse:presenter -.-> :data:shows:api
   :features:section-browse:presenter --> :domain:discover
