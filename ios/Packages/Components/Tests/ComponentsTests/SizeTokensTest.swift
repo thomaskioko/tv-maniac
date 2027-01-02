@@ -57,6 +57,7 @@ final class SizeTokensTest: XCTestCase {
         )
         let shapes = TvManiacShapeScheme.default
         XCTAssertEqual([shapes.small, shapes.medium, shapes.large, shapes.extraLarge], [4, 8, 16, 24])
+        XCTAssertEqual(TvManiacShapeScheme.full, 999)
         let shadows = TvManiacShadowScheme.default
         XCTAssertEqual([shadows.small.radius, shadows.medium.radius, shadows.large.radius], [2, 4, 8])
         XCTAssertEqual([shadows.small.x, shadows.medium.x, shadows.large.x], [0, 0, 0])
@@ -82,6 +83,7 @@ final class SizeTokensTest: XCTestCase {
         XCTAssertEqual(ImageDimens.posterAspect, 2.0 / 3.0)
         XCTAssertEqual(ImageDimens.backdropAspect, 16.0 / 9.0)
         XCTAssertEqual(ImageDimens.castAspect, 3.0 / 4.0)
+        XCTAssertEqual(ImageDimens.gridItemSpacing, 4)
     }
 
     private func assertStyle(
