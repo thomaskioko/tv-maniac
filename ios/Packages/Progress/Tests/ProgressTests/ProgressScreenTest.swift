@@ -27,19 +27,25 @@ class ProgressScreenTest: SnapshotTestCase {
         view.assertSnapshot(layout: .defaultDevice, testName: "ProgressScreen_Loading")
     }
 
+    func test_ProgressScreen_GermanSmallPhone() {
+        let view = makeScreen(selectedPage: 1, isLoading: false, tabTitles: ["Als Nächstes", "Demnächst", "Kalender"])
+        view.assertSnapshot(layout: .smallPhone, testName: "ProgressScreen_GermanSmallPhone")
+    }
+
     private func makeScreen(
         selectedPage: Int,
-        isLoading: Bool
+        isLoading: Bool,
+        tabTitles: [String] = ["Up Next", "Upcoming", "Calendar"]
     ) -> some View {
         NavigationStack {
             ProgressScreen(
                 state: .init(
-                    title: "Up Next",
+                    title: tabTitles[0],
                     isLoading: isLoading,
                     selectedPage: selectedPage,
-                    upNextTabTitle: "Up Next",
-                    upcomingTabTitle: "Upcoming",
-                    calendarTabTitle: "Calendar"
+                    upNextTabTitle: tabTitles[0],
+                    upcomingTabTitle: tabTitles[1],
+                    calendarTabTitle: tabTitles[2]
                 ),
                 onPageChanged: { _ in },
                 upNextContent: {
