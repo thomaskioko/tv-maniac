@@ -24,6 +24,7 @@ let package = Package(
         .package(name: "Profile", path: "../Profile"),
         .package(name: "Calendar", path: "../Calendar"),
         .package(name: "Progress", path: "../Progress"),
+        .package(name: "UpNext", path: "../UpNext"),
     ],
     targets: [
         .target(
@@ -38,6 +39,7 @@ let package = Package(
                 "Profile",
                 "Calendar",
                 "Progress",
+                "UpNext",
             ]
         ),
     ],

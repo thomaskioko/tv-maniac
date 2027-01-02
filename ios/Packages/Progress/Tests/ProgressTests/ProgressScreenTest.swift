@@ -12,8 +12,13 @@ class ProgressScreenTest: SnapshotTestCase {
         view.assertSnapshot(layout: .defaultDevice, testName: "ProgressScreen_UpNextSelected")
     }
 
-    func test_ProgressScreen_CalendarSelected() {
+    func test_ProgressScreen_UpcomingSelected() {
         let view = makeScreen(selectedPage: 1, isLoading: false)
+        view.assertSnapshot(layout: .defaultDevice, testName: "ProgressScreen_UpcomingSelected")
+    }
+
+    func test_ProgressScreen_CalendarSelected() {
+        let view = makeScreen(selectedPage: 2, isLoading: false)
         view.assertSnapshot(layout: .defaultDevice, testName: "ProgressScreen_CalendarSelected")
     }
 
@@ -33,11 +38,16 @@ class ProgressScreenTest: SnapshotTestCase {
                     isLoading: isLoading,
                     selectedPage: selectedPage,
                     upNextTabTitle: "Up Next",
+                    upcomingTabTitle: "Upcoming",
                     calendarTabTitle: "Calendar"
                 ),
                 onPageChanged: { _ in },
                 upNextContent: {
                     Text("Up Next Content")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                },
+                upcomingContent: {
+                    Text("Upcoming Content")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 },
                 calendarContent: {

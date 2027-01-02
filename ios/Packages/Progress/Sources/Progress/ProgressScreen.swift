@@ -3,12 +3,13 @@ import DesignSystem
 import Models
 import SwiftUI
 
-public struct ProgressScreen<UpNextContent: View, CalendarContent: View>: View {
+public struct ProgressScreen<UpNextContent: View, UpcomingContent: View, CalendarContent: View>: View {
     public struct State: Equatable {
         public let title: String
         public let isLoading: Bool
         public let selectedPage: Int
         public let upNextTabTitle: String
+        public let upcomingTabTitle: String
         public let calendarTabTitle: String
 
         public init(
@@ -16,12 +17,14 @@ public struct ProgressScreen<UpNextContent: View, CalendarContent: View>: View {
             isLoading: Bool,
             selectedPage: Int,
             upNextTabTitle: String,
+            upcomingTabTitle: String,
             calendarTabTitle: String
         ) {
             self.title = title
             self.isLoading = isLoading
             self.selectedPage = selectedPage
             self.upNextTabTitle = upNextTabTitle
+            self.upcomingTabTitle = upcomingTabTitle
             self.calendarTabTitle = calendarTabTitle
         }
     }
@@ -30,24 +33,30 @@ public struct ProgressScreen<UpNextContent: View, CalendarContent: View>: View {
 
     private let state: State
     private let upNextTabTag: String?
+    private let upcomingTabTag: String?
     private let calendarTabTag: String?
     private let onPageChanged: (Int) -> Void
     @ViewBuilder private let upNextContent: () -> UpNextContent
+    @ViewBuilder private let upcomingContent: () -> UpcomingContent
     @ViewBuilder private let calendarContent: () -> CalendarContent
 
     public init(
         state: State,
         upNextTabTag: String? = nil,
+        upcomingTabTag: String? = nil,
         calendarTabTag: String? = nil,
         onPageChanged: @escaping (Int) -> Void,
         @ViewBuilder upNextContent: @escaping () -> UpNextContent,
+        @ViewBuilder upcomingContent: @escaping () -> UpcomingContent,
         @ViewBuilder calendarContent: @escaping () -> CalendarContent
     ) {
         self.state = state
         self.upNextTabTag = upNextTabTag
+        self.upcomingTabTag = upcomingTabTag
         self.calendarTabTag = calendarTabTag
         self.onPageChanged = onPageChanged
         self.upNextContent = upNextContent
+        self.upcomingContent = upcomingContent
         self.calendarContent = calendarContent
     }
 
@@ -62,8 +71,11 @@ public struct ProgressScreen<UpNextContent: View, CalendarContent: View>: View {
                 upNextContent()
                     .tag(0)
 
-                calendarContent()
+                upcomingContent()
                     .tag(1)
+
+                calendarContent()
+                    .tag(2)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
         }
@@ -98,7 +110,9 @@ public struct ProgressScreen<UpNextContent: View, CalendarContent: View>: View {
         )) {
             Text(state.upNextTabTitle).tag(0)
                 .testTag(upNextTabTag)
-            Text(state.calendarTabTitle).tag(1)
+            Text(state.upcomingTabTitle).tag(1)
+                .testTag(upcomingTabTag)
+            Text(state.calendarTabTitle).tag(2)
                 .testTag(calendarTabTag)
         }
         .pickerStyle(.segmented)
@@ -115,11 +129,15 @@ public struct ProgressScreen<UpNextContent: View, CalendarContent: View>: View {
                 isLoading: false,
                 selectedPage: 0,
                 upNextTabTitle: "Up Next",
+                upcomingTabTitle: "Upcoming",
                 calendarTabTitle: "Calendar"
             ),
             onPageChanged: { _ in },
             upNextContent: {
                 Text("Up Next Content")
+            },
+            upcomingContent: {
+                Text("Upcoming Content")
             },
             calendarContent: {
                 Text("Calendar Content")
@@ -137,11 +155,15 @@ public struct ProgressScreen<UpNextContent: View, CalendarContent: View>: View {
                 isLoading: true,
                 selectedPage: 0,
                 upNextTabTitle: "Up Next",
+                upcomingTabTitle: "Upcoming",
                 calendarTabTitle: "Calendar"
             ),
             onPageChanged: { _ in },
             upNextContent: {
                 Text("Up Next Content")
+            },
+            upcomingContent: {
+                Text("Upcoming Content")
             },
             calendarContent: {
                 Text("Calendar Content")

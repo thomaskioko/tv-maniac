@@ -15,6 +15,7 @@ swift_package_library(
         "//ios/Packages/Profile",
         "//ios/Packages/Calendar",
         "//ios/Packages/Progress",
+        "//ios/Packages/UpNext",
         "//ios:TvManiac",
     ],
     visibility = ["//visibility:public"],

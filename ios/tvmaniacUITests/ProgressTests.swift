@@ -17,7 +17,7 @@ final class ProgressTests: XCTestCase {
         )
     }
 
-    func test_Progress_ShowsBothPagesWhenSignedOut() {
+    func test_Progress_ShowsEachPageWhenSignedOut() {
         let app = XCUIApplication.launchTvManiac()
         app.openTab(.progress)
 
@@ -32,6 +32,12 @@ final class ProgressTests: XCTestCase {
         )
         XCTAssertTrue(app.navigationBars.staticTexts["Up Next"].exists, "The title of the screen is not Up Next.")
 
+        app.buttons[ProgressTestTags.shared.UPCOMING_TAB].tap()
+        XCTAssertTrue(
+            app.element(UpcomingTestTags.shared.EMPTY_STATE_TEST_TAG).waitToAppear(timeout: UITestTimeouts.screen),
+            "Upcoming never showed its empty state with no tracked show."
+        )
+
         app.buttons[ProgressTestTags.shared.CALENDAR_TAB].tap()
         app.awaitScreen(CalendarTestTags.shared.SCREEN_TEST_TAG)
 
@@ -40,6 +46,35 @@ final class ProgressTests: XCTestCase {
                 .waitToAppear(timeout: UITestTimeouts.screen),
             "The calendar never asked a signed out account to log in."
         )
+    }
+
+    func test_Progress_ListsTheNextEpisodeOfATrackedShowOnUpcomingAndOpensTheShow() {
+        let app = XCUIApplication.launchShowDetails(scenario: StubScenario.upcomingEpisode)
+        app.buttons["Track"].firstMatch.tap()
+        XCTAssertTrue(
+            app.buttons["Stop Tracking"].firstMatch.waitToAppear(timeout: UITestTimeouts.screen),
+            "Show details never showed that the show is tracked."
+        )
+        app.element(ShowDetailsTestTags.shared.BACK_BUTTON_TEST_TAG).tap()
+        app.openTab(.progress)
+        app.buttons[ProgressTestTags.shared.UPCOMING_TAB].tap()
+
+        let row = app.element(UpcomingTestTags.shared.showRow(showId: FixtureData.breakingBadId))
+        XCTAssertTrue(row.waitToAppear(timeout: UITestTimeouts.screen), "Upcoming never listed the tracked show.")
+        XCTAssertEqual(row.elementType, .button, "VoiceOver does not read the row as one button.")
+        XCTAssertTrue(
+            row.label.hasPrefix("Breaking Bad, S02E02, Sun, Apr 21, "),
+            "VoiceOver reads \(row.label), not the show, the episode, the day and the days left."
+        )
+        let title = app.element(UpcomingTestTags.shared.groupTitle(title: "April 2126"))
+        XCTAssertTrue(title.exists, "The show is not under its month.")
+        XCTAssertTrue(try title.isHeading(), "VoiceOver does not read the month as a heading.")
+        XCTAssertLessThan(title.frame.maxY, row.frame.minY, "The month is not above its show.")
+
+        row.tap()
+
+        app.awaitScreen(ShowDetailsTestTags.shared.SHOW_DETAILS_SCREEN_TEST_TAG)
+        XCTAssertTrue(app.buttons["Stop Tracking"].firstMatch.waitToAppear(timeout: UITestTimeouts.screen))
     }
 
     func test_Progress_OpensTheEpisodeScreenFromThePosterOfAnUpNextRow() {
