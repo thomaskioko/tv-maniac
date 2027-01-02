@@ -140,8 +140,7 @@ class BenchmarkTest(unittest.TestCase):
             root = Path(directory)
             for name, text in {
                 "gradle/gradle-daemon-jvm.properties": "#generated\ntoolchainVendor=AZUL\ntoolchainVersion=21\n",
-                "gradle/libs.versions.toml": 'android-compile = "37"\nkotlin = "2.5.0"\nkotlinx = "9"\n',
-                "gradle/android-compile-sdk.gradle": "release.minorApiLevel = 1\n",
+                "gradle/libs.versions.toml": 'android-compile = "37.1"\nkotlin = "2.5.0"\nkotlinx = "9"\n',
                 ".bazelrc": "# common --tool_java_runtime_version=remotejdk_11\n# build:android --@androidsdk//:api_level=36.1\n"
                             "common --java_runtime_version=remotejdk_17\ncommon --tool_java_runtime_version=remotejdk_25\n"
                             "build:android --@androidsdk//:api_level=37.2\n",

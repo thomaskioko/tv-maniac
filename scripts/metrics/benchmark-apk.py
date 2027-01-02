@@ -77,10 +77,8 @@ def versions(tool, root=Path(".")):
         return match[1]
 
     if tool == "gradle":
-        major = read("sdk", "gradle/libs.versions.toml", r'^android-compile = "(\d+)"$')
-        minor = read("sdk", "gradle/android-compile-sdk.gradle", r"minorApiLevel = (\d+)$")
         return {"jdk": read("jdk", "gradle/gradle-daemon-jvm.properties", r"^toolchainVersion=(\d+)$"),
-                "sdk": f"{major}.{minor}",
+                "sdk": read("sdk", "gradle/libs.versions.toml", r'^android-compile = "(\d+\.\d+)"$'),
                 "kotlin": read("kotlin", "gradle/libs.versions.toml", r'^kotlin = "([^"]+)"$')}
     # Bazel stops when the locked standard library differs from its compiler.
     return {"jdk": read("jdk", ".bazelrc", r"^common --tool_java_runtime_version=remotejdk_(\d+)$"),
