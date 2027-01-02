@@ -42,13 +42,13 @@ internal class CatalogGestureTest {
             val start = sampleLeft(name)
             composeTestRule.onNodeWithText(name).performClick()
 
-            composeTestRule.mainClock.advanceTimeBy(millis / 2L)
-            val halfway = sampleLeft(name)
-            composeTestRule.mainClock.advanceTimeBy(millis / 2L + SETTLE_MILLIS)
+            composeTestRule.mainClock.advanceTimeBy(millis - SETTLE_MILLIS)
+            val almost = sampleLeft(name)
+            composeTestRule.mainClock.advanceTimeBy(2 * SETTLE_MILLIS)
             val end = sampleLeft(name)
             composeTestRule.mainClock.advanceTimeBy(SETTLE_MILLIS)
 
-            assertTrue(name, start < halfway && halfway < end)
+            assertTrue(name, start < almost && almost < end)
             assertEquals(name, end, sampleLeft(name))
         }
     }
@@ -82,7 +82,7 @@ internal class CatalogGestureTest {
     }
 
     private companion object {
-        const val SETTLE_MILLIS = 64L
+        const val SETTLE_MILLIS = 48L
         val hasLongClick = SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick)
     }
 }
