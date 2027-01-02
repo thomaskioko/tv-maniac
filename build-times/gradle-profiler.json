@@ -591,5 +591,28 @@
       "configuration_time_reference/median": 13.15,
       "configuration_time_reference/p90": 15.68
     }
+  },
+  {
+    "date": "2027-01-02T13:04:24Z",
+    "commit": "578f446fb2d09c9ce2fc62b38cff651460586167",
+    "event": "schedule",
+    "values": {
+      "ios_configuration_time/median": 51.41,
+      "ios_configuration_time/p90": 56.71,
+      "ios_clean_build/median": 566.98,
+      "ios_clean_build/p90": 765.4,
+      "ios_data_api_abi/median": 343.76,
+      "ios_data_api_abi/p90": 352.44,
+      "ios_data_api_non_abi/median": 274.48,
+      "ios_data_api_non_abi/p90": 323.46,
+      "ios_clean_build_bazel/median": 631.7,
+      "ios_clean_build_bazel/p90": 646.84,
+      "ios_data_api_abi_bazel/median": 347.48,
+      "ios_data_api_abi_bazel/p90": 365.89,
+      "ios_data_api_non_abi_bazel/median": 63.04,
+      "ios_data_api_non_abi_bazel/p90": 63.21,
+      "ios_configuration_time_reference/median": 63.81,
+      "ios_configuration_time_reference/p90": 81.47
+    }
   }
 ]
