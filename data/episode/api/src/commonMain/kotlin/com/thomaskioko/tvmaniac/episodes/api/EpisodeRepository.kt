@@ -135,7 +135,8 @@ public interface EpisodeRepository {
     /**
      * Observes the unwatched episodes of every tracked show that can still air, with or without an account.
      * The list starts two days before now, because an episode with only a day has no time zone.
-     * [TrackedShowEpisode.airDate] is then midnight UTC of that day, and [TrackedShowEpisode.hasAirTime] is false.
+     * The day and the time of the calendar win over the first air date of the episode. When only the day is known,
+     * [TrackedShowEpisode.airDate] is midnight UTC of that day, and [TrackedShowEpisode.hasAirTime] is false.
      */
     public fun observeUpcomingEpisodesOfTrackedShows(): Flow<List<TrackedShowEpisode>>
 

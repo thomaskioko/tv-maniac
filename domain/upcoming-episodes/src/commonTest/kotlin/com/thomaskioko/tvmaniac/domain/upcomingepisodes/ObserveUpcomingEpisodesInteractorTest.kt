@@ -3,7 +3,6 @@ package com.thomaskioko.tvmaniac.domain.upcomingepisodes
 import app.cash.turbine.test
 import com.thomaskioko.tvmaniac.domain.upcomingepisodes.model.AiringPeriod
 import com.thomaskioko.tvmaniac.domain.upcomingepisodes.model.NextAiringGroup
-import com.thomaskioko.tvmaniac.domain.upcomingepisodes.model.NextAiringShow
 import com.thomaskioko.tvmaniac.episodes.api.model.TrackedShowEpisode
 import com.thomaskioko.tvmaniac.episodes.testing.FakeEpisodeRepository
 import com.thomaskioko.tvmaniac.util.testing.FakeDateTimeProvider
@@ -97,13 +96,34 @@ class ObserveUpcomingEpisodesInteractorTest {
             episode(showId = 3, day = "2027-01-04"),
             episode(showId = 2, day = "2027-01-03"),
             episode(showId = 1, day = "2027-01-02"),
-        ).map { group -> group.period to group.shows.map(NextAiringShow::showId) } shouldBe listOf(
-            AiringPeriod.ThisWeek to listOf(1L, 2L),
-            AiringPeriod.NextWeek to listOf(3L, 4L),
-            AiringPeriod.Month("2027-01") to listOf(5L),
-            AiringPeriod.Month("2027-02") to listOf(6L),
-            AiringPeriod.Month("2028-01") to listOf(7L),
+        ).map { group -> group.period to group.shows.map { it.showId to it.daysLeft } } shouldBe listOf(
+            AiringPeriod.ThisWeek to listOf(1L to 0, 2L to 1),
+            AiringPeriod.NextWeek to listOf(3L to 2, 4L to 8),
+            AiringPeriod.Month("2027-01") to listOf(5L to 9),
+            AiringPeriod.Month("2027-02") to listOf(6L to 30),
+            AiringPeriod.Month("2028-01") to listOf(7L to 366),
         )
+    }
+
+    @Test
+    fun `should end this week on Sunday given today is a Monday`() = runTest {
+        dateTimeProvider.setCurrentTime(Instant.parse("2027-01-04T12:00:00Z"))
+
+        groupsOf(
+            episode(showId = 1, day = "2027-01-10"),
+            episode(showId = 2, day = "2027-01-11"),
+            episode(showId = 3, day = "2027-01-18"),
+        ).map { it.period } shouldBe listOf(AiringPeriod.ThisWeek, AiringPeriod.NextWeek, AiringPeriod.Month("2027-01"))
+    }
+
+    @Test
+    fun `should order the shows of a day by time and then by name`() = runTest {
+        groupsOf(
+            episode(showId = 1, time = "2027-01-03T21:00:00Z"),
+            episode(showId = 4, time = "2027-01-03T09:00:00Z"),
+            episode(showId = 3, time = "2027-01-03T09:00:00Z"),
+            episode(showId = 5, day = "2027-01-03"),
+        ).single().shows.map { it.showId } shouldBe listOf(5L, 3L, 4L, 1L)
     }
 
     private suspend fun groupsOf(vararg episodes: TrackedShowEpisode): List<NextAiringGroup> {

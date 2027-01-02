@@ -179,7 +179,7 @@ public class DefaultEpisodesDao(
     }
 
     private fun UpcomingEpisodesOfTrackedShows.toTrackedShowEpisode(): TrackedShowEpisode? {
-        val airDate = exact_air_time ?: first_aired ?: return null
+        val airDate = calendar_air_date ?: first_aired ?: return null
         return TrackedShowEpisode(
             showId = show_id.id,
             showName = show_name,
@@ -187,7 +187,7 @@ public class DefaultEpisodesDao(
             seasonNumber = season_number,
             episodeNumber = episode_number,
             airDate = airDate,
-            hasAirTime = exact_air_time != null || airDate % DAY_MILLIS != 0L,
+            hasAirTime = has_air_time ?: (airDate % DAY_MILLIS != 0L),
         )
     }
 
