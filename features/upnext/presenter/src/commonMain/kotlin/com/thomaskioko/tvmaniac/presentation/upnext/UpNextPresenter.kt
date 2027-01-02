@@ -100,11 +100,11 @@ public class UpNextPresenter internal constructor(
                 viewKey = { it.sortOption },
             )
             .map { (result, markedEpisodeIds) ->
+                val (started, notStarted) = result.episodes.partition { it.isStarted }
                 UpNextContent(
                     sortOrder = result.sortOption.toUpNextSortOrder(),
-                    episodes = result.episodes
-                        .map { it.toUiModel().withWatchedLabel(markedEpisodeIds).withMenuItems() }
-                        .toImmutableList(),
+                    episodes = started.toUiModels(markedEpisodeIds),
+                    startWatching = notStarted.toUiModels(markedEpisodeIds),
                 )
             },
         uiMessageManager.message,
@@ -119,6 +119,7 @@ public class UpNextPresenter internal constructor(
             isRefreshing = isRefreshing,
             sortOption = content.sortOrder,
             episodes = content.episodes,
+            startWatching = content.startWatching,
             updatingEpisodeIds = updatingEpisodeIds,
             isUpdating = updatingEpisodeIds.isNotEmpty(),
             message = message,
@@ -192,7 +193,10 @@ public class UpNextPresenter internal constructor(
         rowTarget(episodeId)?.copy(showId = showId, seasonNumber = seasonNumber, episodeNumber = episodeNumber)
 
     private fun rowTarget(episodeId: Long): EpisodeTrackingTarget? =
-        state.value.episodes.firstOrNull { it.episodeId == episodeId }?.trackingTarget()
+        state.value.run { episodes + startWatching }.firstOrNull { it.episodeId == episodeId }?.trackingTarget()
+
+    private fun List<UpNextEpisode>.toUiModels(markedEpisodeIds: Set<Long>): ImmutableList<UpNextEpisodeUiModel> =
+        map { it.toUiModel().withWatchedLabel(markedEpisodeIds).withMenuItems() }.toImmutableList()
 
     private fun UpNextEpisodeUiModel.withWatchedLabel(markedEpisodeIds: Set<Long>): UpNextEpisodeUiModel =
         if (episodeId in markedEpisodeIds) copy(watchedLabel = localizer.watchedLabel(formattedEpisodeNumber, episodeName)) else this
@@ -238,6 +242,7 @@ public class UpNextPresenter internal constructor(
 private data class UpNextContent(
     val sortOrder: UpNextSortOrder,
     val episodes: ImmutableList<UpNextEpisodeUiModel>,
+    val startWatching: ImmutableList<UpNextEpisodeUiModel>,
 )
 
 private fun UpNextEpisode.toUiModel(): UpNextEpisodeUiModel {

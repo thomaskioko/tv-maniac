@@ -57,6 +57,20 @@ final class ProgressTests: XCTestCase {
         app.assertEpisodeScreen(title: FixtureData.secondEpisodeTitle)
     }
 
+    func test_Progress_ListsAnUnstartedShowBelowStartWatching() {
+        let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
+        app.openTab(.progress)
+
+        let unstarted = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.unstartedShowId))
+        XCTAssertTrue(unstarted.waitToAppear(timeout: UITestTimeouts.launch), "Up Next never listed the unstarted show.")
+
+        let started = app.element(UpNextTestTags.shared.episodeRow(showId: FixtureData.breakingBadId))
+        let title = app.staticTexts["Start Watching"]
+        XCTAssertTrue(title.exists, "The unstarted shows have no title.")
+        XCTAssertLessThan(started.frame.minY, title.frame.minY, "The started show is not above the title.")
+        XCTAssertLessThan(title.frame.minY, unstarted.frame.minY, "The unstarted show is not below the title.")
+    }
+
     func test_Progress_CoversAMarkedRowInGreenAndThenShowsTheNextEpisode() {
         let app = XCUIApplication.launchTvManiac(scenario: StubScenario.authenticatedTrakt)
         app.openTab(.progress)

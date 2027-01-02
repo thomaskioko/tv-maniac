@@ -14,12 +14,13 @@ public data class UpNextState(
     val isRefreshing: Boolean = false,
     val sortOption: UpNextSortOrder = UpNextSortOrder.LAST_WATCHED,
     val episodes: ImmutableList<UpNextEpisodeUiModel> = persistentListOf(),
+    val startWatching: ImmutableList<UpNextEpisodeUiModel> = persistentListOf(),
     val updatingEpisodeIds: ImmutableSet<Long> = persistentSetOf(),
     val isUpdating: Boolean = false,
     val message: UiMessage? = null,
 ) {
     val isEmpty: Boolean
-        get() = episodes.isEmpty()
+        get() = episodes.isEmpty() && startWatching.isEmpty()
 
     val showLoading: Boolean
         get() = (isLoading || isSyncing) && isEmpty

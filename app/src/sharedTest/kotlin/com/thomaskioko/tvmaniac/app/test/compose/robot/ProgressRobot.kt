@@ -2,9 +2,11 @@ package com.thomaskioko.tvmaniac.app.test.compose.robot
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithTag
 import com.thomaskioko.tvmaniac.testing.integration.ui.BaseRobot
 import com.thomaskioko.tvmaniac.testtags.progress.ProgressTestTags
 import com.thomaskioko.tvmaniac.testtags.upnext.UpNextTestTags
+import org.junit.Assert.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 internal class ProgressRobot(composeUi: ComposeUiTest) : BaseRobot<ProgressRobot>(composeUi) {
@@ -49,6 +51,19 @@ internal class ProgressRobot(composeUi: ComposeUiTest) : BaseRobot<ProgressRobot
     fun assertUpNextEpisodeDisplayed(traktId: Long) = apply {
         assertDisplayed(UpNextTestTags.episodeRow(traktId))
     }
+
+    fun assertStartWatchingTitleIsBetween(startedShowId: Long, unstartedShowId: Long) = apply {
+        assertUpNextEpisodeDisplayed(startedShowId)
+        val started = topOf(UpNextTestTags.episodeRow(startedShowId)).single()
+        assertTrue("The started show is not above the title.", topOf(UpNextTestTags.START_WATCHING_TITLE).all { it > started })
+
+        scrollDownUntilTag(UpNextTestTags.PAGE_LIST_TEST_TAG, UpNextTestTags.START_WATCHING_TITLE)
+        val title = topOf(UpNextTestTags.START_WATCHING_TITLE).single()
+        val unstarted = topOf(UpNextTestTags.episodeRow(unstartedShowId)).single()
+        assertTrue("The unstarted show is not below the title.", unstarted > title)
+    }
+
+    private fun topOf(tag: String) = composeUi.onAllNodesWithTag(tag).fetchSemanticsNodes().map { it.positionInRoot.y }
 
     fun assertUpNextEpisodeDoesNotExist(traktId: Long) = apply {
         assertDoesNotExist(UpNextTestTags.episodeRow(traktId))
