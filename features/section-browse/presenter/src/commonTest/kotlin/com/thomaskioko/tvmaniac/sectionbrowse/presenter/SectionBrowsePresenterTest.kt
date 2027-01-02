@@ -386,6 +386,29 @@ internal class SectionBrowsePresenterTest : BaseLocalizerTest() {
     }
 
     @Test
+    fun `should load the failed rows and the genres again given a retry of the page`() = runTest(testDispatcher) {
+        trendingRepository.setTrendingShows(emptyList())
+        trendingRepository.setFetchError(IllegalStateException("offline"))
+        genreRepository.setGenres(emptyList())
+        genreRepository.setGenresFetchError(IllegalStateException("offline"))
+        val presenter = buildPresenter()
+
+        presenter.state.test {
+            advanceUntilIdle()
+            expectMostRecentItem().rows.single().error shouldBe "mapped:offline"
+
+            trendingRepository.setFetchError(null)
+            genreRepository.setGenresFetchError(null)
+            genreRepository.setGenresOnFetch(GENRES)
+            presenter.dispatch(RetrySection)
+            advanceUntilIdle()
+
+            expectMostRecentItem().loadError shouldBe null
+            trendingRepository.fetches() shouldBe listOf(false, false)
+        }
+    }
+
+    @Test
     fun `should open each destination given a tap`() = runTest(testDispatcher) {
         val navigator = TestNavigator()
         val presenter = buildPresenter(navigator)
