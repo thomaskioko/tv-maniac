@@ -13,7 +13,7 @@
     <string name="label_tab_settings">Settings</string>
 
 
-    <string name="label_discover_upcoming">Upcoming</string>
+    <string name="label_discover_upcoming">Coming Soon</string>
     <string name="label_discover_trending_today">Trending Today</string>
     <string name="label_discover_popular">Popular</string>
     <string name="label_discover_top_rated">Top Rated</string>
@@ -187,6 +187,7 @@
     <string name="cd_clear_text">Clear Text</string>
     <string name="cd_search">Search</string>
     <string name="cd_show_score">Score %1$s</string>
+    <string name="cd_show_starts">Starts %1$s</string>
     <string name="cd_in_library">In your library</string>
     <string name="cd_toggle_list_style">Toggle list style</string>
     <string name="cd_filter">Filter</string>
@@ -282,7 +283,7 @@
     <string name="title_settings">Settings</string>
     <string name="title_all_seasons">All Seasons</string>
     <string name="title_category_featured">Featured</string>
-    <string name="title_category_upcoming">Upcoming</string>
+    <string name="title_category_upcoming">Coming Soon</string>
     <string name="title_category_trending_today">Trending Today</string>
     <string name="title_category_popular">Popular</string>
     <string name="title_category_top_rated">Top Rated</string>
@@ -760,4 +761,5 @@
     <string name="onboarding_sign_in_title">Connect &amp; Sync</string>
     <string name="label_onboarding_continue_without_account">Continue without an account</string>
     <string name="cd_onboarding_step">Step %1$d of %2$d</string>
+    <string name="language_tag">en</string>
 </resources>

@@ -21,4 +21,6 @@ public interface FormatterUtil {
 
     /** Formats epoch milliseconds to a human-readable date/time string using the given pattern and time zone. */
     public fun formatDateTime(epochMillis: Long, pattern: String, timeZone: TimeZone = TimeZone.UTC): String
+
+    public fun formatLocalizedDate(epochMillis: Long, skeleton: String, languageTag: String): String
 }

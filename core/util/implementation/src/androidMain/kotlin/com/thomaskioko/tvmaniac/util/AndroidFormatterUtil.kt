@@ -1,6 +1,7 @@
 package com.thomaskioko.tvmaniac.util
 
 import android.icu.text.CompactDecimalFormat
+import android.text.format.DateFormat
 import com.thomaskioko.tvmaniac.util.api.FormatterUtil
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -10,6 +11,7 @@ import kotlinx.datetime.toJavaZoneId
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.time.Instant
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.floor
@@ -58,4 +60,11 @@ public class AndroidFormatterUtil : FormatterUtil {
         DateTimeFormatter.ofPattern(pattern, Locale.US)
             .withZone(timeZone.toJavaZoneId())
             .format(Instant.ofEpochMilli(epochMillis))
+
+    override fun formatLocalizedDate(epochMillis: Long, skeleton: String, languageTag: String): String {
+        val locale = Locale.forLanguageTag(languageTag)
+        return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+            .withZone(ZoneOffset.UTC)
+            .format(Instant.ofEpochMilli(epochMillis))
+    }
 }

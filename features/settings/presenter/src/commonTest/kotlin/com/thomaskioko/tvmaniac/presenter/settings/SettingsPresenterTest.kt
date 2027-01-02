@@ -366,6 +366,19 @@ class SettingsPresenterTest {
     }
 
     @Test
+    fun `should show the Coming Soon section as hidden given the viewer hid it before`() = runTest {
+        datastoreRepository.saveHiddenDiscoverSections(setOf(DiscoverSection.UPCOMING))
+
+        presenter.state.test {
+            testScheduler.advanceUntilIdle()
+
+            val toggle = expectMostRecentItem().discoverSectionToggles.single { it.section == SettingsDiscoverSection.UPCOMING }
+            toggle.label shouldBe "Coming Soon"
+            toggle.visible shouldBe false
+        }
+    }
+
+    @Test
     fun `should persist and reflect font size given the slider changes`() = runTest {
         presenter.state.test {
             awaitItem().fontSizePercent shouldBe 100

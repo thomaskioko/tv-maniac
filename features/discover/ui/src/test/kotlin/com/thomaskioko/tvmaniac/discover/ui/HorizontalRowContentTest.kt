@@ -115,6 +115,14 @@ class HorizontalRowContentTest {
     }
 
     @Test
+    fun `should read the title and the start date given a show that starts soon`() {
+        shows = listOf(DiscoverShow(showId = 3L, tmdbId = 3L, title = "Lanterns", date = "Jan 15")).toImmutableList()
+        showRow()
+
+        composeTestRule.onNodeWithTag(showCard(3L)).assertContentDescriptionEquals("Lanterns, Starts Jan 15")
+    }
+
+    @Test
     fun `should read only the title given a show with no score that is not in the library`() {
         shows = listOf(DiscoverShow(showId = 2L, tmdbId = 2L, title = "Andor")).toImmutableList()
         showRow()

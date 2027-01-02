@@ -38,6 +38,7 @@ import com.thomaskioko.tvmaniac.compose.theme.TvManiacSpacing
 import com.thomaskioko.tvmaniac.i18n.MR
 import com.thomaskioko.tvmaniac.i18n.cd_in_library
 import com.thomaskioko.tvmaniac.i18n.cd_show_score
+import com.thomaskioko.tvmaniac.i18n.cd_show_starts
 
 @Composable
 public fun PosterCaptionCard(
@@ -47,6 +48,7 @@ public fun PosterCaptionCard(
     modifier: Modifier = Modifier,
     score: Double? = null,
     date: String? = null,
+    year: String? = null,
     imageWidth: Dp = ImageType.Poster.width,
     isInLibrary: Boolean = false,
     libraryImageOverlay: ImageVector = Icons.Filled.Bookmarks,
@@ -54,7 +56,9 @@ public fun PosterCaptionCard(
     val scoreText = score?.let { "%.1f".format(LocalConfiguration.current.locales[0], it) }
     val spokenText = listOfNotNull(
         title,
-        date ?: scoreText?.let { stringResource(MR.strings.cd_show_score.resourceId, it) },
+        date?.let { stringResource(MR.strings.cd_show_starts.resourceId, it) }
+            ?: year
+            ?: scoreText?.let { stringResource(MR.strings.cd_show_score.resourceId, it) },
         if (isInLibrary) stringResource(MR.strings.cd_in_library.resourceId) else null,
     ).joinToString()
 
@@ -84,7 +88,7 @@ public fun PosterCaptionCard(
                         maxLines = TITLE_LINES,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    (date ?: scoreText)?.let { Caption(text = it, hasStar = date == null) }
+                    (date ?: year ?: scoreText)?.let { Caption(text = it, hasStar = date == null && year == null) }
                 }
             }
         },

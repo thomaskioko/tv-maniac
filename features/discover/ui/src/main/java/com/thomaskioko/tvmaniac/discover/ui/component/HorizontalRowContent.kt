@@ -49,6 +49,7 @@ internal fun HorizontalRowContent(
                     modifier = Modifier.testTag(DiscoverTestTags.showCard(rowKey, tvShow.showId)),
                     title = tvShow.title,
                     score = tvShow.score,
+                    date = tvShow.date,
                     isInLibrary = tvShow.inLibrary,
                     libraryImageOverlay = libraryImageOverlay,
                 )

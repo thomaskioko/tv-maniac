@@ -154,7 +154,7 @@ public struct DiscoverCatalogContent: View {
 #Preview("Catalog - Empty") {
     DiscoverCatalogContent(
         trendingTitle: "Trending Today",
-        upcomingTitle: "Upcoming",
+        upcomingTitle: "Coming Soon",
         popularTitle: "Popular",
         topRatedTitle: "Top Rated",
         seeAllLabel: "See All",
@@ -180,7 +180,7 @@ public struct DiscoverCatalogContent: View {
     ]
     DiscoverCatalogContent(
         trendingTitle: "Trending Today",
-        upcomingTitle: "Upcoming",
+        upcomingTitle: "Coming Soon",
         popularTitle: "Popular",
         topRatedTitle: "Top Rated",
         seeAllLabel: "See All",

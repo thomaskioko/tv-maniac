@@ -394,4 +394,5 @@ private class PassThroughFormatterUtil : FormatterUtil {
     override fun formatDuration(number: Int): String = ""
     override fun formatCompactNumber(number: Long): String = ""
     override fun formatDateTime(epochMillis: Long, pattern: String, timeZone: TimeZone): String = ""
+    override fun formatLocalizedDate(epochMillis: Long, skeleton: String, languageTag: String): String = ""
 }

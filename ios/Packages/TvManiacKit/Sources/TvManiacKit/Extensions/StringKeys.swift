@@ -45,6 +45,7 @@ public enum StringKey: String {
     case cd_show_poster
     case cd_show_poster_image
     case cd_show_score
+    case cd_show_starts
     case cd_statistics_open
     case cd_toggle_list_style
     case cd_user_profile
@@ -459,6 +460,7 @@ public enum StringKey: String {
     case label_watchlist_your_lists
     case label_whats_new_settings_hint
     case label_whats_new_title
+    case language_tag
     case list_detail_delete_button
     case list_detail_delete_message
     case list_detail_delete_title

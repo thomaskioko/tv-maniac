@@ -97,7 +97,7 @@ public struct HorizontalShowContentView: View {
 
     private func spokenText(for item: SwiftShow) -> String {
         guard cardStyle == .poster, let captionLabels else { return item.title }
-        return captionLabels.spokenText(title: item.title, score: item.score, date: nil, isInLibrary: item.inLibrary)
+        return captionLabels.spokenText(title: item.title, score: item.score, date: item.date, isInLibrary: item.inLibrary)
     }
 
     @ViewBuilder
@@ -108,6 +108,7 @@ public struct HorizontalShowContentView: View {
                 title: item.title,
                 posterUrl: item.posterUrl,
                 score: item.score,
+                date: item.date,
                 isInLibrary: item.inLibrary,
                 libraryImageOverlay: libraryImageOverlay,
                 posterWidth: ImageType.poster.width(widthSizeClass)

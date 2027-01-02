@@ -94,6 +94,7 @@ public extension TvManiac.DiscoverShow {
             backdropUrl: nil,
             inLibrary: inLibrary,
             score: score?.doubleValue,
+            date: date,
             overview: overView,
             logoUrl: logoImageUrl,
             headerImageUrl: headerImageUrl

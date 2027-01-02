@@ -196,7 +196,7 @@ extension SettingsScreenTest {
             SettingsToggleItem(
                 id: "UPCOMING",
                 icon: "calendar",
-                title: "Upcoming",
+                title: "Coming Soon",
                 subtitle: "",
                 isOn: false,
                 onToggle: { _ in }

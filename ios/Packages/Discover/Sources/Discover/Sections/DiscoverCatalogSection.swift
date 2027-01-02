@@ -23,6 +23,7 @@ struct DiscoverCatalogSection: View {
             seeAllLabel: String(.btn_see_all),
             captionLabels: .init(
                 scoreFormat: { String(.cd_show_score, parameter: $0) },
+                dateFormat: { String(.cd_show_starts, parameter: $0) },
                 inLibrary: String(.cd_in_library)
             ),
             trendingShows: state.trendingShowsSwift,
