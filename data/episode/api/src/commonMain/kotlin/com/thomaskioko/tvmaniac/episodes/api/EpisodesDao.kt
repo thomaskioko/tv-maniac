@@ -6,6 +6,7 @@ import com.thomaskioko.tvmaniac.db.GetShowMetadataSyncInfo
 import com.thomaskioko.tvmaniac.db.LatestSeasonForShow
 import com.thomaskioko.tvmaniac.db.NextEpisodeForShow
 import com.thomaskioko.tvmaniac.db.UpcomingEpisodesFromFollowedShows
+import com.thomaskioko.tvmaniac.episodes.api.model.TrackedShowEpisode
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Duration
 import com.thomaskioko.tvmaniac.db.Episode as EpisodeCache
@@ -42,6 +43,8 @@ public interface EpisodesDao {
     public suspend fun getUpcomingEpisodesFromFollowedShows(
         limit: Duration,
     ): List<UpcomingEpisodesFromFollowedShows>
+
+    public fun observeUpcomingEpisodesOfTrackedShows(): Flow<List<TrackedShowEpisode>>
 
     public fun observeNextEpisodeForShow(
         showId: Long,

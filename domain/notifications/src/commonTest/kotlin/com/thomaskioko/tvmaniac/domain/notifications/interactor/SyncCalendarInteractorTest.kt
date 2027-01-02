@@ -13,6 +13,7 @@ import com.thomaskioko.tvmaniac.episodes.api.model.RecentlyWatchedEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.SeasonWatchProgress
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowMetadataSyncInfo
 import com.thomaskioko.tvmaniac.episodes.api.model.ShowWatchProgress
+import com.thomaskioko.tvmaniac.episodes.api.model.TrackedShowEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.UpcomingEpisode
 import com.thomaskioko.tvmaniac.episodes.api.model.WatchedEpisodeRuntime
 import com.thomaskioko.tvmaniac.episodes.api.model.WatchedShowComposition
@@ -131,6 +132,7 @@ private class CountingCalendarEpisodeRepository : EpisodeRepository {
     override suspend fun markShowWatched(showId: Long, watchedAt: Long?, useReleaseDate: Boolean) {}
     override suspend fun markSeasonUnwatched(showId: Long, seasonNumber: Long) {}
     override fun observeUnwatchedCountInPreviousSeasons(showId: Long, seasonNumber: Long): Flow<Long> = flowOf(0L)
+    override fun observeUpcomingEpisodesOfTrackedShows(): Flow<List<TrackedShowEpisode>> = flowOf(emptyList())
     override suspend fun getUpcomingEpisodesFromFollowedShows(limit: Duration): List<UpcomingEpisode> = emptyList()
     override suspend fun getShowMetadataSyncInfo(showId: Long): ShowMetadataSyncInfo? = null
     override suspend fun getEpisodeId(showId: Long, seasonNumber: Long, episodeNumber: Long): Long? = null
